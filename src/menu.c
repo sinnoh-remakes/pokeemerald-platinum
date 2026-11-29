@@ -398,7 +398,7 @@ u8 AddStartMenuWindow(u8 numActions)
 #if START_MENU_USE_ICONS
         if (gShouldStartMenuIconsBePrinted)
             sStartMenuWindowId = AddWindowParameterized(0, 22 - START_MENU_ICON_WINDOW_OFFSET, 1,
-                7 + START_MENU_ICON_WINDOW_OFFSET, 18, 15, 0x139);
+                7 + START_MENU_ICON_WINDOW_OFFSET, (numActions * 2) + 4, 15, 0x139);
         else
 #endif
             sStartMenuWindowId = AddWindowParameterized(0, 22, 1, 7, (numActions * 2) + 2, 15, 0x139);

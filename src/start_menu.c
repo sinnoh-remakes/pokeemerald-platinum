@@ -351,7 +351,7 @@ u8 GetStartMenuIconRowY(u8 position)
     if (sNumStartMenuActions <= 1)
         return (windowHeight - 16) / 2;
 
-    // Keep each 16-pixel text row evenly spaced and center the whole list.
+    // Distribute entries evenly throughout the resized menu window.
     rowSpacing = (windowHeight - 16) / (sNumStartMenuActions - 1);
     usedHeight = 16 + rowSpacing * (sNumStartMenuActions - 1);
     topOffset = (windowHeight - usedHeight) / 2;
@@ -476,7 +476,7 @@ static void SpriteCB_StartMenuIconTilt(struct Sprite *sprite)
     // Rotate at a constant speed and reverse at each end of the tilt.
     if (sprite->data[1] == 0)
     {
-        angle += 0x40;
+        angle += 0x100;
 
         if (angle >= 0x0C16)
         {
@@ -487,7 +487,7 @@ static void SpriteCB_StartMenuIconTilt(struct Sprite *sprite)
     }
     else
     {
-        angle -= 0x40;
+        angle -= 0x100;
 
         if (angle <= -0x0C16)
         {
