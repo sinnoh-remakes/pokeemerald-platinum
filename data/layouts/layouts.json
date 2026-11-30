@@ -9570,7 +9570,7 @@
       "width": 28,
       "height": 32,
       "primary_tileset": "gTileset_CaveCoronetSouth",
-      "secondary_tileset": "gTileset_Gatehouse",
+      "secondary_tileset": "gTileset_Placeholder",
       "border_filepath": "data/layouts/OreburghGate/border.bin",
       "blockdata_filepath": "data/layouts/OreburghGate/map.bin"
     },
@@ -9610,7 +9610,7 @@
       "width": 32,
       "height": 58,
       "primary_tileset": "gTileset_CaveCoronetNorth",
-      "secondary_tileset": "gTileset_Gatehouse",
+      "secondary_tileset": "gTileset_Placeholder",
       "border_filepath": "data/layouts/MtCoronet_N1F1/border.bin",
       "blockdata_filepath": "data/layouts/MtCoronet_N1F1/map.bin"
     },
@@ -9639,8 +9639,8 @@
       "name": "Gate_Horizontal_Layout",
       "width": 16,
       "height": 11,
-      "primary_tileset": "gTileset_IndoorTwinleaf",
-      "secondary_tileset": "gTileset_Gatehouse",
+      "primary_tileset": "gTileset_Gatehouse",
+      "secondary_tileset": "gTileset_Placeholder",
       "border_filepath": "data/layouts/Gate_Horizontal/border.bin",
       "blockdata_filepath": "data/layouts/Gate_Horizontal/map.bin"
     },
@@ -9649,8 +9649,8 @@
       "name": "Gate_Cycling_North_Layout",
       "width": 9,
       "height": 14,
-      "primary_tileset": "gTileset_IndoorTwinleaf",
-      "secondary_tileset": "gTileset_Gatehouse",
+      "primary_tileset": "gTileset_Gatehouse",
+      "secondary_tileset": "gTileset_Placeholder",
       "border_filepath": "data/layouts/Gate_Cycling_North/border.bin",
       "blockdata_filepath": "data/layouts/Gate_Cycling_North/map.bin"
     },
@@ -9659,8 +9659,8 @@
       "name": "Gate_Cycling_South_Layout",
       "width": 13,
       "height": 14,
-      "primary_tileset": "gTileset_IndoorTwinleaf",
-      "secondary_tileset": "gTileset_Gatehouse",
+      "primary_tileset": "gTileset_Gatehouse",
+      "secondary_tileset": "gTileset_Placeholder",
       "border_filepath": "data/layouts/Gate_Cycling_South/border.bin",
       "blockdata_filepath": "data/layouts/Gate_Cycling_South/map.bin"
     },

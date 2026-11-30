@@ -10,8 +10,12 @@ echo "==> Compiling primary   tileset: indoor_mart"
 porytiles-legacy compile-primary -Wall -o ./data/tilesets/primary/indoor_mart ./data/tilesets/primary/indoor_mart/porytiles_src ./include/constants/metatile_behaviors.h
 echo " -> Compiling secondary tileset: common_mart"
 porytiles-legacy compile-secondary -Wall -o ./data/tilesets/secondary/common_mart ./data/tilesets/secondary/common_mart/porytiles_src ./data/tilesets/primary/indoor_mart/porytiles_src ./include/constants/metatile_behaviors.h
-echo " -> Compiling secondary tileset: gatehouse"
-porytiles-legacy compile-secondary -Wall -o ./data/tilesets/secondary/gatehouse ./data/tilesets/secondary/gatehouse/porytiles_src ./data/tilesets/primary/indoor_center/porytiles_src ./include/constants/metatile_behaviors.h
+
+echo "==> Compiling primary   tileset: gatehouse"
+porytiles-legacy compile-primary -Wall -o ./data/tilesets/primary/gatehouse ./data/tilesets/primary/gatehouse/porytiles_src ./include/constants/metatile_behaviors.h
+# placeholder is empty (every metatile is transparent), so it works as the secondary for any primary
+echo " -> Compiling secondary tileset: placeholder"
+porytiles-legacy compile-secondary -Wall -o ./data/tilesets/secondary/placeholder ./data/tilesets/secondary/placeholder/porytiles_src ./data/tilesets/primary/gatehouse/porytiles_src ./include/constants/metatile_behaviors.h
 
 echo "==> Compiling primary   tileset: outdoor_jubilife"
 porytiles-legacy compile-primary -Wall -o ./data/tilesets/primary/outdoor_jubilife ./data/tilesets/primary/outdoor_jubilife/porytiles_src ./include/constants/metatile_behaviors.h

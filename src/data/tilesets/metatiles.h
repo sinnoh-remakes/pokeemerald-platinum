@@ -415,8 +415,11 @@ const u16 gMetatileAttributes_OutdoorJubilife[] = INCBIN_U16("data/tilesets/prim
 const u16 gMetatiles_Twinleaf[] = INCBIN_U16("data/tilesets/secondary/twinleaf/metatiles.bin");
 const u16 gMetatileAttributes_Twinleaf[] = INCBIN_U16("data/tilesets/secondary/twinleaf/metatile_attributes.bin");
 
-const u16 gMetatiles_Gatehouse[] = INCBIN_U16("data/tilesets/secondary/gatehouse/metatiles.bin");
-const u16 gMetatileAttributes_Gatehouse[] = INCBIN_U16("data/tilesets/secondary/gatehouse/metatile_attributes.bin");
+const u16 gMetatiles_Gatehouse[] = INCBIN_U16("data/tilesets/primary/gatehouse/metatiles.bin");
+const u16 gMetatileAttributes_Gatehouse[] = INCBIN_U16("data/tilesets/primary/gatehouse/metatile_attributes.bin");
+
+const u16 gMetatiles_Placeholder[] = INCBIN_U16("data/tilesets/secondary/placeholder/metatiles.bin");
+const u16 gMetatileAttributes_Placeholder[] = INCBIN_U16("data/tilesets/secondary/placeholder/metatile_attributes.bin");
 
 const u16 gMetatiles_DistortionWorld[] = INCBIN_U16("data/tilesets/secondary/distortion_world/metatiles.bin");
 const u16 gMetatileAttributes_DistortionWorld[] = INCBIN_U16("data/tilesets/secondary/distortion_world/metatile_attributes.bin");

@@ -3079,22 +3079,42 @@ const u32 gTilesetTiles_Twinleaf[] = INCGFX_U32("data/tilesets/secondary/twinlea
 
 const u16 gTilesetPalettes_Gatehouse[][16] =
 {
-    INCGFX_U16("data/tilesets/secondary/gatehouse/palettes/00.pal", ".gbapal"),
-    INCGFX_U16("data/tilesets/secondary/gatehouse/palettes/01.pal", ".gbapal"),
-    INCGFX_U16("data/tilesets/secondary/gatehouse/palettes/02.pal", ".gbapal"),
-    INCGFX_U16("data/tilesets/secondary/gatehouse/palettes/03.pal", ".gbapal"),
-    INCGFX_U16("data/tilesets/secondary/gatehouse/palettes/04.pal", ".gbapal"),
-    INCGFX_U16("data/tilesets/secondary/gatehouse/palettes/05.pal", ".gbapal"),
-    INCGFX_U16("data/tilesets/secondary/gatehouse/palettes/06.pal", ".gbapal"),
-    INCGFX_U16("data/tilesets/secondary/gatehouse/palettes/07.pal", ".gbapal"),
-    INCGFX_U16("data/tilesets/secondary/gatehouse/palettes/08.pal", ".gbapal"),
-    INCGFX_U16("data/tilesets/secondary/gatehouse/palettes/09.pal", ".gbapal"),
-    INCGFX_U16("data/tilesets/secondary/gatehouse/palettes/10.pal", ".gbapal"),
-    INCGFX_U16("data/tilesets/secondary/gatehouse/palettes/11.pal", ".gbapal"),
-    INCGFX_U16("data/tilesets/secondary/gatehouse/palettes/12.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/primary/gatehouse/palettes/00.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/primary/gatehouse/palettes/01.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/primary/gatehouse/palettes/02.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/primary/gatehouse/palettes/03.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/primary/gatehouse/palettes/04.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/primary/gatehouse/palettes/05.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/primary/gatehouse/palettes/06.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/primary/gatehouse/palettes/07.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/primary/gatehouse/palettes/08.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/primary/gatehouse/palettes/09.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/primary/gatehouse/palettes/10.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/primary/gatehouse/palettes/11.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/primary/gatehouse/palettes/12.pal", ".gbapal"),
 };
 
-const u32 gTilesetTiles_Gatehouse[] = INCGFX_U32("data/tilesets/secondary/gatehouse/tiles.png", ".4bpp.fastSmol");
+const u32 gTilesetTiles_Gatehouse[] = INCGFX_U32("data/tilesets/primary/gatehouse/tiles.png", ".4bpp.fastSmol");
+
+// Empty secondary for maps that only use their primary's metatiles. It works with any porytiles primary.
+const u16 gTilesetPalettes_Placeholder[][16] =
+{
+    INCGFX_U16("data/tilesets/secondary/placeholder/palettes/00.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/placeholder/palettes/01.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/placeholder/palettes/02.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/placeholder/palettes/03.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/placeholder/palettes/04.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/placeholder/palettes/05.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/placeholder/palettes/06.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/placeholder/palettes/07.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/placeholder/palettes/08.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/placeholder/palettes/09.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/placeholder/palettes/10.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/placeholder/palettes/11.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/placeholder/palettes/12.pal", ".gbapal"),
+};
+
+const u32 gTilesetTiles_Placeholder[] = INCGFX_U32("data/tilesets/secondary/placeholder/tiles.png", ".4bpp.fastSmol");
 
 const u16 gTilesetPalettes_DistortionWorld[][16] =
 {
