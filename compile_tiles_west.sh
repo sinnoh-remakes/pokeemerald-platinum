@@ -120,14 +120,14 @@ porytiles-legacy compile-secondary -Wall -o ./data/tilesets/secondary/valley_win
 # echo "Compiling [PRIMARY] indoor_forest"
 # porytiles-legacy compile-primary -Wall -o ./data/tilesets/primary/indoor_forest ./data/tilesets/primary/indoor_forest/porytiles_src ./include/constants/metatile_behaviors.h
 
-echo "Compiling [PRIMARY] outdoor_eterna"
-porytiles-legacy compile-primary -tiles-primary-override=384 -Wall -o ./data/tilesets/primary/outdoor_eterna ./data/tilesets/primary/outdoor_eterna/porytiles_src ./include/constants/metatile_behaviors.h
-echo "Compiling [secondary] eterna_north"
-porytiles-legacy compile-secondary -tiles-primary-override=384 -Wall -o ./data/tilesets/secondary/eterna_north ./data/tilesets/secondary/eterna_north/porytiles_src ./data/tilesets/primary/outdoor_eterna/porytiles_src ./include/constants/metatile_behaviors.h
-echo "Compiling [secondary] eterna_south"
-porytiles-legacy compile-secondary -tiles-primary-override=384 -Wall -o ./data/tilesets/secondary/eterna_south ./data/tilesets/secondary/eterna_south/porytiles_src ./data/tilesets/primary/outdoor_eterna/porytiles_src ./include/constants/metatile_behaviors.h
-echo "Compiling [secondary] route_205_north"
-porytiles-legacy compile-secondary -tiles-primary-override=384 -Wall -o ./data/tilesets/secondary/route_205_north ./data/tilesets/secondary/route_205_north/porytiles_src ./data/tilesets/primary/outdoor_eterna/porytiles_src ./include/constants/metatile_behaviors.h
+# echo "Compiling [PRIMARY] outdoor_eterna"
+# porytiles-legacy compile-primary -tiles-primary-override=384 -Wall -o ./data/tilesets/primary/outdoor_eterna ./data/tilesets/primary/outdoor_eterna/porytiles_src ./include/constants/metatile_behaviors.h
+# echo "Compiling [secondary] eterna_north"
+# porytiles-legacy compile-secondary -tiles-primary-override=384 -Wall -o ./data/tilesets/secondary/eterna_north ./data/tilesets/secondary/eterna_north/porytiles_src ./data/tilesets/primary/outdoor_eterna/porytiles_src ./include/constants/metatile_behaviors.h
+# echo "Compiling [secondary] eterna_south"
+# porytiles-legacy compile-secondary -tiles-primary-override=384 -Wall -o ./data/tilesets/secondary/eterna_south ./data/tilesets/secondary/eterna_south/porytiles_src ./data/tilesets/primary/outdoor_eterna/porytiles_src ./include/constants/metatile_behaviors.h
+# echo "Compiling [secondary] route_205_north"
+# porytiles-legacy compile-secondary -tiles-primary-override=384 -Wall -o ./data/tilesets/secondary/route_205_north ./data/tilesets/secondary/route_205_north/porytiles_src ./data/tilesets/primary/outdoor_eterna/porytiles_src ./include/constants/metatile_behaviors.h
 # SKIP route_211_west, as it uses custom tile indices to align with map connection
 # echo "Compiling [secondary] route_211_west"
 # porytiles-legacy compile-secondary -tiles-primary-override=384 -Wall -o ./data/tilesets/secondary/route_211_west ./data/tilesets/secondary/route_211_west/porytiles_src ./data/tilesets/primary/outdoor_eterna/porytiles_src ./include/constants/metatile_behaviors.h
