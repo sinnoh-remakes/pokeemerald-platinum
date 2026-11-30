@@ -840,17 +840,17 @@
 #define TRAINER_FERNANDO_3                  833
 #define TRAINER_FERNANDO_4                  834
 #define TRAINER_FERNANDO_5                  835
-#define TRAINER_PT_MAYLENE                    836
-#define TRAINER_PT_WAKE                    837
-#define TRAINER_PT_FANTINA                    838
-#define TRAINER_PT_BYRON                    839
-#define TRAINER_PT_CANDICE                 840
-#define TRAINER_PT_VOLKNER                 841
-#define TRAINER_PT_AARON                 842
-#define TRAINER_PT_BERTHA                 843
-#define TRAINER_PT_FLINT                    844
-#define TRAINER_PT_LUCIAN                    845
-#define TRAINER_PT_CYNTHIA                    846
+#define TRAINER_SAWYER_2                    836
+#define TRAINER_SAWYER_3                    837
+#define TRAINER_SAWYER_4                    838
+#define TRAINER_SAWYER_5                    839
+#define TRAINER_GABRIELLE_2                 840
+#define TRAINER_GABRIELLE_3                 841
+#define TRAINER_GABRIELLE_4                 842
+#define TRAINER_GABRIELLE_5                 843
+#define TRAINER_THALIA_2                    844
+#define TRAINER_THALIA_3                    845
+#define TRAINER_THALIA_4                    846
 #define TRAINER_THALIA_5                    847
 #define TRAINER_MARIELA                     848
 #define TRAINER_ALVARO                      849
@@ -976,12 +976,25 @@
 #define TRAINER_PT_HELEN_3                  969
 #define TRAINER_PT_HELEN_4                  970
 
+// Add additional platinum trainers above
+#define TRAINER_PT_MAYLENE                  971
+#define TRAINER_PT_WAKE                     972
+#define TRAINER_PT_FANTINA                  973
+#define TRAINER_PT_BYRON                    974
+#define TRAINER_PT_CANDICE                  975
+#define TRAINER_PT_VOLKNER                  976
+#define TRAINER_PT_AARON                    977
+#define TRAINER_PT_BERTHA                   978
+#define TRAINER_PT_FLINT                    979
+#define TRAINER_PT_LUCIAN                   980
+#define TRAINER_PT_CYNTHIA                  981
+
 // NOTE: Because each Trainer uses a flag to determine when they are defeated, there is only space for 9 additional trainers before trainer flag space overflows
 //       More space can be made by shifting flags around in constants/flags.h or changing how trainer flags are handled
 //       MAX_TRAINERS_COUNT can be increased but will take up additional saveblock space
 
-#define TRAINERS_COUNT_EMERALD     971
-#define MAX_TRAINERS_COUNT_EMERALD 971
+#define TRAINERS_COUNT_EMERALD     982
+#define MAX_TRAINERS_COUNT_EMERALD 982
 
 #if IS_FRLG
 #define TRAINERS_COUNT                      TRAINERS_COUNT_FRLG
