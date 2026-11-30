@@ -1,5 +1,11 @@
 FloaromaTown_PokemonCenter_1F_MapScripts::
+	map_script MAP_SCRIPT_ON_TRANSITION, FloaromaTown_PokemonCenter_1F_OnTransition
+	map_script MAP_SCRIPT_ON_RESUME, CableClub_OnResume
 	.byte 0
+
+FloaromaTown_PokemonCenter_1F_OnTransition:
+	setrespawn HEAL_LOCATION_FLOAROMA_TOWN
+	end
 
 FloaromaTown_PokemonCenter_1F_EventScript_Nurse::
 	setvar VAR_0x800B, LOCALID_FLOAROMA_NURSE
@@ -8,16 +14,6 @@ FloaromaTown_PokemonCenter_1F_EventScript_Nurse::
 	waitbuttonpress
 	release
 	end
-
-FloaromaTown_PokemonCenter_1F_EventScript_Teala::
-	msgbox FloaromaTown_PokemonCenter_1F_Text_WorkingUnderground, MSGBOX_NPC
-	end
-
-FloaromaTown_PokemonCenter_1F_Text_WorkingUnderground::
-	.string "I'm very sorry.\p"
-	.string "We are working underground right now.\n"
-	.string "It's off-limits to the public.\p"
-	.string "Please try later on.$"
 
 FloaromaTown_PokemonCenter_1F_EventScript_PokeFanM::
 	msgbox FloaromaTown_PokemonCenter_1F_Text_TravelingAlone, MSGBOX_NPC

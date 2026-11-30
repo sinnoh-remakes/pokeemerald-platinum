@@ -11,6 +11,7 @@ Route201_MapScripts::
 	
 	@ State descriptions for VAR_TEXT_FOLLOWER
 	@ 1-6: Visit lake with Rival
+	@ 7-9: Eterna Forest with Cheryl
 
 Route201_OnTransition:
 	call Common_EventScript_SetupRivalGfxId
@@ -448,8 +449,7 @@ Route201_EventScript_RivalChooseMsg::
 Route201_EventScript_PickStarter::
 	lock
 	fadescreen FADE_TO_BLACK
-	special ChooseStarter
-	fadescreen FADE_FROM_BLACK
+	special ChooseStarter @ waits here until the starter screen returns; the return fades in from black
 	delay 30
 	removeobject LOCALID_ROUTE201_BRIEFCASE
 	setflag FLAG_SYS_POKEMON_GET
@@ -584,6 +584,7 @@ Route201_EventScript_PostRivalBattle::
 	clearflag B_FLAG_NO_WHITEOUT
 	delay 48
 	warp MAP_TWINLEAF_TOWN_PLAYERS_HOUSE_1F, 1, 5
+	waitstate
 	fadedefaultbgm
 	fadescreenswapbuffers FADE_TO_BLACK
 	release
@@ -1180,7 +1181,7 @@ Route201_Text_RivalTalk5:
 Route201_Text_RivalTalk6:
 	.string "{RIVAL}: Hey, that's enough\n"
 	.string "talking already.\p"
-	.string "I'm itching to get going to the  lake.\n"
+	.string "I'm itching to get going to the lake.\n"
 	.string "Come on, come on!$"
 
 Route201_Text_FollowLeave:

@@ -5125,9 +5125,26 @@ OreburghCity_Gym_Text_DariusPostBattle:
 	.string "One day, I'm going to become a tough\n"
 	.string "trainer like you.$"
 
+OreburghCity_Gym_Text_RoarkIntro:
+	.string "Welcome!\n"
+	.string "This is the Oreburgh Pokémon Gym!\p"
+	.string "I’m Roark, the Gym Leader!\p"
+	.string "I’m but one Trainer who decided to\n"
+	.string "walk proudly with Rock-type Pokémon!\p"
+	.string "As the Gym Leader, I need to see\n"
+	.string "your potential as a Trainer.\p"
+	.string "And, I’ll need to see the toughness\n"
+	.string "of the Pokémon that battle with you!$"
+
 OreburghCity_Gym_Text_RoarkDefeated:
 	.string "W-what? That can’t be!\n"
 	.string "My buffed-up Pokémon!$"
+
+OreburghCity_Gym_Text_RoarkPostBattle:
+	.string "In this region of Sinnoh, there are\n"
+	.string "seven other Gym Leaders.\p"
+	.string "I should warn you--they’re a lot\n"
+	.string "tougher than I am!$"
 
 Route204North_Text_TaylorDefeated:
 	.string "It was a strong Trainer who was drawn\n"
@@ -5481,3 +5498,281 @@ Route205North_Text_ZacharyDefeated:
 Route205North_Text_ZacharyPostBattle:
 	.string "My feet are tangled, too!\n"
 	.string "Ouch! Ouch!$"
+
+EternaCity_Gym_Text_CarolineIntro:
+	.string "Welcome!\n"
+	.string "Without further ado, let’s go!$"
+
+EternaCity_Gym_Text_CarolineDefeated:
+	.string "Giggle...\n"
+	.string "The clock will turn now.$"
+
+EternaCity_Gym_Text_CarolinePostBattle:
+    .string "This gym’s floral clock...\n"
+    .string "You can walk on its hands.\l"
+    .string "That’s how you get to the next Trainer.$"
+
+EternaCity_Gym_Text_JennaIntro:
+	.string "My Grass-type Pokémon can dole out\n"
+	.string "special attacks...\p"
+	.string "I won’t let you win easily!$"
+
+EternaCity_Gym_Text_JennaDefeated:
+	.string "The more beautiful a flower,\n"
+	.string "the faster it withers...$"
+
+EternaCity_Gym_Text_JennaPostBattle:
+    .string "Every time you beat a Trainer, the\n"
+    .string "floral clock moves.\p"
+    .string "The fountain also stops if I lose.\p"
+    .string "It’s so you can go to the Pokémon\n"
+    .string "Center during your challenge.$$"
+
+EternaCity_Gym_Text_AngelaIntro:
+	.string "You can’t win when you’re distracted by\n"
+	.string "the lovely aromas of Pokémon!$"
+
+EternaCity_Gym_Text_AngelaDefeated:
+	.string "Just like your inability to conceal\n"
+	.string "your abundant skill.$"
+
+EternaCity_Gym_Text_AngelaPostBattle:
+    .string "The floral clock moves, and time\n"
+    .string "flows...\p"
+    .string "There’s only our Gym Leader left.\n"
+    .string "Go on, don’t be afraid!$"
+
+EternaCity_Gym_Text_GardeniaIntro:
+	.string "You kept me waiting!\p"
+	.string "I’m Eterna’s Gym Leader, Gardenia,\n"
+	.string "the Grass-type master!\p"
+	.string "When I first saw you, I was convinced\n"
+	.string "you’d find your way to me.\p"
+	.string "My hunch was right on the money.\n"
+	.string "You have a winning aura about you.\p"
+	.string "So, anyway, this will be fun.\n"
+	.string "Let’s have our battle!$"
+
+EternaCity_Gym_Text_GardeniaDefeated:
+	.string "Amazing!\n"
+	.string "You’re very good, aren’t you?$"
+
+EternaCity_Gym_Text_GardeniaPostBattle:
+	.string "Yup! If there’s one thing I can tell\n"
+	.string "about you, it’s this!\p"
+	.string "You and your Pokémon are gonna get\n"
+	.string "even tougher, and I mean seriously!$"
+
+Route211West_Text_ZachIntro:
+	.string "ZUBAT! Doesn’t that sound like a\n"
+	.string "ninja bursting from cover?$"
+
+Route211West_Text_ZachDefeated:
+	.string "What’s with you?\n"
+	.string "You didn’t give me any openings!$"
+
+Route211West_Text_ZachPostBattle:
+	.string "Sowing confusion among the foe is\n"
+	.string "one way a ninja battles.\p"
+	.string "A Pokémon can’t overcome its\n"
+	.string "confusion unless it switches out.$"
+
+Route211West_Text_LouisIntro:
+	.string "See how Mt. Coronet towers above us.\n"
+	.string "I want to be big like that one day!$"
+
+Route211West_Text_LouisDefeated:
+	.string "You loom before me as a giant presence!$"
+
+Route211West_Text_LouisPostBattle:
+	.string "Mt. Coronet has long been known as\n"
+	.string "an ancient and mysterious mountain.$"
+
+Route211West_Text_AlexandraIntro:
+	.string "Look at these beautiful wings!$"
+
+Route211West_Text_AlexandraDefeated:
+	.string "Oh, you!\n"
+	.string "I’m going to peck you for that!$"
+
+Route211West_Text_AlexandraPostBattle:
+	.string "There’s a bird Pokémon that can learn\n"
+	.string "human speech! Did you know that?$"
+
+Route206_Text_AxelIntro:
+	.string "Yo! Cycling and Pokémon!\n"
+	.string "Which do you prefer?$"
+
+Route206_Text_AxelDefeated:
+	.string "Hey, not bad, you!$"
+
+Route206_Text_AxelPostBattle:
+	.string "This Cycling Road is one fine place--\n"
+	.string "great bikes, superb Pokémon,\p"
+	.string "and awesome Trainers all around!$"
+
+Route206_Text_MeganIntro:
+	.string "Cycling feels great!\p"
+	.string "It will feel even better when I beat\n"
+	.string "you in a battle!$"
+
+Route206_Text_MeganDefeated:
+	.string "Whew!\n"
+	.string "You worked us over.$"
+
+Route206_Text_MeganPostBattle:
+	.string "I like spinning the pedals backward\n"
+	.string "while sailing downhill.$"
+
+Route206_Text_JamesIntro:
+	.string "Ding-ding! Watch out, you!\n"
+	.string "Or, did you want to battle?$"
+
+Route206_Text_JamesDefeated:
+	.string "Despite all the effort, I’m just spinning\n"
+	.string "my wheels...\p"
+	.string "It’s always that way with me!$"
+
+Route206_Text_JamesPostBattle:
+	.string "I might try racing through Cycling\n"
+	.string "Road in one long shot.$"
+
+Route206_Text_NicoleIntro:
+	.string "The both of us are on Bikes, and we\n"
+	.string "both have Pokémon!\p"
+	.string "I can’t let you get the better of me!$"
+
+Route206_Text_NicoleDefeated:
+	.string "Oh, geez...\n"
+	.string "I seem to have fallen off my Bike.$"
+
+Route206_Text_NicolePostBattle:
+	.string "I should have challenged you to a race,\n"
+	.string "not a battle!$"
+
+Route206_Text_JohnIntro:
+	.string "That Bike you’ve got there...it’s the\n"
+	.string "type that can change gears!\p"
+	.string "You gotta love that!\n"
+	.string "Sure, I’ll give you a battle!$"
+
+Route206_Text_JohnDefeated:
+	.string "Crash! Tinkle...$"
+
+Route206_Text_JohnPostBattle:
+	.string "The 3-speed makes for easy turning,\n"
+	.string "and the 4-speed’s for going fast.\p"
+	.string "I love them both!$"
+
+Route206_Text_RyanIntro:
+	.string "A bike will carry you a long way.\p"
+	.string "The only thing that limits you is your\n"
+	.string "own endurance!$"
+
+Route206_Text_RyanDefeated:
+	.string "Gasp... Gasp... Gasp...$"
+
+Route206_Text_RyanPostBattle:
+	.string "My Pokémon and I are plumb worn out.\n"
+	.string "We should be getting home to rest...$"
+
+Route206_Text_RachelIntro:
+	.string "Some people compete over speed, and\n"
+	.string "some compete over technique.\p"
+	.string "Which kind are you?$"
+
+Route206_Text_RachelDefeated:
+	.string "You’re a speedy technician!$"
+
+Route206_Text_RachelPostBattle:
+	.string "I enjoy the scenery.\p"
+	.string "Don’t you think the area below\n"
+	.string "Cycling Road looks nice?$"
+
+Route206_Text_KaylaIntro:
+	.string "If you beat me, you can count on\n"
+	.string "something rotten coming your way!$"
+
+Route206_Text_KaylaDefeated:
+	.string "Kerrrash!$"
+
+Route206_Text_KaylaPostBattle:
+	.string "Aww!\n"
+	.string "Why did you beat me?!\p"
+	.string "I hope you get so lost in Wayward Cave\n"
+	.string "you cry! Boo-hoo-hoo!$"
+
+Route207_Text_AnthonyIntro:
+	.string "Go for it, my Pokémon!\n"
+	.string "I’ll do my best, too!$"
+
+Route207_Text_AnthonyDefeated:
+	.string "Oh...\n"
+	.string "We lost...$"
+
+Route207_Text_AnthonyPostBattle:
+	.string "Dig for Fossils in the Underground.\p"
+	.string "The mining museum might be able to\n"
+	.string "bring back the ancient Pokémon!$"
+
+Route207_Text_LaurenIntro:
+	.string "Go do it, my Pokémon!\n"
+	.string "I’ll work hard, too!$"
+
+Route207_Text_LaurenDefeated:
+	.string "Oh...\n"
+	.string "We lost...$"
+
+Route207_Text_LaurenPostBattle:
+	.string "I think we’ll visit the TV station in\n"
+	.string "Jubilife City next.\p"
+	.string "Or maybe we should go to the Global\n"
+	.string "Terminal?$"
+
+Route207_Text_JustinIntro:
+	.string "I just got through Mt. Coronet, but\n"
+	.string "I’ve still got energy to burn!$"
+
+Route207_Text_JustinDefeated:
+	.string "Whoops!\n"
+	.string "Taken down easily!$"
+
+Route207_Text_JustinPostBattle:
+	.string "We need to rest up in Oreburgh City\n"
+	.string "before heading to Mt. Coronet again.$"
+
+Route207_Text_AustinIntro:
+	.string "I wear shorts the whole year!\n"
+	.string "I’ve got energy to burn!$"
+
+Route207_Text_AustinDefeated:
+	.string "I couldn’t win with just energy...\n"
+	.string "Nothing’s really that easy!$"
+
+Route207_Text_AustinPostBattle:
+	.string "Pokémon don’t wear clothes.\n"
+	.string "I worry about them getting cold.$"
+
+Route207_Text_KevinIntro:
+	.string "Wahaha!\n"
+	.string "Laughter brings good fortune!$"
+
+Route207_Text_KevinDefeated:
+	.string "Wahahaha! There’s nothing that\n"
+	.string "I can do but laugh!$"
+
+Route207_Text_KevinPostBattle:
+	.string "Wahahahaha!\n"
+	.string "...Go ahead, laugh at me--the loser!$"
+
+Route207_Text_HelenIntro:
+	.string "OK, OK!\n"
+	.string "Let’s be quick about this!$"
+
+Route207_Text_HelenDefeated:
+	.string "No way! Give us another battle!\n"
+	.string "...Oh, right. I’m out of Pokémon.$"
+
+Route207_Text_HelenPostBattle:
+	.string "Yup! Good going!\n"
+	.string "I like the way you battle!$"

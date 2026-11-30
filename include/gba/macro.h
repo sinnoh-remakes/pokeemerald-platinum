@@ -97,6 +97,13 @@
     dmaRegs[1] = (vu32)(dest);                    \
     dmaRegs[2] = (vu32)(control);                 \
     dmaRegs[2];                                   \
+    u32 eval_src = (u32)(src);                    \
+    u32 eval_dst = (u32)(dest);                   \
+    u32 eval_ctl = (u32)(control);                \
+    register u32 r_src asm("r0") = eval_src;      \
+    register u32 r_dst asm("r1") = eval_dst;       \
+    register u32 r_ctl asm("r2") = eval_ctl;        \
+    asm volatile("stmia %0!, {%1, %2, %3}" : "+l"(dmaRegs) : "l"(r_src), "l"(r_dst), "l"(r_ctl) : "memory"); \
 }
 
 #if MODERN
@@ -192,15 +199,15 @@
     u32 _size = size;                                     \
     while (1)                                             \
     {                                                     \
-        DmaCopy##bit(dmaNum, _src, _dest, (block));       \
-        _src += (block);                                  \
-        _dest += (block);                                 \
-        _size -= (block);                                 \
         if (_size <= (block))                             \
         {                                                 \
             DmaCopy##bit(dmaNum, _src, _dest, _size);     \
             break;                                        \
         }                                                 \
+        DmaCopy##bit(dmaNum, _src, _dest, (block));       \
+        _src += (block);                                  \
+        _dest += (block);                                 \
+        _size -= (block);                                 \
     }                                                     \
 }
 
@@ -229,22 +236,7 @@
 
 #define DmaFillLarge32(dmaNum, value, dest, size, block) DmaFillLarge(dmaNum, value, dest, size, block, 32)
 
-#define DmaClearLarge(dmaNum, dest, size, block, bit) \
-{                                                           \
-    void *_dest = dest;                                     \
-    u32 _size = size;                                       \
-    while (1)                                               \
-    {                                                       \
-        DmaFill##bit(dmaNum, 0, _dest, (block));       \
-        _dest += (block);                                   \
-        _size -= (block);                                   \
-        if (_size <= (block))                               \
-        {                                                   \
-            DmaFill##bit(dmaNum, 0, _dest, _size);     \
-            break;                                          \
-        }                                                   \
-    }                                                       \
-}
+#define DmaClearLarge(dmaNum, dest, size, block, bit) DmaFillLarge(dmaNum, 0, dest, size, block, bit)
 
 #define DmaClearLarge16(dmaNum, dest, size, block) DmaClearLarge(dmaNum, dest, size, block, 16)
 

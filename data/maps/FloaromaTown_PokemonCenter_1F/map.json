@@ -2,7 +2,7 @@
   "id": "MAP_FLOAROMA_TOWN_POKEMON_CENTER_1F",
   "name": "FloaromaTown_PokemonCenter_1F",
   "layout": "LAYOUT_POKEMON_CENTER_PT_1F",
-  "music": "MUS_DP_FLOAROMA_DAY",
+  "music": "MUS_DP_POKE_CENTER_DAY",
   "region_map_section": "MAPSEC_FLOAROMA_TOWN",
   "requires_flash": false,
   "weather": "WEATHER_NONE",
@@ -38,7 +38,7 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "FloaromaTown_PokemonCenter_1F_EventScript_Teala",
+      "script": "Common_EventScript_PokemonCenter_Underground",
       "flag": "0"
     },
     {
