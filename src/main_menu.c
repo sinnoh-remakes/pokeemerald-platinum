@@ -38,6 +38,7 @@
 #include "text.h"
 #include "text_window.h"
 #include "title_screen.h"
+#include "util.h"
 #include "window.h"
 #include "mystery_gift_menu.h"
 
@@ -123,17 +124,31 @@
  * Task_NewGameBirchSpeech_StartBirchLotadPlatformFade
  * Task_NewGameBirchSpeech_SlidePlatformAway
  * Task_NewGameBirchSpeech_StartPlayerFadeIn
- * Task_NewGameBirchSpeech_WaitForPlayerFadeIn
+ * Task_NewGameBirchSpeech_StartGenderFadeIn
+ * Task_NewGameBirchSpeech_FadeInLucas
+ * Task_NewGameBirchSpeech_FadeInDawn
+ * Task_NewGameBirchSpeech_ShowGenderTextbox
+ *  - Textbox hidden; Lucas fades in, then Dawn, then the textbox returns.
  * Task_NewGameBirchSpeech_BoyOrGirl
  * Task_NewGameBirchSpeech_WaitToShowGenderMenu
+ * Task_NewGameBirchSpeech_WaitForGenderContinue
+ *  - Dawn and Lucas running sprites shown idle (frame 0, no fade) until the
+ *    player presses A/B to continue the dialogue.
  * Task_NewGameBirchSpeech_ChooseGender
- *  - Animates by advancing to Task_NewGameBirchSpeech_SlideOutOldGenderSprite
- *    whenever the player's selection changes.
+ *  - DPPt style: D-Pad moves the focus; the focused runner animates and the
+ *    other holds its current frame at ~50% opacity.
+ * Task_NewGameBirchSpeech_SlideGenderToCenter
+ *  - Selected runner freezes on its current frame, the other is hidden, and
+ *    the selected one slides to the center of the screen.
+ * Task_NewGameBirchSpeech_ConfirmGender
+ * Task_NewGameBirchSpeech_CreateGenderYesNo
+ * Task_NewGameBirchSpeech_ProcessGenderYesNo
+ *  - "All right, so you're a boy/girl?" with a YES/NO box in the top left.
+ *  - YES advances to Task_NewGameBirchSpeech_WhatsYourName.
+ *  - NO fades the runner and textbox out (Task_NewGameBirchSpeech_FadeOutGender),
+ *    then replays the staged entrance (Task_NewGameBirchSpeech_StartGenderFadeIn)
+ *    before returning to Task_NewGameBirchSpeech_BoyOrGirl.
  *  - Advances to Task_NewGameBirchSpeech_WhatsYourName when done.
- *
- * Task_NewGameBirchSpeech_SlideOutOldGenderSprite
- * Task_NewGameBirchSpeech_SlideInNewGenderSprite
- *  - Returns back to Task_NewGameBirchSpeech_ChooseGender.
  *
  * Task_NewGameBirchSpeech_WhatsYourName
  * Task_NewGameBirchSpeech_WaitForWhatsYourNameToPrint
@@ -147,7 +162,8 @@
  * Task_NewGameBirchSpeech_CreateNameYesNo
  * Task_NewGameBirchSpeech_ProcessNameYesNoMenu
  *  - If confirmed, advance to Task_NewGameBirchSpeech_SlidePlatformAway2.
- *  - Otherwise, return to Task_NewGameBirchSpeech_BoyOrGirl.
+ *  - Otherwise, hide the textbox, fade the runner out and replay the staged
+ *    gender selection entrance (Task_NewGameBirchSpeech_FadeOutGender).
  *
  * Task_NewGameBirchSpeech_SlidePlatformAway2
  * Task_NewGameBirchSpeech_ReshowBirchLotad
@@ -172,6 +188,9 @@
 // Static RAM declarations
 
 static EWRAM_DATA bool8 sStartedPokeBallTask = 0;
+// Frame the chosen gender runner was frozen on, so it can be restored after
+// the naming screen recreates all the sprites.
+static EWRAM_DATA u8 sGenderRunFrozenFrame = 0;
 static EWRAM_DATA u16 sCurrItemAndOptionMenuCheck = 0;
 
 static u8 sBirchSpeechMainTaskId;
@@ -215,19 +234,31 @@ static void NewGameBirchSpeech_StartFadeOutTarget1InTarget2(u8, u8);
 static void NewGameBirchSpeech_StartFadePlatformIn(u8, u8);
 static void Task_NewGameBirchSpeech_SlidePlatformAway(u8);
 static void Task_NewGameBirchSpeech_StartPlayerFadeIn(u8);
-static void Task_NewGameBirchSpeech_WaitForPlayerFadeIn(u8);
 static void Task_NewGameBirchSpeech_BoyOrGirl(u8);
 static void LoadMainMenuWindowFrameTiles(u8, u16);
 static void DrawMainMenuWindowBorder(const struct WindowTemplate *, u16);
 static void Task_HighlightSelectedMainMenuItem(u8);
 static void Task_NewGameBirchSpeech_WaitToShowGenderMenu(u8);
 static void Task_NewGameBirchSpeech_ChooseGender(u8);
-static void NewGameBirchSpeech_ShowGenderMenu(void);
-static s8 NewGameBirchSpeech_ProcessGenderMenuInput(void);
-static void NewGameBirchSpeech_ClearGenderWindow(u8, u8);
+static void NewGameBirchSpeech_ShowGenderSprites(u8);
+static void NewGameBirchSpeech_UpdateGenderHighlight(u8);
+static void Task_NewGameBirchSpeech_WaitForGenderContinue(u8);
+static void NewGameBirchSpeech_SetGenderRunAnim(u8, u8);
+static void Task_NewGameBirchSpeech_SlideGenderToCenter(u8);
+static void Task_NewGameBirchSpeech_ConfirmGender(u8);
+static void Task_NewGameBirchSpeech_CreateGenderYesNo(u8);
+static void Task_NewGameBirchSpeech_ProcessGenderYesNo(u8);
+static void Task_NewGameBirchSpeech_FadeOutGender(u8);
+static void Task_NewGameBirchSpeech_StartGenderFadeIn(u8);
+static void Task_NewGameBirchSpeech_FadeInLucas(u8);
+static void Task_NewGameBirchSpeech_FadeInDawn(u8);
+static void Task_NewGameBirchSpeech_ShowGenderTextbox(u8);
+static void NewGameBirchSpeech_HideGenderYesNoBg(void);
+static void NewGameBirchSpeech_CreateTopLeftYesNo(void);
+static void NewGameBirchSpeech_StartFadeOutGender(u8);
+static void NewGameBirchSpeech_FreezeGenderRunFrame(u8, u8);
+static void NewGameBirchSpeech_SetGenderRunPaused(u8, bool8);
 static void Task_NewGameBirchSpeech_WhatsYourName(u8);
-static void Task_NewGameBirchSpeech_SlideOutOldGenderSprite(u8);
-static void Task_NewGameBirchSpeech_SlideInNewGenderSprite(u8);
 static void Task_NewGameBirchSpeech_WaitForWhatsYourNameToPrint(u8);
 static void Task_NewGameBirchSpeech_WaitPressBeforeNameChoice(u8);
 static void Task_NewGameBirchSpeech_StartNamingScreen(u8);
@@ -237,6 +268,8 @@ static void Task_NewGameBirchSpeech_ProcessNameYesNoMenu(u8);
 void CreateYesNoMenuParameterized(u8, u8, u16, u16, u8, u8);
 static void Task_NewGameBirchSpeech_SlidePlatformAway2(u8);
 static void Task_NewGameBirchSpeech_ReshowBirchLotad(u8);
+static void Task_NewGameBirchSpeech_WaitForNameContinue(u8);
+static void Task_NewGameBirchSpeech_WaitForRowanThenYourePlayer(u8);
 static void Task_NewGameBirchSpeech_WaitForSpriteFadeInAndTextPrinter(u8);
 static void Task_NewGameBirchSpeech_ShowRival(u8);
 static void Task_NewGameBirchSpeech_WaitForThisBoyHere(u8);
@@ -424,6 +457,7 @@ static const struct WindowTemplate sNewGameBirchSpeechTextWindows[] =
         .paletteNum = 15,
         .baseBlock = 1
     },
+    // Unused since the BOY/GIRL menu was removed; kept so later windows keep their indices.
     {
         .bg = 0,
         .tilemapLeft = 3,
@@ -482,6 +516,23 @@ static const struct BgTemplate sBirchBgTemplate = {
     .baseTile = 0
 };
 
+// Layer for the gender confirmation YES/NO box. It shares BG0's tiles (window
+// frame + window gfx) but has its own tilemap so it can be scrolled by a
+// non-multiple of 8 to sit GENDER_YESNO_OFFSET pixels from the screen corner.
+#define GENDER_YESNO_BG       2
+#define GENDER_YESNO_MAP_BASE 31
+#define GENDER_YESNO_OFFSET   12
+
+static const struct BgTemplate sBirchGenderYesNoBgTemplate = {
+    .bg = GENDER_YESNO_BG,
+    .charBaseIndex = 3,
+    .mapBaseIndex = GENDER_YESNO_MAP_BASE,
+    .screenSize = 0,
+    .paletteMode = 0,
+    .priority = 0,
+    .baseTile = 0
+};
+
 static const struct ScrollArrowsTemplate sScrollArrowsTemplate_MainMenu = {2, 0x78, 8, 3, 0x78, 0x98, 3, 4, 1, 1, 0};
 
 static const union AffineAnimCmd sSpriteAffineAnim_PlayerShrink[] = {
@@ -494,9 +545,134 @@ static const union AffineAnimCmd *const sSpriteAffineAnimTable_PlayerShrink[] =
     sSpriteAffineAnim_PlayerShrink
 };
 
-static const struct MenuAction sMenuActions_Gender[] = {
-    {gText_Boy, {NULL}},
-    {gText_Girl, {NULL}}
+// Gender selection running sprites. Each sheet is 4 frames of 64x128 laid out
+// in a row. GBA OBJs max out at 64x64, so every character is drawn with a top
+// and a bottom sprite. Converting with 8x8-tile metatiles orders the tiles as
+// top frames 0-3 followed by bottom frames 0-3.
+#define TAG_GENDER_RUN_LUCAS 0xB1E0
+#define TAG_GENDER_RUN_DAWN  0xB1E1
+#define GENDER_RUN_FRAMES    4
+#define GENDER_RUN_FRAME_DURATION 10 // ~6 frames per second
+
+static const u32 sLucasRun_Gfx[] = INCGFX_U32("graphics/birch_speech/lucas_run.png", ".4bpp", "-mwidth 8 -mheight 8");
+static const u16 sLucasRun_Pal[] = INCGFX_U16("graphics/birch_speech/lucas_run.png", ".gbapal");
+static const u32 sDawnRun_Gfx[] = INCGFX_U32("graphics/birch_speech/dawn_run.png", ".4bpp", "-mwidth 8 -mheight 8");
+static const u16 sDawnRun_Pal[] = INCGFX_U16("graphics/birch_speech/dawn_run.png", ".gbapal");
+
+static const struct SpritePalette sSpritePalette_LucasRun = {sLucasRun_Pal, TAG_GENDER_RUN_LUCAS};
+static const struct SpritePalette sSpritePalette_DawnRun = {sDawnRun_Pal, TAG_GENDER_RUN_DAWN};
+
+static const struct SpriteFrameImage sPicTable_LucasRunTop[] =
+{
+    overworld_frame(sLucasRun_Gfx, 8, 8, 0),
+    overworld_frame(sLucasRun_Gfx, 8, 8, 1),
+    overworld_frame(sLucasRun_Gfx, 8, 8, 2),
+    overworld_frame(sLucasRun_Gfx, 8, 8, 3),
+};
+
+static const struct SpriteFrameImage sPicTable_LucasRunBottom[] =
+{
+    overworld_frame(sLucasRun_Gfx, 8, 8, 4),
+    overworld_frame(sLucasRun_Gfx, 8, 8, 5),
+    overworld_frame(sLucasRun_Gfx, 8, 8, 6),
+    overworld_frame(sLucasRun_Gfx, 8, 8, 7),
+};
+
+static const struct SpriteFrameImage sPicTable_DawnRunTop[] =
+{
+    overworld_frame(sDawnRun_Gfx, 8, 8, 0),
+    overworld_frame(sDawnRun_Gfx, 8, 8, 1),
+    overworld_frame(sDawnRun_Gfx, 8, 8, 2),
+    overworld_frame(sDawnRun_Gfx, 8, 8, 3),
+};
+
+static const struct SpriteFrameImage sPicTable_DawnRunBottom[] =
+{
+    overworld_frame(sDawnRun_Gfx, 8, 8, 4),
+    overworld_frame(sDawnRun_Gfx, 8, 8, 5),
+    overworld_frame(sDawnRun_Gfx, 8, 8, 6),
+    overworld_frame(sDawnRun_Gfx, 8, 8, 7),
+};
+
+static const struct OamData sOam_GenderRun =
+{
+    .affineMode = ST_OAM_AFFINE_OFF,
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .shape = SPRITE_SHAPE(64x64),
+    .size = SPRITE_SIZE(64x64),
+    .priority = 0,
+};
+
+enum {
+    GENDER_RUN_ANIM_IDLE,
+    GENDER_RUN_ANIM_RUN,
+};
+
+static const union AnimCmd sAnim_GenderRun_Idle[] =
+{
+    ANIMCMD_FRAME(0, 1),
+    ANIMCMD_END
+};
+
+static const union AnimCmd sAnim_GenderRun_Run[] =
+{
+    ANIMCMD_FRAME(0, GENDER_RUN_FRAME_DURATION),
+    ANIMCMD_FRAME(1, GENDER_RUN_FRAME_DURATION),
+    ANIMCMD_FRAME(2, GENDER_RUN_FRAME_DURATION),
+    ANIMCMD_FRAME(3, GENDER_RUN_FRAME_DURATION),
+    ANIMCMD_JUMP(0)
+};
+
+static const union AnimCmd *const sAnims_GenderRun[] =
+{
+    [GENDER_RUN_ANIM_IDLE] = sAnim_GenderRun_Idle,
+    [GENDER_RUN_ANIM_RUN]  = sAnim_GenderRun_Run,
+};
+
+static void SpriteCB_GenderRunBottom(struct Sprite *sprite);
+
+static const struct SpriteTemplate sSpriteTemplate_LucasRunTop =
+{
+    .tileTag = TAG_NONE,
+    .paletteTag = TAG_GENDER_RUN_LUCAS,
+    .oam = &sOam_GenderRun,
+    .anims = sAnims_GenderRun,
+    .images = sPicTable_LucasRunTop,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCallbackDummy,
+};
+
+static const struct SpriteTemplate sSpriteTemplate_LucasRunBottom =
+{
+    .tileTag = TAG_NONE,
+    .paletteTag = TAG_GENDER_RUN_LUCAS,
+    .oam = &sOam_GenderRun,
+    .anims = sAnims_GenderRun,
+    .images = sPicTable_LucasRunBottom,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCB_GenderRunBottom,
+};
+
+static const struct SpriteTemplate sSpriteTemplate_DawnRunTop =
+{
+    .tileTag = TAG_NONE,
+    .paletteTag = TAG_GENDER_RUN_DAWN,
+    .oam = &sOam_GenderRun,
+    .anims = sAnims_GenderRun,
+    .images = sPicTable_DawnRunTop,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCallbackDummy,
+};
+
+static const struct SpriteTemplate sSpriteTemplate_DawnRunBottom =
+{
+    .tileTag = TAG_NONE,
+    .paletteTag = TAG_GENDER_RUN_DAWN,
+    .oam = &sOam_GenderRun,
+    .anims = sAnims_GenderRun,
+    .images = sPicTable_DawnRunBottom,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCB_GenderRunBottom,
 };
 
 // Entry 0 opens the naming screen; the rest are copied directly to the rival's name.
@@ -1335,6 +1511,17 @@ static void HighlightSelectedMainMenuItem(enum PartyMenuType menuType, u8 select
 #define tBrendanSpriteId data[10]
 #define tMaySpriteId data[11]
 #define tRivalSpriteId data[12]
+#define tLucasRunSpriteId data[13]
+#define tDawnRunSpriteId data[14]
+
+// Where the gender selection running sprites are centered (64x128 each).
+#define GENDER_RUN_DAWN_X  68
+#define GENDER_RUN_LUCAS_X 172
+#define GENDER_RUN_Y       64
+#define GENDER_RUN_CENTER_X 120
+
+#define GENDER_SLIDE_FRAMES 30 // ~0.5 seconds
+#define GENDER_FADE_FRAMES  32 // ~0.5 seconds (16 blend steps, one every 2 frames)
 
 // The top gradient uses tilemap rows 0-3 with palette bank 1, tiles 1-4 (colors increasing),
 // followed by solid flat color on rows 4+.
@@ -1690,32 +1877,96 @@ static void Task_NewGameBirchSpeech_StartPlayerFadeIn(u8 taskId)
         }
         else
         {
-            u8 spriteId = gTasks[taskId].tBrendanSpriteId;
-
-            gSprites[spriteId].x = 180;
-            gSprites[spriteId].y = 60;
-            gSprites[spriteId].invisible = FALSE;
-            gSprites[spriteId].oam.objMode = ST_OAM_OBJ_BLEND;
-            gTasks[taskId].tPlayerSpriteId = spriteId;
+            gTasks[taskId].tPlayerSpriteId = gTasks[taskId].tBrendanSpriteId;
             gTasks[taskId].tPlayerGender = MALE;
-            NewGameBirchSpeech_StartFadeInTarget1OutTarget2(taskId, 2);
-            NewGameBirchSpeech_StartFadePlatformOut(taskId, 1);
-            gTasks[taskId].func = Task_NewGameBirchSpeech_WaitForPlayerFadeIn;
+            Task_NewGameBirchSpeech_StartGenderFadeIn(taskId);
         }
     }
 }
 
-static void Task_NewGameBirchSpeech_WaitForPlayerFadeIn(u8 taskId)
+// Staged entrance used both when the runners first appear and after "NO" on
+// the gender confirmation: textbox hidden, Lucas fades in, then Dawn fades in,
+// then the textbox comes back for "Are you a boy? Or are you a girl?".
+//
+// Fading uses a semi-transparent OBJ with no 1st blend target, so only the
+// runner being faded is affected. Register writes here land immediately while
+// OAM changes land a frame later, so mode switches are staggered by a frame to
+// avoid one-frame pops.
+static void Task_NewGameBirchSpeech_StartGenderFadeIn(u8 taskId)
 {
-    if (gTasks[taskId].tIsDoneFadingSprites)
+    u8 lucasRunId = gTasks[taskId].tLucasRunSpriteId;
+
+    // Every entry into the selection starts with Lucas (male) focused, even
+    // if Dawn was picked before backing out of a confirmation.
+    gTasks[taskId].tPlayerGender = MALE;
+
+    HideBg(0);
+    NewGameBirchSpeech_ClearWindow(0);
+    NewGameBirchSpeech_ShowGenderSprites(taskId);
+    gSprites[gTasks[taskId].tDawnRunSpriteId].invisible = TRUE;
+    gSprites[lucasRunId].oam.objMode = ST_OAM_OBJ_BLEND;
+    SetGpuReg(REG_OFFSET_BLDCNT, BLDCNT_EFFECT_BLEND | BLDCNT_TGT2_BG1 | BLDCNT_TGT2_BD);
+    SetGpuReg(REG_OFFSET_BLDALPHA, BLDALPHA_BLEND(0, 16));
+    SetGpuReg(REG_OFFSET_BLDY, 0);
+    gTasks[taskId].tTimer = 0;
+    gTasks[taskId].func = Task_NewGameBirchSpeech_FadeInLucas;
+}
+
+static void Task_NewGameBirchSpeech_FadeInLucas(u8 taskId)
+{
+    s16 step;
+
+    gTasks[taskId].tTimer++;
+    step = (gTasks[taskId].tTimer * 16) / GENDER_FADE_FRAMES;
+    SetGpuReg(REG_OFFSET_BLDALPHA, BLDALPHA_BLEND(step, 16 - step));
+    if (gTasks[taskId].tTimer >= GENDER_FADE_FRAMES)
     {
-        gSprites[gTasks[taskId].tPlayerSpriteId].oam.objMode = ST_OAM_OBJ_NORMAL;
-        gTasks[taskId].func = Task_NewGameBirchSpeech_BoyOrGirl;
+        // Fully opaque now, so switching back to normal mode looks identical.
+        gSprites[gTasks[taskId].tLucasRunSpriteId].oam.objMode = ST_OAM_OBJ_NORMAL;
+        gTasks[taskId].tTimer = 0;
+        gTasks[taskId].func = Task_NewGameBirchSpeech_FadeInDawn;
     }
+}
+
+static void Task_NewGameBirchSpeech_FadeInDawn(u8 taskId)
+{
+    u8 dawnRunId = gTasks[taskId].tDawnRunSpriteId;
+    s16 step;
+
+    if (gTasks[taskId].tTimer == 0)
+    {
+        // Lucas is back in normal mode by now, so the blend can be reset.
+        SetGpuReg(REG_OFFSET_BLDALPHA, BLDALPHA_BLEND(0, 16));
+        gSprites[dawnRunId].oam.objMode = ST_OAM_OBJ_BLEND;
+        gSprites[dawnRunId].invisible = FALSE;
+        gTasks[taskId].tTimer++;
+        return;
+    }
+
+    step = (gTasks[taskId].tTimer * 16) / GENDER_FADE_FRAMES;
+    SetGpuReg(REG_OFFSET_BLDALPHA, BLDALPHA_BLEND(step, 16 - step));
+    if (gTasks[taskId].tTimer >= GENDER_FADE_FRAMES)
+    {
+        gSprites[dawnRunId].oam.objMode = ST_OAM_OBJ_NORMAL;
+        gTasks[taskId].func = Task_NewGameBirchSpeech_ShowGenderTextbox;
+    }
+    gTasks[taskId].tTimer++;
+}
+
+static void Task_NewGameBirchSpeech_ShowGenderTextbox(u8 taskId)
+{
+    SetGpuReg(REG_OFFSET_BLDCNT, 0);
+    SetGpuReg(REG_OFFSET_BLDALPHA, 0);
+    DrawDialogFrameWithCustomTile(0, TRUE, BIRCH_DLG_BASE_TILE_NUM);
+    ShowBg(0);
+    gTasks[taskId].func = Task_NewGameBirchSpeech_BoyOrGirl;
 }
 
 static void Task_NewGameBirchSpeech_BoyOrGirl(u8 taskId)
 {
+    // Also reached from "No" on the name confirmation, where only the chosen
+    // trainer pic is on screen, so (re)show both runners in their idle pose.
+    NewGameBirchSpeech_ShowGenderSprites(taskId);
     NewGameBirchSpeech_ClearWindow(0);
     StringExpandPlaceholders(gStringVar4, gText_Birch_BoyOrGirl);
     AddTextPrinterForMessage(TRUE);
@@ -1725,85 +1976,287 @@ static void Task_NewGameBirchSpeech_BoyOrGirl(u8 taskId)
 static void Task_NewGameBirchSpeech_WaitToShowGenderMenu(u8 taskId)
 {
     if (!RunTextPrintersAndIsPrinter0Active())
+        gTasks[taskId].func = Task_NewGameBirchSpeech_WaitForGenderContinue;
+}
+
+// Both runners stay on their first frame at full color until the player
+// continues the dialogue; only then is the D-Pad selection unlocked.
+static void Task_NewGameBirchSpeech_WaitForGenderContinue(u8 taskId)
+{
+    if (JOY_NEW(A_BUTTON | B_BUTTON))
     {
-        NewGameBirchSpeech_ShowGenderMenu();
+        NewGameBirchSpeech_UpdateGenderHighlight(taskId);
         gTasks[taskId].func = Task_NewGameBirchSpeech_ChooseGender;
     }
 }
 
+// DPPt-style selection: Dawn (left) and Lucas (right) are both on screen. The
+// focused one runs in place, the other holds its frame semi-transparent, and
+// the D-Pad moves focus.
 static void Task_NewGameBirchSpeech_ChooseGender(u8 taskId)
 {
-    enum Gender gender = NewGameBirchSpeech_ProcessGenderMenuInput();
-    enum Gender gender2;
+    u8 lucasRunId = gTasks[taskId].tLucasRunSpriteId;
+    u8 dawnRunId = gTasks[taskId].tDawnRunSpriteId;
 
-    switch (gender)
+    if (JOY_NEW(A_BUTTON))
     {
-    case MALE:
+        u8 selectedRunId;
+
         PlaySE(SE_SELECT);
-        gSaveBlock2Ptr->playerGender = gender;
-        NewGameBirchSpeech_ClearGenderWindow(1, 1);
-        gTasks[taskId].func = Task_NewGameBirchSpeech_WhatsYourName;
-        break;
-    case FEMALE:
-        PlaySE(SE_SELECT);
-        gSaveBlock2Ptr->playerGender = gender;
-        NewGameBirchSpeech_ClearGenderWindow(1, 1);
-        gTasks[taskId].func = Task_NewGameBirchSpeech_WhatsYourName;
-        break;
-    default: //repeat task if nothing is selected
-        break;
-    }
-    gender2 = Menu_GetCursorPos();
-    if (gender2 != gTasks[taskId].tPlayerGender)
-    {
-        gTasks[taskId].tPlayerGender = gender2;
-        gSprites[gTasks[taskId].tPlayerSpriteId].oam.objMode = ST_OAM_OBJ_BLEND;
-        NewGameBirchSpeech_StartFadeOutTarget1InTarget2(taskId, 0);
-        gTasks[taskId].func = Task_NewGameBirchSpeech_SlideOutOldGenderSprite;
-    }
-}
-
-static void Task_NewGameBirchSpeech_SlideOutOldGenderSprite(u8 taskId)
-{
-    u8 spriteId = gTasks[taskId].tPlayerSpriteId;
-    if (gTasks[taskId].tIsDoneFadingSprites == 0)
-    {
-        gSprites[spriteId].x += 4;
-    }
-    else
-    {
-        gSprites[spriteId].invisible = TRUE;
-        if (gTasks[taskId].tPlayerGender != MALE)
-            spriteId = gTasks[taskId].tMaySpriteId;
-        else
-            spriteId = gTasks[taskId].tBrendanSpriteId;
-        gSprites[spriteId].x = DISPLAY_WIDTH;
-        gSprites[spriteId].y = 60;
-        gSprites[spriteId].invisible = FALSE;
-        gTasks[taskId].tPlayerSpriteId = spriteId;
-        gSprites[spriteId].oam.objMode = ST_OAM_OBJ_BLEND;
-        NewGameBirchSpeech_StartFadeInTarget1OutTarget2(taskId, 0);
-        gTasks[taskId].func = Task_NewGameBirchSpeech_SlideInNewGenderSprite;
-    }
-}
-
-static void Task_NewGameBirchSpeech_SlideInNewGenderSprite(u8 taskId)
-{
-    u8 spriteId = gTasks[taskId].tPlayerSpriteId;
-
-    if (gSprites[spriteId].x > 180)
-    {
-        gSprites[spriteId].x -= 4;
-    }
-    else
-    {
-        gSprites[spriteId].x = 180;
-        if (gTasks[taskId].tIsDoneFadingSprites)
+        gSaveBlock2Ptr->playerGender = gTasks[taskId].tPlayerGender;
+        if (gTasks[taskId].tPlayerGender == MALE)
         {
-            gSprites[spriteId].oam.objMode = ST_OAM_OBJ_NORMAL;
-            gTasks[taskId].func = Task_NewGameBirchSpeech_ChooseGender;
+            gTasks[taskId].tPlayerSpriteId = gTasks[taskId].tBrendanSpriteId;
+            gSprites[dawnRunId].invisible = TRUE;
+            selectedRunId = lucasRunId;
         }
+        else
+        {
+            gTasks[taskId].tPlayerSpriteId = gTasks[taskId].tMaySpriteId;
+            gSprites[lucasRunId].invisible = TRUE;
+            selectedRunId = dawnRunId;
+        }
+        gSprites[selectedRunId].oam.objMode = ST_OAM_OBJ_NORMAL;
+        SetGpuReg(REG_OFFSET_BLDCNT, 0);
+        SetGpuReg(REG_OFFSET_BLDALPHA, 0);
+        // Freeze the selected runner on whatever frame it is showing.
+        if (gSprites[selectedRunId].animNum == GENDER_RUN_ANIM_RUN)
+            sGenderRunFrozenFrame = gSprites[selectedRunId].animCmdIndex % GENDER_RUN_FRAMES;
+        else
+            sGenderRunFrozenFrame = 0;
+        NewGameBirchSpeech_FreezeGenderRunFrame(selectedRunId, sGenderRunFrozenFrame);
+        gTasks[taskId].tTimer = 0;
+        gTasks[taskId].func = Task_NewGameBirchSpeech_SlideGenderToCenter;
     }
+    else if (JOY_NEW(DPAD_LEFT) && gTasks[taskId].tPlayerGender == MALE)
+    {
+        PlaySE(SE_SELECT);
+        gTasks[taskId].tPlayerGender = FEMALE;
+        NewGameBirchSpeech_UpdateGenderHighlight(taskId);
+    }
+    else if (JOY_NEW(DPAD_RIGHT) && gTasks[taskId].tPlayerGender != MALE)
+    {
+        PlaySE(SE_SELECT);
+        gTasks[taskId].tPlayerGender = MALE;
+        NewGameBirchSpeech_UpdateGenderHighlight(taskId);
+    }
+}
+
+// Moves the selected runner to the middle of the screen while the
+// "Are you a boy?" text stays in the textbox.
+static void Task_NewGameBirchSpeech_SlideGenderToCenter(u8 taskId)
+{
+    u8 spriteId;
+    s16 startX;
+
+    if (gTasks[taskId].tPlayerGender == MALE)
+    {
+        spriteId = gTasks[taskId].tLucasRunSpriteId;
+        startX = GENDER_RUN_LUCAS_X;
+    }
+    else
+    {
+        spriteId = gTasks[taskId].tDawnRunSpriteId;
+        startX = GENDER_RUN_DAWN_X;
+    }
+
+    gTasks[taskId].tTimer++;
+    gSprites[spriteId].x = startX + ((GENDER_RUN_CENTER_X - startX) * gTasks[taskId].tTimer) / GENDER_SLIDE_FRAMES;
+    if (gTasks[taskId].tTimer >= GENDER_SLIDE_FRAMES)
+        gTasks[taskId].func = Task_NewGameBirchSpeech_ConfirmGender;
+}
+
+static void Task_NewGameBirchSpeech_ConfirmGender(u8 taskId)
+{
+    NewGameBirchSpeech_ClearWindow(0);
+    if (gTasks[taskId].tPlayerGender == MALE)
+        StringExpandPlaceholders(gStringVar4, gText_Birch_SoYoureABoy);
+    else
+        StringExpandPlaceholders(gStringVar4, gText_Birch_SoYoureAGirl);
+    AddTextPrinterForMessage(TRUE);
+    gTasks[taskId].func = Task_NewGameBirchSpeech_CreateGenderYesNo;
+}
+
+static void Task_NewGameBirchSpeech_CreateGenderYesNo(u8 taskId)
+{
+    if (!RunTextPrintersAndIsPrinter0Active())
+    {
+        NewGameBirchSpeech_CreateTopLeftYesNo();
+        gTasks[taskId].func = Task_NewGameBirchSpeech_ProcessGenderYesNo;
+    }
+}
+
+// YES/NO box in the top left, GENDER_YESNO_OFFSET pixels from the corner.
+// Used for both the gender and the player name confirmations.
+static void NewGameBirchSpeech_CreateTopLeftYesNo(void)
+{
+    // Frame at tile (0,0) of the YES/NO layer, then scroll the layer so the
+    // frame's corner lands GENDER_YESNO_OFFSET pixels from the screen corner.
+    struct WindowTemplate template = CreateWindowTemplate(GENDER_YESNO_BG, 1, 1, 5, 4, 15, 0xDF);
+
+    InitBgFromTemplate(&sBirchGenderYesNoBgTemplate);
+    // After the naming screen, InitWindows can mark BG2 with the window
+    // system's dummy tilemap: the naming screen leaves a stale BG2 tilemap
+    // pointer behind, and GetBgTilemapBuffer() still returns it for a BG that
+    // isn't set up. With that marker in place AddWindow never allocates a
+    // tilemap, so the box would be invisible. No window is using BG2 at this
+    // point, so clearing the marker is safe and makes AddWindow allocate one.
+    gWindowBgTilemapBuffers[GENDER_YESNO_BG] = NULL;
+    CpuFill16(0, (void *)BG_SCREEN_ADDR(GENDER_YESNO_MAP_BASE), BG_SCREEN_SIZE);
+    ChangeBgX(GENDER_YESNO_BG, -(GENDER_YESNO_OFFSET * 256), BG_COORD_SET);
+    ChangeBgY(GENDER_YESNO_BG, -(GENDER_YESNO_OFFSET * 256), BG_COORD_SET);
+    CreateYesNoMenu(&template, 0xF3, 2, 0);
+    ShowBg(GENDER_YESNO_BG);
+}
+
+static void NewGameBirchSpeech_HideGenderYesNoBg(void)
+{
+    HideBg(GENDER_YESNO_BG);
+    ChangeBgX(GENDER_YESNO_BG, 0, BG_COORD_SET);
+    ChangeBgY(GENDER_YESNO_BG, 0, BG_COORD_SET);
+}
+
+static void Task_NewGameBirchSpeech_ProcessGenderYesNo(u8 taskId)
+{
+    switch (Menu_ProcessInputNoWrapClearOnChoose())
+    {
+    case 0:
+        PlaySE(SE_SELECT);
+        NewGameBirchSpeech_HideGenderYesNoBg();
+        gTasks[taskId].func = Task_NewGameBirchSpeech_WhatsYourName;
+        break;
+    case MENU_B_PRESSED:
+    case 1:
+        PlaySE(SE_SELECT);
+        NewGameBirchSpeech_HideGenderYesNoBg();
+        NewGameBirchSpeech_StartFadeOutGender(taskId);
+        break;
+    }
+}
+
+// Fades the runner (and the textbox, if still shown) out against the
+// background, then replays the staged gender selection entrance.
+static void NewGameBirchSpeech_StartFadeOutGender(u8 taskId)
+{
+    SetGpuReg(REG_OFFSET_BLDCNT, BLDCNT_TGT1_OBJ | BLDCNT_TGT1_BG0 | BLDCNT_EFFECT_BLEND
+                               | BLDCNT_TGT2_BG0 | BLDCNT_TGT2_BG1 | BLDCNT_TGT2_BD);
+    SetGpuReg(REG_OFFSET_BLDALPHA, BLDALPHA_BLEND(16, 0));
+    SetGpuReg(REG_OFFSET_BLDY, 0);
+    gTasks[taskId].tTimer = 0;
+    gTasks[taskId].func = Task_NewGameBirchSpeech_FadeOutGender;
+}
+
+static void Task_NewGameBirchSpeech_FadeOutGender(u8 taskId)
+{
+    s16 step;
+
+    gTasks[taskId].tTimer++;
+    step = (gTasks[taskId].tTimer * 16) / GENDER_FADE_FRAMES;
+    SetGpuReg(REG_OFFSET_BLDALPHA, BLDALPHA_BLEND(16 - step, step));
+    if (gTasks[taskId].tTimer >= GENDER_FADE_FRAMES)
+    {
+        // Fully faded: hide the runner and textbox for real, then start the
+        // staged entrance next frame (once the hidden runner is out of OAM).
+        HideBg(0);
+        gSprites[gTasks[taskId].tLucasRunSpriteId].invisible = TRUE;
+        gSprites[gTasks[taskId].tDawnRunSpriteId].invisible = TRUE;
+        gTasks[taskId].func = Task_NewGameBirchSpeech_StartGenderFadeIn;
+    }
+}
+
+// Shows a specific running frame on both halves and holds it there.
+// In the run anim, command index N displays frame N.
+static void NewGameBirchSpeech_FreezeGenderRunFrame(u8 topSpriteId, u8 frame)
+{
+    u8 bottomSpriteId = gSprites[topSpriteId].data[0];
+
+    StartSpriteAnim(&gSprites[topSpriteId], GENDER_RUN_ANIM_RUN);
+    StartSpriteAnim(&gSprites[bottomSpriteId], GENDER_RUN_ANIM_RUN);
+    SeekSpriteAnim(&gSprites[topSpriteId], frame);
+    SeekSpriteAnim(&gSprites[bottomSpriteId], frame);
+    gSprites[topSpriteId].animPaused = TRUE;
+    gSprites[bottomSpriteId].animPaused = TRUE;
+}
+
+static void NewGameBirchSpeech_SetGenderRunAnim(u8 topSpriteId, u8 anim)
+{
+    u8 bottomSpriteId = gSprites[topSpriteId].data[0];
+
+    // Top and bottom halves are restarted on the same frame so they stay in sync.
+    gSprites[topSpriteId].animPaused = FALSE;
+    gSprites[bottomSpriteId].animPaused = FALSE;
+    StartSpriteAnim(&gSprites[topSpriteId], anim);
+    StartSpriteAnim(&gSprites[bottomSpriteId], anim);
+}
+
+// Shows both runners on their first frame with no palette blend.
+static void NewGameBirchSpeech_ShowGenderSprites(u8 taskId)
+{
+    u8 dawnRunId = gTasks[taskId].tDawnRunSpriteId;
+    u8 lucasRunId = gTasks[taskId].tLucasRunSpriteId;
+
+    gSprites[gTasks[taskId].tBrendanSpriteId].invisible = TRUE;
+    gSprites[gTasks[taskId].tMaySpriteId].invisible = TRUE;
+
+    gSprites[dawnRunId].x = GENDER_RUN_DAWN_X;
+    gSprites[dawnRunId].y = GENDER_RUN_Y - 32;
+    gSprites[dawnRunId].invisible = FALSE;
+    gSprites[dawnRunId].oam.objMode = ST_OAM_OBJ_NORMAL;
+    NewGameBirchSpeech_SetGenderRunAnim(dawnRunId, GENDER_RUN_ANIM_IDLE);
+
+    gSprites[lucasRunId].x = GENDER_RUN_LUCAS_X;
+    gSprites[lucasRunId].y = GENDER_RUN_Y - 32;
+    gSprites[lucasRunId].invisible = FALSE;
+    gSprites[lucasRunId].oam.objMode = ST_OAM_OBJ_NORMAL;
+    NewGameBirchSpeech_SetGenderRunAnim(lucasRunId, GENDER_RUN_ANIM_IDLE);
+
+    BlendPalette(OBJ_PLTT_ID(gSprites[dawnRunId].oam.paletteNum), 16, 0, RGB_BLACK);
+    BlendPalette(OBJ_PLTT_ID(gSprites[lucasRunId].oam.paletteNum), 16, 0, RGB_BLACK);
+}
+
+static void NewGameBirchSpeech_UpdateGenderHighlight(u8 taskId)
+{
+    u8 focused, faded;
+
+    if (gTasks[taskId].tPlayerGender == MALE)
+    {
+        focused = gTasks[taskId].tLucasRunSpriteId;
+        faded = gTasks[taskId].tDawnRunSpriteId;
+    }
+    else
+    {
+        focused = gTasks[taskId].tDawnRunSpriteId;
+        faded = gTasks[taskId].tLucasRunSpriteId;
+    }
+    NewGameBirchSpeech_SetGenderRunPaused(focused, FALSE);
+    NewGameBirchSpeech_SetGenderRunPaused(faded, TRUE);
+
+    // Unselected trainer is drawn at ~50% opacity over whatever is behind it.
+    // Only semi-transparent OBJs blend (no 1st target), so the focused one is
+    // unaffected.
+    gSprites[focused].oam.objMode = ST_OAM_OBJ_NORMAL;
+    gSprites[faded].oam.objMode = ST_OAM_OBJ_BLEND;
+    SetGpuReg(REG_OFFSET_BLDCNT, BLDCNT_EFFECT_BLEND | BLDCNT_TGT2_BG0 | BLDCNT_TGT2_BG1 | BLDCNT_TGT2_BD);
+    SetGpuReg(REG_OFFSET_BLDALPHA, BLDALPHA_BLEND(8, 8));
+    SetGpuReg(REG_OFFSET_BLDY, 0);
+}
+
+// Runs or holds a runner without losing its place in the cycle: a held runner
+// stays on its current frame and resumes from there when it runs again.
+static void NewGameBirchSpeech_SetGenderRunPaused(u8 topSpriteId, bool8 paused)
+{
+    u8 bottomSpriteId = gSprites[topSpriteId].data[0];
+
+    if (gSprites[topSpriteId].animNum != GENDER_RUN_ANIM_RUN)
+    {
+        // Still on the idle pose (frame 0): only start the cycle once it runs.
+        if (paused)
+            return;
+        NewGameBirchSpeech_SetGenderRunAnim(topSpriteId, GENDER_RUN_ANIM_RUN);
+        return;
+    }
+    gSprites[topSpriteId].animPaused = paused;
+    gSprites[bottomSpriteId].animPaused = paused;
 }
 
 static void Task_NewGameBirchSpeech_WhatsYourName(u8 taskId)
@@ -1852,8 +2305,16 @@ static void Task_NewGameBirchSpeech_SoItsPlayerName(u8 taskId)
 static void Task_NewGameBirchSpeech_CreateNameYesNo(u8 taskId)
 {
     if (!RunTextPrintersAndIsPrinter0Active())
+        gTasks[taskId].func = Task_NewGameBirchSpeech_WaitForNameContinue;
+}
+
+// Unlike the gender question, "Your name is ...?" waits for A/B before the
+// YES/NO box appears.
+static void Task_NewGameBirchSpeech_WaitForNameContinue(u8 taskId)
+{
+    if (JOY_NEW(A_BUTTON | B_BUTTON))
     {
-        CreateYesNoMenuParameterized(2, 1, 0xF3, 0xDF, 2, 15);
+        NewGameBirchSpeech_CreateTopLeftYesNo();
         gTasks[taskId].func = Task_NewGameBirchSpeech_ProcessNameYesNoMenu;
     }
 }
@@ -1863,7 +2324,10 @@ static void Task_NewGameBirchSpeech_ProcessNameYesNoMenu(u8 taskId)
     switch (Menu_ProcessInputNoWrapClearOnChoose())
     {
     case 0:
+        // Textbox goes away immediately, then the player fades out.
         PlaySE(SE_SELECT);
+        NewGameBirchSpeech_HideGenderYesNoBg();
+        HideBg(0);
         gSprites[gTasks[taskId].tPlayerSpriteId].oam.objMode = ST_OAM_OBJ_BLEND;
         NewGameBirchSpeech_StartFadeOutTarget1InTarget2(taskId, 2);
         NewGameBirchSpeech_StartFadePlatformIn(taskId, 1);
@@ -1871,8 +2335,13 @@ static void Task_NewGameBirchSpeech_ProcessNameYesNoMenu(u8 taskId)
         break;
     case MENU_B_PRESSED:
     case 1:
+        // Drop the textbox right away, fade the runner out, then start the
+        // gender selection over with the staged entrance.
         PlaySE(SE_SELECT);
-        gTasks[taskId].func = Task_NewGameBirchSpeech_BoyOrGirl;
+        NewGameBirchSpeech_HideGenderYesNoBg();
+        HideBg(0);
+        NewGameBirchSpeech_StartFadeOutGender(taskId);
+        break;
     }
 }
 
@@ -1897,6 +2366,8 @@ static void Task_NewGameBirchSpeech_ReshowBirchLotad(u8 taskId)
     {
         gSprites[gTasks[taskId].tBrendanSpriteId].invisible = TRUE;
         gSprites[gTasks[taskId].tMaySpriteId].invisible = TRUE;
+        gSprites[gTasks[taskId].tLucasRunSpriteId].invisible = TRUE;
+        gSprites[gTasks[taskId].tDawnRunSpriteId].invisible = TRUE;
         spriteId = gTasks[taskId].tBirchSpriteId;
         gSprites[spriteId].x = 136;
         gSprites[spriteId].y = 60;
@@ -1905,6 +2376,18 @@ static void Task_NewGameBirchSpeech_ReshowBirchLotad(u8 taskId)
         gSprites[gTasks[taskId].tLotadSpriteId].invisible = TRUE;
         NewGameBirchSpeech_StartFadeInTarget1OutTarget2(taskId, 2);
         NewGameBirchSpeech_StartFadePlatformOut(taskId, 1);
+        gTasks[taskId].func = Task_NewGameBirchSpeech_WaitForRowanThenYourePlayer;
+    }
+}
+
+// The textbox was hidden when the name was confirmed; bring it back with
+// "OK... So, you're <name>?" once Rowan has fully faded in.
+static void Task_NewGameBirchSpeech_WaitForRowanThenYourePlayer(u8 taskId)
+{
+    if (gTasks[taskId].tIsDoneFadingSprites)
+    {
+        DrawDialogFrameWithCustomTile(0, TRUE, BIRCH_DLG_BASE_TILE_NUM);
+        ShowBg(0);
         NewGameBirchSpeech_ClearWindow(0);
         StringExpandPlaceholders(gStringVar4, gText_Birch_YourePlayer);
         AddTextPrinterForMessage(TRUE);
@@ -2202,23 +2685,27 @@ static void NewGameBirchSpeech_ReturnFromNaming(bool8 nameRival)
     if (nameRival)
     {
         spriteId = gTasks[taskId].tRivalSpriteId;
+        gSprites[spriteId].y = 60;
     }
     else
     {
+        // Bring back the chosen runner (top half; the bottom follows it),
+        // still frozen on the frame it was selected on.
         if (gSaveBlock2Ptr->playerGender != MALE)
         {
             gTasks[taskId].tPlayerGender = FEMALE;
-            spriteId = gTasks[taskId].tMaySpriteId;
+            spriteId = gTasks[taskId].tDawnRunSpriteId;
         }
         else
         {
             gTasks[taskId].tPlayerGender = MALE;
-            spriteId = gTasks[taskId].tBrendanSpriteId;
+            spriteId = gTasks[taskId].tLucasRunSpriteId;
         }
         gTasks[taskId].tPlayerSpriteId = spriteId;
+        gSprites[spriteId].y = GENDER_RUN_Y - 32;
+        NewGameBirchSpeech_FreezeGenderRunFrame(spriteId, sGenderRunFrozenFrame);
     }
-    gSprites[spriteId].x = 180;
-    gSprites[spriteId].y = 60;
+    gSprites[spriteId].x = nameRival ? 180 : GENDER_RUN_CENTER_X;
     gSprites[spriteId].invisible = FALSE;
     SetGpuReg(REG_OFFSET_BG1HOFS, -60);
     BeginNormalPaletteFade(PALETTES_ALL, 0, 16, 0, RGB_BLACK);
@@ -2269,6 +2756,29 @@ static void SpriteCB_RowanBottom(struct Sprite *sprite)
     sprite->invisible = top->invisible;
     sprite->oam.objMode = top->oam.objMode;
     sprite->oam.priority = top->oam.priority;
+}
+
+// Bottom half of a gender selection runner follows its top half (data[0]).
+static void SpriteCB_GenderRunBottom(struct Sprite *sprite)
+{
+    struct Sprite *top = &gSprites[sprite->data[0]];
+    sprite->x = top->x;
+    sprite->y = top->y + 64;
+    sprite->invisible = top->invisible;
+    sprite->oam.objMode = top->oam.objMode;
+    sprite->oam.priority = top->oam.priority;
+}
+
+static u8 CreateGenderRunSprite(const struct SpriteTemplate *topTemplate, const struct SpriteTemplate *bottomTemplate, s16 x)
+{
+    u8 topId = CreateSprite(topTemplate, x, GENDER_RUN_Y - 32, 0);
+    u8 bottomId = CreateSprite(bottomTemplate, x, GENDER_RUN_Y + 32, 0);
+
+    gSprites[topId].data[0] = bottomId;
+    gSprites[topId].invisible = TRUE;
+    gSprites[bottomId].data[0] = topId;
+    gSprites[bottomId].invisible = TRUE;
+    return topId;
 }
 
 static void SpriteCB_MovePlayerDownWhileShrinking(struct Sprite *sprite)
@@ -2323,6 +2833,10 @@ static void AddBirchSpeechObjects(u8 taskId)
     gSprites[rivalSpriteId].invisible = TRUE;
     gSprites[rivalSpriteId].oam.priority = 0;
     gTasks[taskId].tRivalSpriteId = rivalSpriteId;
+    LoadSpritePalette(&sSpritePalette_LucasRun);
+    LoadSpritePalette(&sSpritePalette_DawnRun);
+    gTasks[taskId].tLucasRunSpriteId = CreateGenderRunSprite(&sSpriteTemplate_LucasRunTop, &sSpriteTemplate_LucasRunBottom, GENDER_RUN_LUCAS_X);
+    gTasks[taskId].tDawnRunSpriteId = CreateGenderRunSprite(&sSpriteTemplate_DawnRunTop, &sSpriteTemplate_DawnRunBottom, GENDER_RUN_DAWN_X);
 }
 
 #undef tPlayerSpriteId
@@ -2331,6 +2845,8 @@ static void AddBirchSpeechObjects(u8 taskId)
 #undef tBirchSpriteId
 #undef tLotadSpriteId
 #undef tBrendanSpriteId
+#undef tLucasRunSpriteId
+#undef tDawnRunSpriteId
 #undef tMaySpriteId
 #undef tRivalSpriteId
 
@@ -2471,21 +2987,6 @@ static void NewGameBirchSpeech_StartFadePlatformOut(u8 taskId, u8 delay)
 #undef tDelayBefore
 #undef tDelay
 #undef tDelayTimer
-
-static void NewGameBirchSpeech_ShowGenderMenu(void)
-{
-    DrawMainMenuWindowBorder(&sNewGameBirchSpeechTextWindows[1], 0xF3);
-    FillWindowPixelBuffer(1, PIXEL_FILL(1));
-    PrintMenuTable(1, ARRAY_COUNT(sMenuActions_Gender), sMenuActions_Gender);
-    InitMenuInUpperLeftCornerNormal(1, ARRAY_COUNT(sMenuActions_Gender), 0);
-    PutWindowTilemap(1);
-    CopyWindowToVram(1, COPYWIN_FULL);
-}
-
-static s8 NewGameBirchSpeech_ProcessGenderMenuInput(void)
-{
-    return Menu_ProcessInputNoWrap();
-}
 
 static void NewGameBirchSpeech_ShowRivalNameMenu(void)
 {
@@ -2630,20 +3131,6 @@ static void ClearMainMenuWindowTilemap(const struct WindowTemplate *template)
 {
     FillBgTilemapBufferRect(template->bg, 0, template->tilemapLeft - 1, template->tilemapTop - 1, template->tilemapLeft + template->width + 1, template->tilemapTop + template->height + 1, 2);
     CopyBgTilemapBufferToVram(template->bg);
-}
-
-static void NewGameBirchSpeech_ClearGenderWindowTilemap(u8 bg, u8 x, u8 y, u8 width, u8 height, u8 unused)
-{
-    FillBgTilemapBufferRect(bg, 0, x + 255, y + 255, width + 2, height + 2, 2);
-}
-
-static void NewGameBirchSpeech_ClearGenderWindow(u8 windowId, bool8 copyToVram)
-{
-    CallWindowFunction(windowId, NewGameBirchSpeech_ClearGenderWindowTilemap);
-    FillWindowPixelBuffer(windowId, PIXEL_FILL(1));
-    ClearWindowTilemap(windowId);
-    if (copyToVram == TRUE)
-        CopyWindowToVram(windowId, COPYWIN_FULL);
 }
 
 static void NewGameBirchSpeech_ClearWindow(u8 windowId)
