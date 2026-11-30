@@ -9330,7 +9330,7 @@
       "width": 15,
       "height": 16,
       "primary_tileset": "gTileset_IndoorCenter",
-      "secondary_tileset": "gTileset_CommonCenter1F",
+      "secondary_tileset": "gTileset_CenterIndoor1F",
       "border_filepath": "data/layouts/PokemonCenter_Pt_1F/border.bin",
       "blockdata_filepath": "data/layouts/PokemonCenter_Pt_1F/map.bin"
     },
@@ -9340,7 +9340,7 @@
       "width": 16,
       "height": 12,
       "primary_tileset": "gTileset_IndoorCenter",
-      "secondary_tileset": "gTileset_CommonCenter2F",
+      "secondary_tileset": "gTileset_CenterIndoor2F",
       "border_filepath": "data/layouts/PokemonCenter_Pt_2F/border.bin",
       "blockdata_filepath": "data/layouts/PokemonCenter_Pt_2F/map.bin"
     },
@@ -9350,7 +9350,7 @@
       "width": 10,
       "height": 12,
       "primary_tileset": "gTileset_IndoorMart",
-      "secondary_tileset": "gTileset_CommonMart",
+      "secondary_tileset": "gTileset_MartIndoor",
       "border_filepath": "data/layouts/Mart_Pt/border.bin",
       "blockdata_filepath": "data/layouts/Mart_Pt/map.bin"
     },
@@ -9360,7 +9360,7 @@
       "width": 22,
       "height": 34,
       "primary_tileset": "gTileset_OutdoorJubilife",
-      "secondary_tileset": "gTileset_Twinleaf",
+      "secondary_tileset": "gTileset_JubilifeOutdoorTwinleaf",
       "border_filepath": "data/layouts/TwinleafTown/border.bin",
       "blockdata_filepath": "data/layouts/TwinleafTown/map.bin"
     },
@@ -9370,7 +9370,7 @@
       "width": 34,
       "height": 34,
       "primary_tileset": "gTileset_OutdoorJubilife",
-      "secondary_tileset": "gTileset_Sandgem",
+      "secondary_tileset": "gTileset_JubilifeOutdoorSandgem",
       "border_filepath": "data/layouts/SandgemTown/border.bin",
       "blockdata_filepath": "data/layouts/SandgemTown/map.bin"
     },
@@ -9380,7 +9380,7 @@
       "width": 74,
       "height": 66,
       "primary_tileset": "gTileset_OutdoorJubilife",
-      "secondary_tileset": "gTileset_Jubilife",
+      "secondary_tileset": "gTileset_JubilifeOutdoorJubilife",
       "border_filepath": "data/layouts/JubilifeCity/border.bin",
       "blockdata_filepath": "data/layouts/JubilifeCity/map.bin"
     },
@@ -9390,7 +9390,7 @@
       "width": 72,
       "height": 32,
       "primary_tileset": "gTileset_OutdoorOreburgh",
-      "secondary_tileset": "gTileset_OreburghNorth",
+      "secondary_tileset": "gTileset_OreburghOutdoorNorth",
       "border_filepath": "data/layouts/OreburghCityNorth/border.bin",
       "blockdata_filepath": "data/layouts/OreburghCityNorth/map.bin"
     },
@@ -9400,7 +9400,7 @@
       "width": 58,
       "height": 44,
       "primary_tileset": "gTileset_OutdoorOreburgh",
-      "secondary_tileset": "gTileset_OreburghSouth",
+      "secondary_tileset": "gTileset_OreburghOutdoorSouth",
       "border_filepath": "data/layouts/OreburghCitySouth/border.bin",
       "blockdata_filepath": "data/layouts/OreburghCitySouth/map.bin"
     },
@@ -9410,7 +9410,7 @@
       "width": 42,
       "height": 44,
       "primary_tileset": "gTileset_OutdoorFloaroma",
-      "secondary_tileset": "gTileset_Floaroma",
+      "secondary_tileset": "gTileset_FloaromaOutdoor",
       "border_filepath": "data/layouts/FloaromaTown/border.bin",
       "blockdata_filepath": "data/layouts/FloaromaTown/map.bin"
     },
@@ -9420,7 +9420,7 @@
       "width": 60,
       "height": 27,
       "primary_tileset": "gTileset_OutdoorEterna",
-      "secondary_tileset": "gTileset_EternaNorth",
+      "secondary_tileset": "gTileset_EternaOutdoorNorth",
       "border_filepath": "data/layouts/EternaCityNorth/border.bin",
       "blockdata_filepath": "data/layouts/EternaCityNorth/map.bin"
     },
@@ -9430,7 +9430,7 @@
       "width": 60,
       "height": 37,
       "primary_tileset": "gTileset_OutdoorEterna",
-      "secondary_tileset": "gTileset_EternaSouth",
+      "secondary_tileset": "gTileset_EternaOutdoorSouth",
       "border_filepath": "data/layouts/EternaCitySouth/border.bin",
       "blockdata_filepath": "data/layouts/EternaCitySouth/map.bin"
     },
@@ -9440,7 +9440,7 @@
       "width": 62,
       "height": 22,
       "primary_tileset": "gTileset_OutdoorJubilife",
-      "secondary_tileset": "gTileset_Route201",
+      "secondary_tileset": "gTileset_JubilifeOutdoor201",
       "border_filepath": "data/layouts/Route201/border.bin",
       "blockdata_filepath": "data/layouts/Route201/map.bin"
     },
@@ -9450,7 +9450,7 @@
       "width": 32,
       "height": 28,
       "primary_tileset": "gTileset_OutdoorJubilife",
-      "secondary_tileset": "gTileset_Route201",
+      "secondary_tileset": "gTileset_JubilifeOutdoor201",
       "border_filepath": "data/layouts/Route202/border.bin",
       "blockdata_filepath": "data/layouts/Route202/map.bin"
     },
@@ -9460,7 +9460,7 @@
       "width": 64,
       "height": 40,
       "primary_tileset": "gTileset_OutdoorJubilife",
-      "secondary_tileset": "gTileset_Route203",
+      "secondary_tileset": "gTileset_JubilifeOutdoor203",
       "border_filepath": "data/layouts/Route203/border.bin",
       "blockdata_filepath": "data/layouts/Route203/map.bin"
     },
@@ -9469,8 +9469,8 @@
       "name": "Route204North_Layout",
       "width": 32,
       "height": 43,
-      "primary_tileset": "gTileset_OutdoorRoute204",
-      "secondary_tileset": "gTileset_Route204North",
+      "primary_tileset": "gTileset_Outdoor204",
+      "secondary_tileset": "gTileset_204OutdoorNorth",
       "border_filepath": "data/layouts/Route204North/border.bin",
       "blockdata_filepath": "data/layouts/Route204North/map.bin"
     },
@@ -9480,7 +9480,7 @@
       "width": 32,
       "height": 40,
       "primary_tileset": "gTileset_OutdoorJubilife",
-      "secondary_tileset": "gTileset_Route204South",
+      "secondary_tileset": "gTileset_JubilifeOutdoor204South",
       "border_filepath": "data/layouts/Route204South/border.bin",
       "blockdata_filepath": "data/layouts/Route204South/map.bin"
     },
@@ -9490,7 +9490,7 @@
       "width": 33,
       "height": 36,
       "primary_tileset": "gTileset_OutdoorEterna",
-      "secondary_tileset": "gTileset_Route205North",
+      "secondary_tileset": "gTileset_EternaOutdoor205North",
       "border_filepath": "data/layouts/Route205North/border.bin",
       "blockdata_filepath": "data/layouts/Route205North/map.bin"
     },
@@ -9499,8 +9499,8 @@
       "name": "Route205South1_Layout",
       "width": 43,
       "height": 64,
-      "primary_tileset": "gTileset_OutdoorRoute205",
-      "secondary_tileset": "gTileset_Route205South1",
+      "primary_tileset": "gTileset_Outdoor205",
+      "secondary_tileset": "gTileset_205Outdoor205SouthA",
       "border_filepath": "data/layouts/Route205South1/border.bin",
       "blockdata_filepath": "data/layouts/Route205South1/map.bin"
     },
@@ -9509,8 +9509,8 @@
       "name": "Route205South_Layout2",
       "width": 39,
       "height": 30,
-      "primary_tileset": "gTileset_OutdoorRoute205",
-      "secondary_tileset": "gTileset_Route205South2",
+      "primary_tileset": "gTileset_Outdoor205",
+      "secondary_tileset": "gTileset_205Outdoor205SouthB",
       "border_filepath": "data/layouts/Route205South2/border.bin",
       "blockdata_filepath": "data/layouts/Route205South2/map.bin"
     },
@@ -9519,8 +9519,8 @@
       "name": "Route206_Layout",
       "width": 31,
       "height": 116,
-      "primary_tileset": "gTileset_OutdoorRoute206",
-      "secondary_tileset": "gTileset_Route206",
+      "primary_tileset": "gTileset_Outdoor206",
+      "secondary_tileset": "gTileset_206Outdoor",
       "border_filepath": "data/layouts/Route206/border.bin",
       "blockdata_filepath": "data/layouts/Route206/map.bin"
     },
@@ -9530,7 +9530,7 @@
       "width": 62,
       "height": 24,
       "primary_tileset": "gTileset_OutdoorOreburgh",
-      "secondary_tileset": "gTileset_Route207",
+      "secondary_tileset": "gTileset_OreburghOutdoor207",
       "border_filepath": "data/layouts/Route206South/border.bin",
       "blockdata_filepath": "data/layouts/Route206South/map.bin"
     },
@@ -9540,7 +9540,7 @@
       "width": 64,
       "height": 29,
       "primary_tileset": "gTileset_OutdoorOreburgh",
-      "secondary_tileset": "gTileset_Route207",
+      "secondary_tileset": "gTileset_OreburghOutdoor207",
       "border_filepath": "data/layouts/Route207/border.bin",
       "blockdata_filepath": "data/layouts/Route207/map.bin"
     },
@@ -9550,7 +9550,7 @@
       "width": 36,
       "height": 33,
       "primary_tileset": "gTileset_OutdoorEterna",
-      "secondary_tileset": "gTileset_Route211West",
+      "secondary_tileset": "gTileset_EternaOutdoor211West",
       "border_filepath": "data/layouts/Route211West/border.bin",
       "blockdata_filepath": "data/layouts/Route211West/map.bin"
     },
@@ -9560,7 +9560,7 @@
       "width": 36,
       "height": 16,
       "primary_tileset": "gTileset_OutdoorJubilife",
-      "secondary_tileset": "gTileset_Route201",
+      "secondary_tileset": "gTileset_JubilifeOutdoor201",
       "border_filepath": "data/layouts/Route219/border.bin",
       "blockdata_filepath": "data/layouts/Route219/map.bin"
     },
@@ -9570,7 +9570,7 @@
       "width": 28,
       "height": 32,
       "primary_tileset": "gTileset_CaveCoronetSouth",
-      "secondary_tileset": "gTileset_Gatehouse",
+      "secondary_tileset": "gTileset_Placeholder",
       "border_filepath": "data/layouts/OreburghGate/border.bin",
       "blockdata_filepath": "data/layouts/OreburghGate/map.bin"
     },
@@ -9580,7 +9580,7 @@
       "width": 25,
       "height": 28,
       "primary_tileset": "gTileset_CaveOreburgh",
-      "secondary_tileset": "gTileset_OreburghMine",
+      "secondary_tileset": "gTileset_OreburghCaveMine",
       "border_filepath": "data/layouts/OreburghMine_B1F/border.bin",
       "blockdata_filepath": "data/layouts/OreburghMine_B1F/map.bin"
     },
@@ -9590,7 +9590,7 @@
       "width": 33,
       "height": 30,
       "primary_tileset": "gTileset_CaveOreburgh",
-      "secondary_tileset": "gTileset_OreburghMine",
+      "secondary_tileset": "gTileset_OreburghCaveMine",
       "border_filepath": "data/layouts/OreburghMine_B2F/border.bin",
       "blockdata_filepath": "data/layouts/OreburghMine_B2F/map.bin"
     },
@@ -9600,7 +9600,7 @@
       "width": 24,
       "height": 20,
       "primary_tileset": "gTileset_CaveCoronetSouth",
-      "secondary_tileset": "gTileset_RavagedPath",
+      "secondary_tileset": "gTileset_CoronetSouthCaveRavaged",
       "border_filepath": "data/layouts/RavagedPath/border.bin",
       "blockdata_filepath": "data/layouts/RavagedPath/map.bin"
     },
@@ -9610,7 +9610,7 @@
       "width": 32,
       "height": 58,
       "primary_tileset": "gTileset_CaveCoronetNorth",
-      "secondary_tileset": "gTileset_Gatehouse",
+      "secondary_tileset": "gTileset_Placeholder",
       "border_filepath": "data/layouts/MtCoronet_N1F1/border.bin",
       "blockdata_filepath": "data/layouts/MtCoronet_N1F1/map.bin"
     },
@@ -9620,7 +9620,7 @@
       "width": 20,
       "height": 16,
       "primary_tileset": "gTileset_OutdoorJubilife",
-      "secondary_tileset": "gTileset_Route201",
+      "secondary_tileset": "gTileset_JubilifeOutdoor201",
       "border_filepath": "data/layouts/LakefrontVerity/border.bin",
       "blockdata_filepath": "data/layouts/LakefrontVerity/map.bin"
     },
@@ -9630,7 +9630,7 @@
       "width": 22,
       "height": 29,
       "primary_tileset": "gTileset_OutdoorJubilife",
-      "secondary_tileset": "gTileset_Lake",
+      "secondary_tileset": "gTileset_JubilifeOutdoorVerity",
       "border_filepath": "data/layouts/LakeVerity/border.bin",
       "blockdata_filepath": "data/layouts/LakeVerity/map.bin"
     },
@@ -9639,8 +9639,8 @@
       "name": "Gate_Horizontal_Layout",
       "width": 16,
       "height": 11,
-      "primary_tileset": "gTileset_IndoorTwinleaf",
-      "secondary_tileset": "gTileset_Gatehouse",
+      "primary_tileset": "gTileset_IndoorGatehouse",
+      "secondary_tileset": "gTileset_Placeholder",
       "border_filepath": "data/layouts/Gate_Horizontal/border.bin",
       "blockdata_filepath": "data/layouts/Gate_Horizontal/map.bin"
     },
@@ -9649,8 +9649,8 @@
       "name": "Gate_Cycling_North_Layout",
       "width": 9,
       "height": 14,
-      "primary_tileset": "gTileset_IndoorTwinleaf",
-      "secondary_tileset": "gTileset_Gatehouse",
+      "primary_tileset": "gTileset_IndoorGatehouse",
+      "secondary_tileset": "gTileset_Placeholder",
       "border_filepath": "data/layouts/Gate_Cycling_North/border.bin",
       "blockdata_filepath": "data/layouts/Gate_Cycling_North/map.bin"
     },
@@ -9659,8 +9659,8 @@
       "name": "Gate_Cycling_South_Layout",
       "width": 13,
       "height": 14,
-      "primary_tileset": "gTileset_IndoorTwinleaf",
-      "secondary_tileset": "gTileset_Gatehouse",
+      "primary_tileset": "gTileset_IndoorGatehouse",
+      "secondary_tileset": "gTileset_Placeholder",
       "border_filepath": "data/layouts/Gate_Cycling_South/border.bin",
       "blockdata_filepath": "data/layouts/Gate_Cycling_South/map.bin"
     },
@@ -9669,8 +9669,8 @@
       "name": "ValleyWindworks_Layout",
       "width": 32,
       "height": 30,
-      "primary_tileset": "gTileset_OutdoorRoute205",
-      "secondary_tileset": "gTileset_ValleyWindworks",
+      "primary_tileset": "gTileset_Outdoor205",
+      "secondary_tileset": "gTileset_205OutdoorWindworks",
       "border_filepath": "data/layouts/ValleyWindworks/border.bin",
       "blockdata_filepath": "data/layouts/ValleyWindworks/map.bin"
     },
@@ -9679,8 +9679,8 @@
       "name": "FloaromaMeadow_Layout",
       "width": 62,
       "height": 61,
-      "primary_tileset": "gTileset_OutdoorRoute205",
-      "secondary_tileset": "gTileset_FloaromaMeadow",
+      "primary_tileset": "gTileset_Outdoor205",
+      "secondary_tileset": "gTileset_205OutdoorMeadow",
       "border_filepath": "data/layouts/FloaromaMeadow/border.bin",
       "blockdata_filepath": "data/layouts/FloaromaMeadow/map.bin"
     },
@@ -9710,7 +9710,7 @@
       "width": 50,
       "height": 48,
       "primary_tileset": "gTileset_OutdoorEterna",
-      "secondary_tileset": "gTileset_Route205North",
+      "secondary_tileset": "gTileset_EternaOutdoor205North",
       "border_filepath": "data/layouts/EternaForestOuter1/border.bin",
       "blockdata_filepath": "data/layouts/EternaForestOuter1/map.bin"
     },
@@ -9719,8 +9719,8 @@
       "name": "EternaForestOuter2_Layout",
       "width": 10,
       "height": 12,
-      "primary_tileset": "gTileset_OutdoorRoute205",
-      "secondary_tileset": "gTileset_Route205South1",
+      "primary_tileset": "gTileset_Outdoor205",
+      "secondary_tileset": "gTileset_205Outdoor205SouthA",
       "border_filepath": "data/layouts/EternaForestOuter2/border.bin",
       "blockdata_filepath": "data/layouts/EternaForestOuter2/map.bin"
     },
@@ -9730,7 +9730,7 @@
       "width": 11,
       "height": 11,
       "primary_tileset": "gTileset_IndoorTwinleaf",
-      "secondary_tileset": "gTileset_TwinleafLiving",
+      "secondary_tileset": "gTileset_TwinleafIndoorLiving",
       "border_filepath": "data/layouts/TwinleafTown_PlayersHouse_1F/border.bin",
       "blockdata_filepath": "data/layouts/TwinleafTown_PlayersHouse_1F/map.bin"
     },
@@ -9740,7 +9740,7 @@
       "width": 10,
       "height": 10,
       "primary_tileset": "gTileset_IndoorTwinleaf",
-      "secondary_tileset": "gTileset_TwinleafPlayer",
+      "secondary_tileset": "gTileset_TwinleafIndoorPlayer",
       "border_filepath": "data/layouts/TwinleafTown_PlayersHouse_2F/border.bin",
       "blockdata_filepath": "data/layouts/TwinleafTown_PlayersHouse_2F/map.bin"
     },
@@ -9750,7 +9750,7 @@
       "width": 11,
       "height": 11,
       "primary_tileset": "gTileset_IndoorTwinleaf",
-      "secondary_tileset": "gTileset_TwinleafLiving",
+      "secondary_tileset": "gTileset_TwinleafIndoorLiving",
       "border_filepath": "data/layouts/TwinleafTown_RivalsHouse_1F/border.bin",
       "blockdata_filepath": "data/layouts/TwinleafTown_RivalsHouse_1F/map.bin"
     },
@@ -9760,7 +9760,7 @@
       "width": 10,
       "height": 10,
       "primary_tileset": "gTileset_IndoorTwinleafRival",
-      "secondary_tileset": "gTileset_TwinleafRival",
+      "secondary_tileset": "gTileset_TwinleafRivalIndoor",
       "border_filepath": "data/layouts/TwinleafTown_RivalsHouse_2F/border.bin",
       "blockdata_filepath": "data/layouts/TwinleafTown_RivalsHouse_2F/map.bin"
     },
@@ -9770,7 +9770,7 @@
       "width": 9,
       "height": 9,
       "primary_tileset": "gTileset_IndoorTwinleaf",
-      "secondary_tileset": "gTileset_TwinleafHouse",
+      "secondary_tileset": "gTileset_TwinleafIndoorHouse",
       "border_filepath": "data/layouts/TwinleafTown_House/border.bin",
       "blockdata_filepath": "data/layouts/TwinleafTown_House/map.bin"
     },
@@ -9780,7 +9780,7 @@
       "width": 20,
       "height": 16,
       "primary_tileset": "gTileset_IndoorSandgemLab",
-      "secondary_tileset": "gTileset_SandgemLab",
+      "secondary_tileset": "gTileset_SandgemLabIndoor",
       "border_filepath": "data/layouts/SandgemTown_ProfessorRowansLab/border.bin",
       "blockdata_filepath": "data/layouts/SandgemTown_ProfessorRowansLab/map.bin"
     },
@@ -9790,7 +9790,7 @@
       "width": 11,
       "height": 10,
       "primary_tileset": "gTileset_IndoorTwinleaf",
-      "secondary_tileset": "gTileset_SandgemLiving",
+      "secondary_tileset": "gTileset_TwinleafIndoorSandgemLiving",
       "border_filepath": "data/layouts/SandgemTown_HelperHouse_1F/border.bin",
       "blockdata_filepath": "data/layouts/SandgemTown_HelperHouse_1F/map.bin"
     },
@@ -9800,7 +9800,7 @@
       "width": 10,
       "height": 9,
       "primary_tileset": "gTileset_IndoorTwinleaf",
-      "secondary_tileset": "gTileset_SandgemHelper",
+      "secondary_tileset": "gTileset_TwinleafIndoorHelper",
       "border_filepath": "data/layouts/SandgemTown_HelperHouse_2F/border.bin",
       "blockdata_filepath": "data/layouts/SandgemTown_HelperHouse_2F/map.bin"
     },
@@ -9810,7 +9810,7 @@
       "width": 16,
       "height": 13,
       "primary_tileset": "gTileset_IndoorJubilife",
-      "secondary_tileset": "gTileset_JubilifeTower",
+      "secondary_tileset": "gTileset_JubilifeIndoorTower",
       "border_filepath": "data/layouts/JubilifeCity_Tower_1F/border.bin",
       "blockdata_filepath": "data/layouts/JubilifeCity_Tower_1F/map.bin"
     },
@@ -9820,7 +9820,7 @@
       "width": 16,
       "height": 12,
       "primary_tileset": "gTileset_IndoorJubilife",
-      "secondary_tileset": "gTileset_JubilifeTower",
+      "secondary_tileset": "gTileset_JubilifeIndoorTower",
       "border_filepath": "data/layouts/JubilifeCity_Tower_2F/border.bin",
       "blockdata_filepath": "data/layouts/JubilifeCity_Tower_2F/map.bin"
     },
@@ -9830,7 +9830,7 @@
       "width": 15,
       "height": 11,
       "primary_tileset": "gTileset_IndoorJubilife",
-      "secondary_tileset": "gTileset_JubilifeSchool",
+      "secondary_tileset": "gTileset_JubilifeIndoorSchool",
       "border_filepath": "data/layouts/JubilifeCity_TrainerSchool/border.bin",
       "blockdata_filepath": "data/layouts/JubilifeCity_TrainerSchool/map.bin"
     },
@@ -9839,8 +9839,8 @@
       "name": "OreburghCity_Gym_Layout",
       "width": 16,
       "height": 27,
-      "primary_tileset": "gTileset_GymOreburgh",
-      "secondary_tileset": "gTileset_OreburghGym",
+      "primary_tileset": "gTileset_IndoorOreburghGym",
+      "secondary_tileset": "gTileset_OreburghGymIndoor",
       "border_filepath": "data/layouts/OreburghCity_Gym/border.bin",
       "blockdata_filepath": "data/layouts/OreburghCity_Gym/map.bin"
     },
@@ -9850,7 +9850,7 @@
       "width": 16,
       "height": 12,
       "primary_tileset": "gTileset_IndoorJubilife",
-      "secondary_tileset": "gTileset_JubilifeTower",
+      "secondary_tileset": "gTileset_JubilifeIndoorTower",
       "border_filepath": "data/layouts/EternaCity_TowerA_2F/border.bin",
       "blockdata_filepath": "data/layouts/EternaCity_TowerA_2F/map.bin"
     },
@@ -9860,7 +9860,7 @@
       "width": 9,
       "height": 9,
       "primary_tileset": "gTileset_IndoorTwinleaf",
-      "secondary_tileset": "gTileset_EternaIndoor",
+      "secondary_tileset": "gTileset_TwinleafIndoorEterna",
       "border_filepath": "data/layouts/EternaCity_HouseA/border.bin",
       "blockdata_filepath": "data/layouts/EternaCity_HouseA/map.bin"
     },
@@ -9869,8 +9869,8 @@
       "name": "EternaCity_Gym_1_Layout",
       "width": 21,
       "height": 29,
-      "primary_tileset": "gTileset_GymEterna",
-      "secondary_tileset": "gTileset_EternaGym",
+      "primary_tileset": "gTileset_IndoorEternaGym",
+      "secondary_tileset": "gTileset_EternaGymIndoor",
       "border_filepath": "data/layouts/EternaCity_Gym_1/border.bin",
       "blockdata_filepath": "data/layouts/EternaCity_Gym_1/map.bin"
     },
@@ -9879,8 +9879,8 @@
       "name": "EternaCity_Gym_2_Layout",
       "width": 21,
       "height": 29,
-      "primary_tileset": "gTileset_GymEterna",
-      "secondary_tileset": "gTileset_EternaGym",
+      "primary_tileset": "gTileset_IndoorEternaGym",
+      "secondary_tileset": "gTileset_EternaGymIndoor",
       "border_filepath": "data/layouts/EternaCity_Gym_2/border.bin",
       "blockdata_filepath": "data/layouts/EternaCity_Gym_2/map.bin"
     },
@@ -9889,8 +9889,8 @@
       "name": "EternaCity_Gym_3_Layout",
       "width": 21,
       "height": 29,
-      "primary_tileset": "gTileset_GymEterna",
-      "secondary_tileset": "gTileset_EternaGym",
+      "primary_tileset": "gTileset_IndoorEternaGym",
+      "secondary_tileset": "gTileset_EternaGymIndoor",
       "border_filepath": "data/layouts/EternaCity_Gym_3/border.bin",
       "blockdata_filepath": "data/layouts/EternaCity_Gym_3/map.bin"
     },
@@ -9899,8 +9899,8 @@
       "name": "EternaCity_Gym_4_Layout",
       "width": 21,
       "height": 29,
-      "primary_tileset": "gTileset_GymEterna",
-      "secondary_tileset": "gTileset_EternaGym",
+      "primary_tileset": "gTileset_IndoorEternaGym",
+      "secondary_tileset": "gTileset_EternaGymIndoor",
       "border_filepath": "data/layouts/EternaCity_Gym_4/border.bin",
       "blockdata_filepath": "data/layouts/EternaCity_Gym_4/map.bin"
     },
@@ -9909,8 +9909,8 @@
       "name": "EternaCity_Gym_5_Layout",
       "width": 21,
       "height": 29,
-      "primary_tileset": "gTileset_GymEterna",
-      "secondary_tileset": "gTileset_EternaGym",
+      "primary_tileset": "gTileset_IndoorEternaGym",
+      "secondary_tileset": "gTileset_EternaGymIndoor",
       "border_filepath": "data/layouts/EternaCity_Gym_5/border.bin",
       "blockdata_filepath": "data/layouts/EternaCity_Gym_5/map.bin"
     },
@@ -9920,7 +9920,7 @@
       "width": 15,
       "height": 12,
       "primary_tileset": "gTileset_IndoorCycleShop",
-      "secondary_tileset": "gTileset_CycleShop",
+      "secondary_tileset": "gTileset_CycleShopIndoor",
       "border_filepath": "data/layouts/EternaCity_CycleShop/border.bin",
       "blockdata_filepath": "data/layouts/EternaCity_CycleShop/map.bin"
     },
@@ -9970,7 +9970,7 @@
       "width": 22,
       "height": 17,
       "primary_tileset": "gTileset_IndoorWindworks",
-      "secondary_tileset": "gTileset_ValleyWindworksIndoor",
+      "secondary_tileset": "gTileset_WindworksIndoor",
       "border_filepath": "data/layouts/ValleyWindworksIndoor/border.bin",
       "blockdata_filepath": "data/layouts/ValleyWindworksIndoor/map.bin"
     },
@@ -9980,7 +9980,7 @@
       "width": 9,
       "height": 9,
       "primary_tileset": "gTileset_IndoorSunyshore",
-      "secondary_tileset": "gTileset_SunyshoreHouse",
+      "secondary_tileset": "gTileset_SunyshoreIndoorHouse",
       "border_filepath": "data/layouts/SunyshoreCity_House/border.bin",
       "blockdata_filepath": "data/layouts/SunyshoreCity_House/map.bin"
     }

@@ -1553,25 +1553,36 @@ const struct Tileset gTileset_OutdoorJubilife =
     .callback = NULL,
 };
 
-const struct Tileset gTileset_Twinleaf =
+const struct Tileset gTileset_JubilifeOutdoorTwinleaf =
 {
     .isCompressed = TRUE,
     .isSecondary = TRUE,
-    .tiles = gTilesetTiles_Twinleaf,
-    .palettes = gTilesetPalettes_Twinleaf,
-    .metatiles = gMetatiles_Twinleaf,
-    .metatileAttributes = gMetatileAttributes_Twinleaf,
-    .callback = InitTilesetAnim_Twinleaf,
+    .tiles = gTilesetTiles_JubilifeOutdoorTwinleaf,
+    .palettes = gTilesetPalettes_JubilifeOutdoorTwinleaf,
+    .metatiles = gMetatiles_JubilifeOutdoorTwinleaf,
+    .metatileAttributes = gMetatileAttributes_JubilifeOutdoorTwinleaf,
+    .callback = InitTilesetAnim_JubilifeOutdoorTwinleaf,
 };
 
-const struct Tileset gTileset_Gatehouse =
+const struct Tileset gTileset_IndoorGatehouse =
+{
+    .isCompressed = TRUE,
+    .isSecondary = FALSE,
+    .tiles = gTilesetTiles_IndoorGatehouse,
+    .palettes = gTilesetPalettes_IndoorGatehouse,
+    .metatiles = gMetatiles_IndoorGatehouse,
+    .metatileAttributes = gMetatileAttributes_IndoorGatehouse,
+    .callback = NULL,
+};
+
+const struct Tileset gTileset_Placeholder =
 {
     .isCompressed = TRUE,
     .isSecondary = TRUE,
-    .tiles = gTilesetTiles_Gatehouse,
-    .palettes = gTilesetPalettes_Gatehouse,
-    .metatiles = gMetatiles_Gatehouse,
-    .metatileAttributes = gMetatileAttributes_Gatehouse,
+    .tiles = gTilesetTiles_Placeholder,
+    .palettes = gTilesetPalettes_Placeholder,
+    .metatiles = gMetatiles_Placeholder,
+    .metatileAttributes = gMetatileAttributes_Placeholder,
     .callback = NULL,
 };
 
@@ -1586,26 +1597,26 @@ const struct Tileset gTileset_DistortionWorld =
     .callback = NULL,
 };
 
-const struct Tileset gTileset_Route201 =
+const struct Tileset gTileset_JubilifeOutdoor201 =
 {
     .isCompressed = TRUE,
     .isSecondary = TRUE,
-    .tiles = gTilesetTiles_Route201,
-    .palettes = gTilesetPalettes_Route201,
-    .metatiles = gMetatiles_Route201,
-    .metatileAttributes = gMetatileAttributes_Route201,
+    .tiles = gTilesetTiles_JubilifeOutdoor201,
+    .palettes = gTilesetPalettes_JubilifeOutdoor201,
+    .metatiles = gMetatiles_JubilifeOutdoor201,
+    .metatileAttributes = gMetatileAttributes_JubilifeOutdoor201,
     .callback = NULL,
 };
 
-const struct Tileset gTileset_Lake =
+const struct Tileset gTileset_JubilifeOutdoorVerity =
 {
     .isCompressed = TRUE,
     .isSecondary = TRUE,
-    .tiles = gTilesetTiles_Lake,
-    .palettes = gTilesetPalettes_Lake,
-    .metatiles = gMetatiles_Lake,
-    .metatileAttributes = gMetatileAttributes_Lake,
-    .callback = InitTilesetAnim_Lake,
+    .tiles = gTilesetTiles_JubilifeOutdoorVerity,
+    .palettes = gTilesetPalettes_JubilifeOutdoorVerity,
+    .metatiles = gMetatiles_JubilifeOutdoorVerity,
+    .metatileAttributes = gMetatileAttributes_JubilifeOutdoorVerity,
+    .callback = InitTilesetAnim_JubilifeOutdoorVerity,
 };
 
 const struct Tileset gTileset_IndoorTwinleaf =
@@ -1619,36 +1630,36 @@ const struct Tileset gTileset_IndoorTwinleaf =
     .callback = NULL,
 };
 
-const struct Tileset gTileset_TwinleafPlayer =
+const struct Tileset gTileset_TwinleafIndoorPlayer =
 {
     .isCompressed = TRUE,
     .isSecondary = TRUE,
-    .tiles = gTilesetTiles_TwinleafPlayer,
-    .palettes = gTilesetPalettes_TwinleafPlayer,
-    .metatiles = gMetatiles_TwinleafPlayer,
-    .metatileAttributes = gMetatileAttributes_TwinleafPlayer,
+    .tiles = gTilesetTiles_TwinleafIndoorPlayer,
+    .palettes = gTilesetPalettes_TwinleafIndoorPlayer,
+    .metatiles = gMetatiles_TwinleafIndoorPlayer,
+    .metatileAttributes = gMetatileAttributes_TwinleafIndoorPlayer,
     .callback = NULL,
 };
 
-const struct Tileset gTileset_TwinleafLiving =
+const struct Tileset gTileset_TwinleafIndoorLiving =
 {
     .isCompressed = TRUE,
     .isSecondary = TRUE,
-    .tiles = gTilesetTiles_TwinleafLiving,
-    .palettes = gTilesetPalettes_TwinleafLiving,
-    .metatiles = gMetatiles_TwinleafLiving,
-    .metatileAttributes = gMetatileAttributes_TwinleafLiving,
+    .tiles = gTilesetTiles_TwinleafIndoorLiving,
+    .palettes = gTilesetPalettes_TwinleafIndoorLiving,
+    .metatiles = gMetatiles_TwinleafIndoorLiving,
+    .metatileAttributes = gMetatileAttributes_TwinleafIndoorLiving,
     .callback = NULL,
 };
 
-const struct Tileset gTileset_TwinleafRival =
+const struct Tileset gTileset_TwinleafRivalIndoor =
 {
     .isCompressed = TRUE,
     .isSecondary = TRUE,
-    .tiles = gTilesetTiles_TwinleafRival,
-    .palettes = gTilesetPalettes_TwinleafRival,
-    .metatiles = gMetatiles_TwinleafRival,
-    .metatileAttributes = gMetatileAttributes_TwinleafRival,
+    .tiles = gTilesetTiles_TwinleafRivalIndoor,
+    .palettes = gTilesetPalettes_TwinleafRivalIndoor,
+    .metatiles = gMetatiles_TwinleafRivalIndoor,
+    .metatileAttributes = gMetatileAttributes_TwinleafRivalIndoor,
     .callback = NULL,
 };
 
@@ -1663,36 +1674,36 @@ const struct Tileset gTileset_IndoorTwinleafRival =
     .callback = NULL,
 };
 
-const struct Tileset gTileset_TwinleafHouse =
+const struct Tileset gTileset_TwinleafIndoorHouse =
 {
     .isCompressed = TRUE,
     .isSecondary = TRUE,
-    .tiles = gTilesetTiles_TwinleafHouse,
-    .palettes = gTilesetPalettes_TwinleafHouse,
-    .metatiles = gMetatiles_TwinleafHouse,
-    .metatileAttributes = gMetatileAttributes_TwinleafHouse,
+    .tiles = gTilesetTiles_TwinleafIndoorHouse,
+    .palettes = gTilesetPalettes_TwinleafIndoorHouse,
+    .metatiles = gMetatiles_TwinleafIndoorHouse,
+    .metatileAttributes = gMetatileAttributes_TwinleafIndoorHouse,
     .callback = NULL,
 };
 
-const struct Tileset gTileset_Sandgem =
+const struct Tileset gTileset_JubilifeOutdoorSandgem =
 {
     .isCompressed = TRUE,
     .isSecondary = TRUE,
-    .tiles = gTilesetTiles_Sandgem,
-    .palettes = gTilesetPalettes_Sandgem,
-    .metatiles = gMetatiles_Sandgem,
-    .metatileAttributes = gMetatileAttributes_Sandgem,
+    .tiles = gTilesetTiles_JubilifeOutdoorSandgem,
+    .palettes = gTilesetPalettes_JubilifeOutdoorSandgem,
+    .metatiles = gMetatiles_JubilifeOutdoorSandgem,
+    .metatileAttributes = gMetatileAttributes_JubilifeOutdoorSandgem,
     .callback = NULL,
 };
 
-const struct Tileset gTileset_SandgemLab =
+const struct Tileset gTileset_SandgemLabIndoor =
 {
     .isCompressed = TRUE,
     .isSecondary = TRUE,
-    .tiles = gTilesetTiles_SandgemLab,
-    .palettes = gTilesetPalettes_SandgemLab,
-    .metatiles = gMetatiles_SandgemLab,
-    .metatileAttributes = gMetatileAttributes_SandgemLab,
+    .tiles = gTilesetTiles_SandgemLabIndoor,
+    .palettes = gTilesetPalettes_SandgemLabIndoor,
+    .metatiles = gMetatiles_SandgemLabIndoor,
+    .metatileAttributes = gMetatileAttributes_SandgemLabIndoor,
     .callback = NULL,
 };
 
@@ -1707,47 +1718,47 @@ const struct Tileset gTileset_IndoorSandgemLab =
     .callback = NULL,
 };
 
-const struct Tileset gTileset_Jubilife =
+const struct Tileset gTileset_JubilifeOutdoorJubilife =
 {
     .isCompressed = TRUE,
     .isSecondary = TRUE,
-    .tiles = gTilesetTiles_Jubilife,
-    .palettes = gTilesetPalettes_Jubilife,
-    .metatiles = gMetatiles_Jubilife,
-    .metatileAttributes = gMetatileAttributes_Jubilife,
+    .tiles = gTilesetTiles_JubilifeOutdoorJubilife,
+    .palettes = gTilesetPalettes_JubilifeOutdoorJubilife,
+    .metatiles = gMetatiles_JubilifeOutdoorJubilife,
+    .metatileAttributes = gMetatileAttributes_JubilifeOutdoorJubilife,
     .callback = NULL,
 };
 
-const struct Tileset gTileset_Route203 =
+const struct Tileset gTileset_JubilifeOutdoor203 =
 {
     .isCompressed = TRUE,
     .isSecondary = TRUE,
-    .tiles = gTilesetTiles_Route203,
-    .palettes = gTilesetPalettes_Route203,
-    .metatiles = gMetatiles_Route203,
-    .metatileAttributes = gMetatileAttributes_Route203,
-    .callback = InitTilesetAnim_Route203,
+    .tiles = gTilesetTiles_JubilifeOutdoor203,
+    .palettes = gTilesetPalettes_JubilifeOutdoor203,
+    .metatiles = gMetatiles_JubilifeOutdoor203,
+    .metatileAttributes = gMetatileAttributes_JubilifeOutdoor203,
+    .callback = InitTilesetAnim_JubilifeOutdoor203,
 };
 
-const struct Tileset gTileset_Route204South =
+const struct Tileset gTileset_JubilifeOutdoor204South =
 {
     .isCompressed = TRUE,
     .isSecondary = TRUE,
-    .tiles = gTilesetTiles_Route204South,
-    .palettes = gTilesetPalettes_Route204South,
-    .metatiles = gMetatiles_Route204South,
-    .metatileAttributes = gMetatileAttributes_Route204South,
-    .callback = InitTilesetAnim_Route204South,
+    .tiles = gTilesetTiles_JubilifeOutdoor204South,
+    .palettes = gTilesetPalettes_JubilifeOutdoor204South,
+    .metatiles = gMetatiles_JubilifeOutdoor204South,
+    .metatileAttributes = gMetatileAttributes_JubilifeOutdoor204South,
+    .callback = InitTilesetAnim_JubilifeOutdoor204South,
 };
 
-const struct Tileset gTileset_Route207 =
+const struct Tileset gTileset_OreburghOutdoor207 =
 {
     .isCompressed = TRUE,
     .isSecondary = TRUE,
-    .tiles = gTilesetTiles_Route207,
-    .palettes = gTilesetPalettes_Route207,
-    .metatiles = gMetatiles_Route207,
-    .metatileAttributes = gMetatileAttributes_Route207,
+    .tiles = gTilesetTiles_OreburghOutdoor207,
+    .palettes = gTilesetPalettes_OreburghOutdoor207,
+    .metatiles = gMetatiles_OreburghOutdoor207,
+    .metatileAttributes = gMetatileAttributes_OreburghOutdoor207,
     .callback = NULL,
 };
 
@@ -1773,58 +1784,58 @@ const struct Tileset gTileset_OutdoorOreburgh =
     .callback = NULL,
 };
 
-const struct Tileset gTileset_OreburghNorth =
+const struct Tileset gTileset_OreburghOutdoorNorth =
 {
     .isCompressed = TRUE,
     .isSecondary = TRUE,
-    .tiles = gTilesetTiles_OreburghNorth,
-    .palettes = gTilesetPalettes_OreburghNorth,
-    .metatiles = gMetatiles_OreburghNorth,
-    .metatileAttributes = gMetatileAttributes_OreburghNorth,
+    .tiles = gTilesetTiles_OreburghOutdoorNorth,
+    .palettes = gTilesetPalettes_OreburghOutdoorNorth,
+    .metatiles = gMetatiles_OreburghOutdoorNorth,
+    .metatileAttributes = gMetatileAttributes_OreburghOutdoorNorth,
     .callback = NULL,
 };
 
-const struct Tileset gTileset_OreburghSouth =
+const struct Tileset gTileset_OreburghOutdoorSouth =
 {
     .isCompressed = TRUE,
     .isSecondary = TRUE,
-    .tiles = gTilesetTiles_OreburghSouth,
-    .palettes = gTilesetPalettes_OreburghSouth,
-    .metatiles = gMetatiles_OreburghSouth,
-    .metatileAttributes = gMetatileAttributes_OreburghSouth,
-    .callback = InitTilesetAnim_Oreburgh,
+    .tiles = gTilesetTiles_OreburghOutdoorSouth,
+    .palettes = gTilesetPalettes_OreburghOutdoorSouth,
+    .metatiles = gMetatiles_OreburghOutdoorSouth,
+    .metatileAttributes = gMetatileAttributes_OreburghOutdoorSouth,
+    .callback = InitTilesetAnim_OreburghOutdoorSouth,
 };
 
-const struct Tileset gTileset_RavagedPath =
+const struct Tileset gTileset_CoronetSouthCaveRavaged =
 {
     .isCompressed = TRUE,
     .isSecondary = TRUE,
-    .tiles = gTilesetTiles_RavagedPath,
-    .palettes = gTilesetPalettes_RavagedPath,
-    .metatiles = gMetatiles_RavagedPath,
-    .metatileAttributes = gMetatileAttributes_RavagedPath,
+    .tiles = gTilesetTiles_CoronetSouthCaveRavaged,
+    .palettes = gTilesetPalettes_CoronetSouthCaveRavaged,
+    .metatiles = gMetatiles_CoronetSouthCaveRavaged,
+    .metatileAttributes = gMetatileAttributes_CoronetSouthCaveRavaged,
     .callback = NULL,
 };
 
-const struct Tileset gTileset_SandgemLiving =
+const struct Tileset gTileset_TwinleafIndoorSandgemLiving =
 {
     .isCompressed = TRUE,
     .isSecondary = TRUE,
-    .tiles = gTilesetTiles_SandgemLiving,
-    .palettes = gTilesetPalettes_SandgemLiving,
-    .metatiles = gMetatiles_SandgemLiving,
-    .metatileAttributes = gMetatileAttributes_SandgemLiving,
+    .tiles = gTilesetTiles_TwinleafIndoorSandgemLiving,
+    .palettes = gTilesetPalettes_TwinleafIndoorSandgemLiving,
+    .metatiles = gMetatiles_TwinleafIndoorSandgemLiving,
+    .metatileAttributes = gMetatileAttributes_TwinleafIndoorSandgemLiving,
     .callback = NULL,
 };
 
-const struct Tileset gTileset_SandgemHelper =
+const struct Tileset gTileset_TwinleafIndoorHelper =
 {
     .isCompressed = TRUE,
     .isSecondary = TRUE,
-    .tiles = gTilesetTiles_SandgemHelper,
-    .palettes = gTilesetPalettes_SandgemHelper,
-    .metatiles = gMetatiles_SandgemHelper,
-    .metatileAttributes = gMetatileAttributes_SandgemHelper,
+    .tiles = gTilesetTiles_TwinleafIndoorHelper,
+    .palettes = gTilesetPalettes_TwinleafIndoorHelper,
+    .metatiles = gMetatiles_TwinleafIndoorHelper,
+    .metatileAttributes = gMetatileAttributes_TwinleafIndoorHelper,
     .callback = NULL,
 };
 
@@ -1839,14 +1850,14 @@ const struct Tileset gTileset_IndoorCenter =
     .callback = NULL,
 };
 
-const struct Tileset gTileset_CommonCenter1F =
+const struct Tileset gTileset_CenterIndoor1F =
 {
     .isCompressed = TRUE,
     .isSecondary = TRUE,
-    .tiles = gTilesetTiles_CommonCenter1F,
-    .palettes = gTilesetPalettes_CommonCenter1F,
-    .metatiles = gMetatiles_CommonCenter1F,
-    .metatileAttributes = gMetatileAttributes_CommonCenter1F,
+    .tiles = gTilesetTiles_CenterIndoor1F,
+    .palettes = gTilesetPalettes_CenterIndoor1F,
+    .metatiles = gMetatiles_CenterIndoor1F,
+    .metatileAttributes = gMetatileAttributes_CenterIndoor1F,
     .callback = NULL,
 };
 
@@ -1861,14 +1872,14 @@ const struct Tileset gTileset_IndoorMart =
     .callback = NULL,
 };
 
-const struct Tileset gTileset_CommonMart =
+const struct Tileset gTileset_MartIndoor =
 {
     .isCompressed = TRUE,
     .isSecondary = TRUE,
-    .tiles = gTilesetTiles_CommonMart,
-    .palettes = gTilesetPalettes_CommonMart,
-    .metatiles = gMetatiles_CommonMart,
-    .metatileAttributes = gMetatileAttributes_CommonMart,
+    .tiles = gTilesetTiles_MartIndoor,
+    .palettes = gTilesetPalettes_MartIndoor,
+    .metatiles = gMetatiles_MartIndoor,
+    .metatileAttributes = gMetatileAttributes_MartIndoor,
     .callback = NULL,
 };
 
@@ -1883,36 +1894,36 @@ const struct Tileset gTileset_IndoorJubilife =
     .callback = NULL,
 };
 
-const struct Tileset gTileset_JubilifeTower =
+const struct Tileset gTileset_JubilifeIndoorTower =
 {
     .isCompressed = TRUE,
     .isSecondary = TRUE,
-    .tiles = gTilesetTiles_JubilifeTower,
-    .palettes = gTilesetPalettes_JubilifeTower,
-    .metatiles = gMetatiles_JubilifeTower,
-    .metatileAttributes = gMetatileAttributes_JubilifeTower,
+    .tiles = gTilesetTiles_JubilifeIndoorTower,
+    .palettes = gTilesetPalettes_JubilifeIndoorTower,
+    .metatiles = gMetatiles_JubilifeIndoorTower,
+    .metatileAttributes = gMetatileAttributes_JubilifeIndoorTower,
     .callback = NULL,
 };
 
-const struct Tileset gTileset_JubilifeSchool =
+const struct Tileset gTileset_JubilifeIndoorSchool =
 {
     .isCompressed = TRUE,
     .isSecondary = TRUE,
-    .tiles = gTilesetTiles_JubilifeSchool,
-    .palettes = gTilesetPalettes_JubilifeSchool,
-    .metatiles = gMetatiles_JubilifeSchool,
-    .metatileAttributes = gMetatileAttributes_JubilifeSchool,
+    .tiles = gTilesetTiles_JubilifeIndoorSchool,
+    .palettes = gTilesetPalettes_JubilifeIndoorSchool,
+    .metatiles = gMetatiles_JubilifeIndoorSchool,
+    .metatileAttributes = gMetatileAttributes_JubilifeIndoorSchool,
     .callback = NULL,
 };
 
-const struct Tileset gTileset_CommonCenter2F =
+const struct Tileset gTileset_CenterIndoor2F =
 {
     .isCompressed = TRUE,
     .isSecondary = TRUE,
-    .tiles = gTilesetTiles_CommonCenter2F,
-    .palettes = gTilesetPalettes_CommonCenter2F,
-    .metatiles = gMetatiles_CommonCenter2F,
-    .metatileAttributes = gMetatileAttributes_CommonCenter2F,
+    .tiles = gTilesetTiles_CenterIndoor2F,
+    .palettes = gTilesetPalettes_CenterIndoor2F,
+    .metatiles = gMetatiles_CenterIndoor2F,
+    .metatileAttributes = gMetatileAttributes_CenterIndoor2F,
     .callback = NULL,
 };
 
@@ -1927,58 +1938,58 @@ const struct Tileset gTileset_CaveOreburgh =
     .callback = NULL,
 };
 
-const struct Tileset gTileset_OreburghMine =
+const struct Tileset gTileset_OreburghCaveMine =
 {
     .isCompressed = TRUE,
     .isSecondary = TRUE,
-    .tiles = gTilesetTiles_OreburghMine,
-    .palettes = gTilesetPalettes_OreburghMine,
-    .metatiles = gMetatiles_OreburghMine,
-    .metatileAttributes = gMetatileAttributes_OreburghMine,
-    .callback = InitTilesetAnim_OreburghMine,
+    .tiles = gTilesetTiles_OreburghCaveMine,
+    .palettes = gTilesetPalettes_OreburghCaveMine,
+    .metatiles = gMetatiles_OreburghCaveMine,
+    .metatileAttributes = gMetatileAttributes_OreburghCaveMine,
+    .callback = InitTilesetAnim_OreburghCaveMine,
 };
 
-const struct Tileset gTileset_OreburghGym =
+const struct Tileset gTileset_OreburghGymIndoor =
 {
     .isCompressed = TRUE,
     .isSecondary = TRUE,
-    .tiles = gTilesetTiles_OreburghGym,
-    .palettes = gTilesetPalettes_OreburghGym,
-    .metatiles = gMetatiles_OreburghGym,
-    .metatileAttributes = gMetatileAttributes_OreburghGym,
+    .tiles = gTilesetTiles_OreburghGymIndoor,
+    .palettes = gTilesetPalettes_OreburghGymIndoor,
+    .metatiles = gMetatiles_OreburghGymIndoor,
+    .metatileAttributes = gMetatileAttributes_OreburghGymIndoor,
     .callback = NULL,
 };
 
-const struct Tileset gTileset_GymOreburgh =
+const struct Tileset gTileset_IndoorOreburghGym =
 {
     .isCompressed = TRUE,
     .isSecondary = FALSE,
-    .tiles = gTilesetTiles_GymOreburgh,
-    .palettes = gTilesetPalettes_GymOreburgh,
-    .metatiles = gMetatiles_GymOreburgh,
-    .metatileAttributes = gMetatileAttributes_GymOreburgh,
+    .tiles = gTilesetTiles_IndoorOreburghGym,
+    .palettes = gTilesetPalettes_IndoorOreburghGym,
+    .metatiles = gMetatiles_IndoorOreburghGym,
+    .metatileAttributes = gMetatileAttributes_IndoorOreburghGym,
     .callback = NULL,
 };
 
-const struct Tileset gTileset_OutdoorRoute204 =
+const struct Tileset gTileset_Outdoor204 =
 {
     .isCompressed = TRUE,
     .isSecondary = FALSE,
-    .tiles = gTilesetTiles_OutdoorRoute204,
-    .palettes = gTilesetPalettes_OutdoorRoute204,
-    .metatiles = gMetatiles_OutdoorRoute204,
-    .metatileAttributes = gMetatileAttributes_OutdoorRoute204,
+    .tiles = gTilesetTiles_Outdoor204,
+    .palettes = gTilesetPalettes_Outdoor204,
+    .metatiles = gMetatiles_Outdoor204,
+    .metatileAttributes = gMetatileAttributes_Outdoor204,
     .callback = NULL,
 };
 
-const struct Tileset gTileset_Route204North =
+const struct Tileset gTileset_204OutdoorNorth =
 {
     .isCompressed = TRUE,
     .isSecondary = TRUE,
-    .tiles = gTilesetTiles_Route204North,
-    .palettes = gTilesetPalettes_Route204North,
-    .metatiles = gMetatiles_Route204North,
-    .metatileAttributes = gMetatileAttributes_Route204North,
+    .tiles = gTilesetTiles_204OutdoorNorth,
+    .palettes = gTilesetPalettes_204OutdoorNorth,
+    .metatiles = gMetatiles_204OutdoorNorth,
+    .metatileAttributes = gMetatileAttributes_204OutdoorNorth,
     .callback = NULL,
 };
 
@@ -1990,73 +2001,73 @@ const struct Tileset gTileset_OutdoorFloaroma =
     .palettes = gTilesetPalettes_OutdoorFloaroma,
     .metatiles = gMetatiles_OutdoorFloaroma,
     .metatileAttributes = gMetatileAttributes_OutdoorFloaroma,
-    .callback = InitTilesetAnim_Floaroma,
+    .callback = InitTilesetAnim_OutdoorFloaroma,
 };
 
-const struct Tileset gTileset_Floaroma =
+const struct Tileset gTileset_FloaromaOutdoor =
 {
     .isCompressed = TRUE,
     .isSecondary = TRUE,
-    .tiles = gTilesetTiles_Floaroma,
-    .palettes = gTilesetPalettes_Floaroma,
-    .metatiles = gMetatiles_Floaroma,
-    .metatileAttributes = gMetatileAttributes_Floaroma,
+    .tiles = gTilesetTiles_FloaromaOutdoor,
+    .palettes = gTilesetPalettes_FloaromaOutdoor,
+    .metatiles = gMetatiles_FloaromaOutdoor,
+    .metatileAttributes = gMetatileAttributes_FloaromaOutdoor,
     .callback = NULL,
 };
 
-const struct Tileset gTileset_OutdoorRoute205 =
+const struct Tileset gTileset_Outdoor205 =
 {
     .isCompressed = TRUE,
     .isSecondary = FALSE,
-    .tiles = gTilesetTiles_OutdoorRoute205,
-    .palettes = gTilesetPalettes_OutdoorRoute205,
-    .metatiles = gMetatiles_OutdoorRoute205,
-    .metatileAttributes = gMetatileAttributes_OutdoorRoute205,
+    .tiles = gTilesetTiles_Outdoor205,
+    .palettes = gTilesetPalettes_Outdoor205,
+    .metatiles = gMetatiles_Outdoor205,
+    .metatileAttributes = gMetatileAttributes_Outdoor205,
     .callback = NULL,
 };
 
-const struct Tileset gTileset_Route205South1 =
+const struct Tileset gTileset_205Outdoor205SouthA =
 {
     .isCompressed = TRUE,
     .isSecondary = TRUE,
-    .tiles = gTilesetTiles_Route205South1,
-    .palettes = gTilesetPalettes_Route205South1,
-    .metatiles = gMetatiles_Route205South1,
-    .metatileAttributes = gMetatileAttributes_Route205South1,
+    .tiles = gTilesetTiles_205Outdoor205SouthA,
+    .palettes = gTilesetPalettes_205Outdoor205SouthA,
+    .metatiles = gMetatiles_205Outdoor205SouthA,
+    .metatileAttributes = gMetatileAttributes_205Outdoor205SouthA,
     .callback = NULL,
 };
 
-const struct Tileset gTileset_Route205South2 =
+const struct Tileset gTileset_205Outdoor205SouthB =
 {
     .isCompressed = TRUE,
     .isSecondary = TRUE,
-    .tiles = gTilesetTiles_Route205South2,
-    .palettes = gTilesetPalettes_Route205South2,
-    .metatiles = gMetatiles_Route205South2,
-    .metatileAttributes = gMetatileAttributes_Route205South2,
-    .callback = InitTilesetAnim_Route205South,
+    .tiles = gTilesetTiles_205Outdoor205SouthB,
+    .palettes = gTilesetPalettes_205Outdoor205SouthB,
+    .metatiles = gMetatiles_205Outdoor205SouthB,
+    .metatileAttributes = gMetatileAttributes_205Outdoor205SouthB,
+    .callback = InitTilesetAnim_205Outdoor205SouthB,
 };
 
-const struct Tileset gTileset_ValleyWindworks =
+const struct Tileset gTileset_205OutdoorWindworks =
 {
     .isCompressed = TRUE,
     .isSecondary = TRUE,
-    .tiles = gTilesetTiles_ValleyWindworks,
-    .palettes = gTilesetPalettes_ValleyWindworks,
-    .metatiles = gMetatiles_ValleyWindworks,
-    .metatileAttributes = gMetatileAttributes_ValleyWindworks,
+    .tiles = gTilesetTiles_205OutdoorWindworks,
+    .palettes = gTilesetPalettes_205OutdoorWindworks,
+    .metatiles = gMetatiles_205OutdoorWindworks,
+    .metatileAttributes = gMetatileAttributes_205OutdoorWindworks,
     .callback = NULL,
 };
 
-const struct Tileset gTileset_FloaromaMeadow =
+const struct Tileset gTileset_205OutdoorMeadow =
 {
     .isCompressed = TRUE,
     .isSecondary = TRUE,
-    .tiles = gTilesetTiles_FloaromaMeadow,
-    .palettes = gTilesetPalettes_FloaromaMeadow,
-    .metatiles = gMetatiles_FloaromaMeadow,
-    .metatileAttributes = gMetatileAttributes_FloaromaMeadow,
-    .callback = InitTilesetAnim_FloaromaMeadow,
+    .tiles = gTilesetTiles_205OutdoorMeadow,
+    .palettes = gTilesetPalettes_205OutdoorMeadow,
+    .metatiles = gMetatiles_205OutdoorMeadow,
+    .metatileAttributes = gMetatileAttributes_205OutdoorMeadow,
+    .callback = InitTilesetAnim_205OutdoorMeadow,
 };
 
 const struct Tileset gTileset_IndoorSunyshore =
@@ -2070,14 +2081,14 @@ const struct Tileset gTileset_IndoorSunyshore =
     .callback = NULL,
 };
 
-const struct Tileset gTileset_SunyshoreHouse =
+const struct Tileset gTileset_SunyshoreIndoorHouse =
 {
     .isCompressed = TRUE,
     .isSecondary = TRUE,
-    .tiles = gTilesetTiles_SunyshoreHouse,
-    .palettes = gTilesetPalettes_SunyshoreHouse,
-    .metatiles = gMetatiles_SunyshoreHouse,
-    .metatileAttributes = gMetatileAttributes_SunyshoreHouse,
+    .tiles = gTilesetTiles_SunyshoreIndoorHouse,
+    .palettes = gTilesetPalettes_SunyshoreIndoorHouse,
+    .metatiles = gMetatiles_SunyshoreIndoorHouse,
+    .metatileAttributes = gMetatileAttributes_SunyshoreIndoorHouse,
     .callback = NULL,
 };
 
@@ -2092,15 +2103,15 @@ const struct Tileset gTileset_IndoorWindworks =
     .callback = NULL,
 };
 
-const struct Tileset gTileset_ValleyWindworksIndoor =
+const struct Tileset gTileset_WindworksIndoor =
 {
     .isCompressed = TRUE,
     .isSecondary = TRUE,
-    .tiles = gTilesetTiles_ValleyWindworksIndoor,
-    .palettes = gTilesetPalettes_ValleyWindworksIndoor,
-    .metatiles = gMetatiles_ValleyWindworksIndoor,
-    .metatileAttributes = gMetatileAttributes_ValleyWindworksIndoor,
-    .callback = InitTilesetAnim_ValleyWindworksIndoor,
+    .tiles = gTilesetTiles_WindworksIndoor,
+    .palettes = gTilesetPalettes_WindworksIndoor,
+    .metatiles = gMetatiles_WindworksIndoor,
+    .metatileAttributes = gMetatileAttributes_WindworksIndoor,
+    .callback = InitTilesetAnim_WindworksIndoor,
 };
 
 const struct Tileset gTileset_IndoorForest =
@@ -2125,48 +2136,48 @@ const struct Tileset gTileset_OutdoorEterna =
     .callback = NULL,
 };
 
-const struct Tileset gTileset_Route205North =
+const struct Tileset gTileset_EternaOutdoor205North =
 {
     .isCompressed = TRUE,
     .isSecondary = TRUE,
-    .tiles = gTilesetTiles_Route205North,
-    .palettes = gTilesetPalettes_Route205North,
-    .metatiles = gMetatiles_Route205North,
-    .metatileAttributes = gMetatileAttributes_Route205North,
+    .tiles = gTilesetTiles_EternaOutdoor205North,
+    .palettes = gTilesetPalettes_EternaOutdoor205North,
+    .metatiles = gMetatiles_EternaOutdoor205North,
+    .metatileAttributes = gMetatileAttributes_EternaOutdoor205North,
     .callback = NULL,
 };
 
-const struct Tileset gTileset_EternaNorth =
+const struct Tileset gTileset_EternaOutdoorNorth =
 {
     .isCompressed = TRUE,
     .isSecondary = TRUE,
-    .tiles = gTilesetTiles_EternaNorth,
-    .palettes = gTilesetPalettes_EternaNorth,
-    .metatiles = gMetatiles_EternaNorth,
-    .metatileAttributes = gMetatileAttributes_EternaNorth,
+    .tiles = gTilesetTiles_EternaOutdoorNorth,
+    .palettes = gTilesetPalettes_EternaOutdoorNorth,
+    .metatiles = gMetatiles_EternaOutdoorNorth,
+    .metatileAttributes = gMetatileAttributes_EternaOutdoorNorth,
     .callback = NULL,
 };
 
-const struct Tileset gTileset_EternaSouth =
+const struct Tileset gTileset_EternaOutdoorSouth =
 {
     .isCompressed = TRUE,
     .isSecondary = TRUE,
-    .tiles = gTilesetTiles_EternaSouth,
-    .palettes = gTilesetPalettes_EternaSouth,
-    .metatiles = gMetatiles_EternaSouth,
-    .metatileAttributes = gMetatileAttributes_EternaSouth,
+    .tiles = gTilesetTiles_EternaOutdoorSouth,
+    .palettes = gTilesetPalettes_EternaOutdoorSouth,
+    .metatiles = gMetatiles_EternaOutdoorSouth,
+    .metatileAttributes = gMetatileAttributes_EternaOutdoorSouth,
     .callback = NULL,
 };
 
-const struct Tileset gTileset_Route211West =
+const struct Tileset gTileset_EternaOutdoor211West =
 {
     .isCompressed = TRUE,
     .isSecondary = TRUE,
-    .tiles = gTilesetTiles_Route211West,
-    .palettes = gTilesetPalettes_Route211West,
-    .metatiles = gMetatiles_Route211West,
-    .metatileAttributes = gMetatileAttributes_Route211West,
-    .callback = InitTilesetAnim_Route211West,
+    .tiles = gTilesetTiles_EternaOutdoor211West,
+    .palettes = gTilesetPalettes_EternaOutdoor211West,
+    .metatiles = gMetatiles_EternaOutdoor211West,
+    .metatileAttributes = gMetatileAttributes_EternaOutdoor211West,
+    .callback = InitTilesetAnim_EternaOutdoor211West,
 };
 
 const struct Tileset gTileset_CaveCoronetNorth =
@@ -2180,37 +2191,37 @@ const struct Tileset gTileset_CaveCoronetNorth =
     .callback = NULL,
 };
 
-const struct Tileset gTileset_EternaIndoor =
+const struct Tileset gTileset_TwinleafIndoorEterna =
 {
     .isCompressed = TRUE,
     .isSecondary = TRUE,
-    .tiles = gTilesetTiles_EternaIndoor,
-    .palettes = gTilesetPalettes_EternaIndoor,
-    .metatiles = gMetatiles_EternaIndoor,
-    .metatileAttributes = gMetatileAttributes_EternaIndoor,
+    .tiles = gTilesetTiles_TwinleafIndoorEterna,
+    .palettes = gTilesetPalettes_TwinleafIndoorEterna,
+    .metatiles = gMetatiles_TwinleafIndoorEterna,
+    .metatileAttributes = gMetatileAttributes_TwinleafIndoorEterna,
     .callback = NULL,
 };
 
-const struct Tileset gTileset_GymEterna =
+const struct Tileset gTileset_IndoorEternaGym =
 {
     .isCompressed = TRUE,
     .isSecondary = FALSE,
-    .tiles = gTilesetTiles_GymEterna,
-    .palettes = gTilesetPalettes_GymEterna,
-    .metatiles = gMetatiles_GymEterna,
-    .metatileAttributes = gMetatileAttributes_GymEterna,
+    .tiles = gTilesetTiles_IndoorEternaGym,
+    .palettes = gTilesetPalettes_IndoorEternaGym,
+    .metatiles = gMetatiles_IndoorEternaGym,
+    .metatileAttributes = gMetatileAttributes_IndoorEternaGym,
     .callback = NULL,
 };
 
-const struct Tileset gTileset_EternaGym =
+const struct Tileset gTileset_EternaGymIndoor =
 {
     .isCompressed = TRUE,
     .isSecondary = TRUE,
-    .tiles = gTilesetTiles_EternaGym,
-    .palettes = gTilesetPalettes_EternaGym,
-    .metatiles = gMetatiles_EternaGym,
-    .metatileAttributes = gMetatileAttributes_EternaGym,
-    .callback = InitTilesetAnim_EternaGym,
+    .tiles = gTilesetTiles_EternaGymIndoor,
+    .palettes = gTilesetPalettes_EternaGymIndoor,
+    .metatiles = gMetatiles_EternaGymIndoor,
+    .metatileAttributes = gMetatileAttributes_EternaGymIndoor,
+    .callback = InitTilesetAnim_EternaGymIndoor,
 };
 
 const struct Tileset gTileset_IndoorCycleShop =
@@ -2224,14 +2235,14 @@ const struct Tileset gTileset_IndoorCycleShop =
     .callback = NULL,
 };
 
-const struct Tileset gTileset_CycleShop =
+const struct Tileset gTileset_CycleShopIndoor =
 {
     .isCompressed = TRUE,
     .isSecondary = TRUE,
-    .tiles = gTilesetTiles_CycleShop,
-    .palettes = gTilesetPalettes_CycleShop,
-    .metatiles = gMetatiles_CycleShop,
-    .metatileAttributes = gMetatileAttributes_CycleShop,
+    .tiles = gTilesetTiles_CycleShopIndoor,
+    .palettes = gTilesetPalettes_CycleShopIndoor,
+    .metatiles = gMetatiles_CycleShopIndoor,
+    .metatileAttributes = gMetatileAttributes_CycleShopIndoor,
     .callback = NULL,
 };
 
@@ -2279,24 +2290,24 @@ const struct Tileset gTileset_GalacticSpaceIndoor =
     .callback = NULL,
 };
 
-const struct Tileset gTileset_OutdoorRoute206 =
+const struct Tileset gTileset_Outdoor206 =
 {
     .isCompressed = TRUE,
     .isSecondary = FALSE,
-    .tiles = gTilesetTiles_OutdoorRoute206,
-    .palettes = gTilesetPalettes_OutdoorRoute206,
-    .metatiles = gMetatiles_OutdoorRoute206,
-    .metatileAttributes = gMetatileAttributes_OutdoorRoute206,
+    .tiles = gTilesetTiles_Outdoor206,
+    .palettes = gTilesetPalettes_Outdoor206,
+    .metatiles = gMetatiles_Outdoor206,
+    .metatileAttributes = gMetatileAttributes_Outdoor206,
     .callback = NULL,
 };
 
-const struct Tileset gTileset_Route206 =
+const struct Tileset gTileset_206Outdoor =
 {
     .isCompressed = TRUE,
     .isSecondary = TRUE,
-    .tiles = gTilesetTiles_Route206,
-    .palettes = gTilesetPalettes_Route206,
-    .metatiles = gMetatiles_Route206,
-    .metatileAttributes = gMetatileAttributes_Route206,
+    .tiles = gTilesetTiles_206Outdoor,
+    .palettes = gTilesetPalettes_206Outdoor,
+    .metatiles = gMetatiles_206Outdoor,
+    .metatileAttributes = gMetatileAttributes_206Outdoor,
     .callback = NULL,
 };
