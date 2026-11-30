@@ -123,6 +123,7 @@ porytiles-legacy compile-secondary -Wall -o ./data/tilesets/secondary/windworks_
 # echo "==> Compiling primary   tileset: indoor_forest"
 # porytiles-legacy compile-primary -Wall -o ./data/tilesets/primary/indoor_forest ./data/tilesets/primary/indoor_forest/porytiles_src ./include/constants/metatile_behaviors.h
 
+# SKIP outdoor_eterna and secondaries, recompile would affect eterna_outdoor_211_west below
 # echo "==> Compiling primary   tileset: outdoor_eterna"
 # porytiles-legacy compile-primary -tiles-primary-override=384 -Wall -o ./data/tilesets/primary/outdoor_eterna ./data/tilesets/primary/outdoor_eterna/porytiles_src ./include/constants/metatile_behaviors.h
 # echo " -> Compiling secondary tileset: eterna_outdoor_north"
@@ -131,17 +132,17 @@ porytiles-legacy compile-secondary -Wall -o ./data/tilesets/secondary/windworks_
 # porytiles-legacy compile-secondary -tiles-primary-override=384 -Wall -o ./data/tilesets/secondary/eterna_outdoor_south ./data/tilesets/secondary/eterna_outdoor_south/porytiles_src ./data/tilesets/primary/outdoor_eterna/porytiles_src ./include/constants/metatile_behaviors.h
 # echo " -> Compiling secondary tileset: eterna_outdoor_205_north"
 # porytiles-legacy compile-secondary -tiles-primary-override=384 -Wall -o ./data/tilesets/secondary/eterna_outdoor_205_north ./data/tilesets/secondary/eterna_outdoor_205_north/porytiles_src ./data/tilesets/primary/outdoor_eterna/porytiles_src ./include/constants/metatile_behaviors.h
-# SKIP route_211_west, as it uses custom tile indices to align with map connection
+# SKIP eterna_outdoor_211_west, as it uses custom tile indices to align with map connection
 # echo " -> Compiling secondary tileset: eterna_outdoor_211_west"
 # porytiles-legacy compile-secondary -tiles-primary-override=384 -Wall -o ./data/tilesets/secondary/eterna_outdoor_211_west ./data/tilesets/secondary/eterna_outdoor_211_west/porytiles_src ./data/tilesets/primary/outdoor_eterna/porytiles_src ./include/constants/metatile_behaviors.h
 
 echo "==> Compiling primary   tileset: cave_coronet_north"
 porytiles-legacy compile-primary -Wall -o ./data/tilesets/primary/cave_coronet_north ./data/tilesets/primary/cave_coronet_north/porytiles_src ./include/constants/metatile_behaviors.h
 
-echo "==> Compiling primary   tileset: indoor_oreburgh_gym"
-porytiles-legacy compile-primary -Wall -o ./data/tilesets/primary/indoor_oreburgh_gym ./data/tilesets/primary/indoor_oreburgh_gym/porytiles_src ./include/constants/metatile_behaviors.h
-echo " -> Compiling secondary tileset: oreburgh_gym_indoor"
-porytiles-legacy compile-secondary -Wall -o ./data/tilesets/secondary/oreburgh_gym_indoor ./data/tilesets/secondary/oreburgh_gym_indoor/porytiles_src ./data/tilesets/primary/indoor_oreburgh_gym/porytiles_src ./include/constants/metatile_behaviors.h
+echo "==> Compiling primary   tileset: indoor_eterna_gym"
+porytiles-legacy compile-primary -Wall -o ./data/tilesets/primary/indoor_eterna_gym ./data/tilesets/primary/indoor_eterna_gym/porytiles_src ./include/constants/metatile_behaviors.h
+echo " -> Compiling secondary tileset: eterna_gym_indoor"
+porytiles-legacy compile-secondary -Wall -o ./data/tilesets/secondary/eterna_gym_indoor ./data/tilesets/secondary/eterna_gym_indoor/porytiles_src ./data/tilesets/primary/indoor_eterna_gym/porytiles_src ./include/constants/metatile_behaviors.h
 
 echo "==> Compiling primary   tileset: indoor_cycle_shop"
 porytiles-legacy compile-primary -Wall -o ./data/tilesets/primary/indoor_cycle_shop ./data/tilesets/primary/indoor_cycle_shop/porytiles_src ./include/constants/metatile_behaviors.h
