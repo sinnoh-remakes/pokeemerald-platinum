@@ -675,11 +675,6 @@ static const struct SpriteTemplate sSpriteTemplate_DawnRunBottom =
     .callback = SpriteCB_GenderRunBottom,
 };
 
-static const struct MenuAction sMenuActions_Gender[] = {
-    {gText_Boy, {NULL}},
-    {gText_Girl, {NULL}}
-};
-
 // Entry 0 opens the naming screen; the rest are copied directly to the rival's name.
 static const struct MenuAction sMenuActions_RivalName[] = {
     {COMPOUND_STRING("New name!"), {NULL}},
@@ -2992,21 +2987,6 @@ static void NewGameBirchSpeech_StartFadePlatformOut(u8 taskId, u8 delay)
 #undef tDelayBefore
 #undef tDelay
 #undef tDelayTimer
-
-static void NewGameBirchSpeech_ShowGenderMenu(void)
-{
-    DrawMainMenuWindowBorder(&sNewGameBirchSpeechTextWindows[1], 0xF3);
-    FillWindowPixelBuffer(1, PIXEL_FILL(1));
-    PrintMenuTable(1, ARRAY_COUNT(sMenuActions_Gender), sMenuActions_Gender);
-    InitMenuInUpperLeftCornerNormal(1, ARRAY_COUNT(sMenuActions_Gender), 0);
-    PutWindowTilemap(1);
-    CopyWindowToVram(1, COPYWIN_FULL);
-}
-
-static s8 NewGameBirchSpeech_ProcessGenderMenuInput(void)
-{
-    return Menu_ProcessInputNoWrap();
-}
 
 static void NewGameBirchSpeech_ShowRivalNameMenu(void)
 {
