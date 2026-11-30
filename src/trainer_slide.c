@@ -61,6 +61,71 @@ static const u8* const sTrainerSlides[DIFFICULTY_COUNT][TRAINER_PARTNER(PARTNER_
 {
     [DIFFICULTY_NORMAL] =
     {
+        [TRAINER_PT_ROARK]
+        {
+            [TRAINER_SLIDE_SELF_LAST_SWITCHIN] = COMPOUND_STRING("Think you can take down the \nnext Pokémon like you did earlier?{PAUSE_UNTIL_PRESS}"),
+            [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("No way! Not yet!\nNot giving up!{PAUSE_UNTIL_PRESS}"),
+        },
+        [TRAINER_PT_GARDENIA]
+        {
+            [TRAINER_SLIDE_SELF_LAST_SWITCHIN] = COMPOUND_STRING("It's not the end yet.{PAUSE_UNTIL_PRESS}"),
+            [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("Are you saying something?\nYou think you have me cornered?{PAUSE_UNTIL_PRESS}"),
+        },
+        [TRAINER_PT_FANTINA]
+        {
+            [TRAINER_SLIDE_SELF_LAST_SWITCHIN] = COMPOUND_STRING("Oh, heavens. What is this?\nIs this my final Pokémon?{PAUSE_UNTIL_PRESS}"),
+            [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("Never give up, never surrender!{PAUSE_UNTIL_PRESS}"),
+        },
+        [TRAINER_PT_MAYLENE]
+        {
+            [TRAINER_SLIDE_SELF_LAST_SWITCHIN] = COMPOUND_STRING("Oh! But this isn't the end, my friend!{PAUSE_UNTIL_PRESS}"),
+            [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("I'm in a bit of a bind, aren't I?{PAUSE_UNTIL_PRESS}"),
+        },
+        [TRAINER_PT_WAKE]
+        {
+            [TRAINER_SLIDE_SELF_LAST_SWITCHIN] = COMPOUND_STRING("Hey! That there!\nThat was a good move!{PAUSE_UNTIL_PRESS}"),
+            [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("This is where it gets exciting!{PAUSE_UNTIL_PRESS}"),
+        },
+        [TRAINER_PT_BYRON]
+        {
+            [TRAINER_SLIDE_SELF_LAST_SWITCHIN] = COMPOUND_STRING("Oh, what's this? My last one! \nThis is where we make our stand!{PAUSE_UNTIL_PRESS}"),
+            [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("We're not done yet!\nThere's no giving up!{PAUSE_UNTIL_PRESS}"),
+        },
+        [TRAINER_PT_CANDICE]
+        {
+            [TRAINER_SLIDE_SELF_LAST_SWITCHIN] = COMPOUND_STRING("I'm going to break the ice and\nbring out my last-resort Pokémon!{PAUSE_UNTIL_PRESS}"),
+            [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("I can sense your will to win,\nbut I promise you I'm not about to lose!{PAUSE_UNTIL_PRESS}"),
+        },
+        [TRAINER_PT_VOLKNER]
+        {
+            [TRAINER_SLIDE_SELF_LAST_SWITCHIN] = COMPOUND_STRING("Here it comes!\nThis is it! My trump card!{PAUSE_UNTIL_PRESS}"),
+            [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("Shocking... I didn't see this coming!{PAUSE_UNTIL_PRESS}"),
+        },
+        [TRAINER_PT_AARON]
+        {
+            [TRAINER_SLIDE_SELF_LAST_SWITCHIN] = COMPOUND_STRING("Not yet! We'll keep struggling till the very end!{PAUSE_UNTIL_PRESS}"),
+            [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("It's not over yet!\nA League Elite Four can't give up!{PAUSE_UNTIL_PRESS}"),
+        },
+        [TRAINER_PT_BERTHA]
+        {
+            [TRAINER_SLIDE_SELF_LAST_SWITCHIN] = COMPOUND_STRING("Ahahaha!\nVictory may be in sight,\nbut take care not to lose your footing!{PAUSE_UNTIL_PRESS}"),
+            [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("Dear child, don't assume for an instant\nthat you've won.{PAUSE_UNTIL_PRESS}"),
+        },
+        [TRAINER_PT_FLINT]
+        {
+            [TRAINER_SLIDE_SELF_LAST_SWITCHIN] = COMPOUND_STRING("I can feel your determination.\nYour will is overpowering me!{PAUSE_UNTIL_PRESS}"),
+            [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("This situation... This is heating up!\nI'm blazing now!{PAUSE_UNTIL_PRESS}"),
+        },
+        [TRAINER_PT_LUCIAN]
+        {
+            [TRAINER_SLIDE_SELF_LAST_SWITCHIN] = COMPOUND_STRING("Hmm... Now what should I do...{PAUSE_UNTIL_PRESS}"),
+            [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("Hmm...\nHow might I turn this situation\nto my advantage?{PAUSE_UNTIL_PRESS}"),
+        },
+        [TRAINER_PT_CYNTHIA]
+        {
+            [TRAINER_SLIDE_SELF_LAST_SWITCHIN] = COMPOUND_STRING("I can't remember the last time I\nwas put in a corner like this!{PAUSE_UNTIL_PRESS}"),
+            [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("I won't let this end yet!\nThis match is too fun to let it end this easily!{PAUSE_UNTIL_PRESS}"),
+        },
     },
 };
 
