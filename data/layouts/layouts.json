@@ -9615,6 +9615,16 @@
       "blockdata_filepath": "data/layouts/MtCoronet_N1F1/map.bin"
     },
     {
+      "id": "LAYOUT_MT_CORONET_S1F",
+      "name": "MtCoronet_S1F_Layout",
+      "width": 32,
+      "height": 31,
+      "primary_tileset": "gTileset_CaveCoronetNorth",
+      "secondary_tileset": "gTileset_Petalburg",
+      "border_filepath": "data/layouts/MtCoronet_S1F/border.bin",
+      "blockdata_filepath": "data/layouts/MtCoronet_S1F/map.bin"
+    },
+    {
       "id": "LAYOUT_LAKEFRONT_VERITY",
       "name": "LakefrontVerity_Layout",
       "width": 20,
