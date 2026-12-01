@@ -801,6 +801,23 @@ enum BattleEnvironments BattleSetup_GetEnvironmentId(void)
 
     tileBehavior = MapGridGetMetatileBehaviorAt(x, y);
 
+    // Use the Galactic battle environment inside Valley Windworks.
+    if (gSaveBlock1Ptr->location.mapGroup == MAP_GROUP(MAP_VALLEY_WINDWORKS_INDOOR)
+     && gSaveBlock1Ptr->location.mapNum == MAP_NUM(MAP_VALLEY_WINDWORKS_INDOOR))
+        return BATTLE_ENVIRONMENT_GALACTIC;
+
+
+    // Use the Forest battle environment throughout Eterna Forest.
+    if ((gSaveBlock1Ptr->location.mapGroup == MAP_GROUP(MAP_ETERNA_FOREST_1)
+         && gSaveBlock1Ptr->location.mapNum == MAP_NUM(MAP_ETERNA_FOREST_1))
+     || (gSaveBlock1Ptr->location.mapGroup == MAP_GROUP(MAP_ETERNA_FOREST_2)
+         && gSaveBlock1Ptr->location.mapNum == MAP_NUM(MAP_ETERNA_FOREST_2))
+     || (gSaveBlock1Ptr->location.mapGroup == MAP_GROUP(MAP_ETERNA_FOREST_OUTER)
+         && gSaveBlock1Ptr->location.mapNum == MAP_NUM(MAP_ETERNA_FOREST_OUTER))
+     || (gSaveBlock1Ptr->location.mapGroup == MAP_GROUP(MAP_ETERNA_FOREST_OUTER2)
+         && gSaveBlock1Ptr->location.mapNum == MAP_NUM(MAP_ETERNA_FOREST_OUTER2)))
+        return BATTLE_ENVIRONMENT_FOREST;
+
     if (MetatileBehavior_IsTallGrass(tileBehavior))
         return BATTLE_ENVIRONMENT_GRASS;
     if (MetatileBehavior_IsLongGrass(tileBehavior))
@@ -822,7 +839,7 @@ enum BattleEnvironments BattleSetup_GetEnvironmentId(void)
         return BATTLE_ENVIRONMENT_CAVE;
     case MAP_TYPE_INDOOR:
     case MAP_TYPE_SECRET_BASE:
-        return BATTLE_ENVIRONMENT_BUILDING;
+        return BATTLE_ENVIRONMENT_INDOOR;
     case MAP_TYPE_UNDERWATER:
         return BATTLE_ENVIRONMENT_UNDERWATER;
     case MAP_TYPE_OCEAN_ROUTE:
