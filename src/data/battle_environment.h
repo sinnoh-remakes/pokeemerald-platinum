@@ -589,10 +589,10 @@ const struct BattleEnvironment gBattleEnvironmentInfo[BATTLE_ENVIRONMENT_COUNT] 
         .secretPowerEffect = BUILDING_SECRET_POWER_EFFECT,
         .camouflageType = BUILDING_CAMOUFLAGE_TYPE,
         .camouflageBlend = BUILDING_CAMOUFLAGE_BLEND,
-        .entry = ENVIRONMENT_BACKGROUND(Cynthia),
+        .entry = ENVIRONMENT_ENTRY(Building),
         .background = ENVIRONMENT_BACKGROUND(Cynthia),
         .palette = gBattleEnvironmentPalette_Cynthia,
-        .battleIntroSlide = BattleIntroNoSlide,
+        .battleIntroSlide = BUILDING_BATTLE_INTRO_SLIDE,
     },
 };
 
