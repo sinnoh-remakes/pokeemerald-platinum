@@ -254,7 +254,6 @@ static const union AffineAnimCmd sAffineAnim_Pokeball_Still[] =
     AFFINEANIMCMD_END,
 };
 
-// Tilt left and right quickly, then wait before doing it again
 static const union AffineAnimCmd sAffineAnim_Pokeball_Shake[] =
 {
     AFFINEANIMCMD_FRAME(0x100, 0x100, 0, 0),
@@ -337,7 +336,6 @@ static const struct SpriteTemplate sSpriteTemplate_StarterCircle =
     .callback = SpriteCB_StarterPokemon
 };
 
-// .text
 u16 GetStarterPokemon(u16 chosenStarterId)
 {
     if (chosenStarterId > STARTER_MON_COUNT)
@@ -425,11 +423,9 @@ void CB2_ChooseStarter(void)
     taskId = CreateTask(Task_StarterChoose, 0);
     gTasks[taskId].tStarterSelection = 1;
 
-    // Create hand sprite
     spriteId = CreateSprite(&sSpriteTemplate_Hand, 120, 56, 2);
     gSprites[spriteId].data[0] = taskId;
 
-    // Create three Poké Ball sprites, behind the hand (subpriority 2)
     for (i = 0; i < STARTER_MON_COUNT; i++)
     {
         spriteId = CreateSprite(&sSpriteTemplate_Pokeball, sPokeballCoords[i][0], sPokeballCoords[i][1], 3);
@@ -471,11 +467,9 @@ static void Task_HandleStarterChooseInput(u8 taskId)
         u8 spriteId;
 
 
-        // Create white circle background
         spriteId = CreateSprite(&sSpriteTemplate_StarterCircle, sPokeballCoords[selection][0], sPokeballCoords[selection][1], 1);
         gTasks[taskId].tCircleSpriteId = spriteId;
 
-        // Create Pokémon sprite
         spriteId = CreatePokemonFrontSprite(GetStarterPokemon(gTasks[taskId].tStarterSelection), sPokeballCoords[selection][0], sPokeballCoords[selection][1]);
         gSprites[spriteId].affineAnims = &sAffineAnims_StarterPokemon;
         gSprites[spriteId].callback = SpriteCB_StarterPokemon;
@@ -544,7 +538,6 @@ static void Task_HandleConfirmStarterInput(u8 taskId)
     switch (Menu_ProcessInputNoWrapClearOnChoose())
     {
     case 0:  // YES
-        // Return the starter choice and exit.
         gSpecialVar_Result = gTasks[taskId].tStarterSelection;
         ResetAllPicSprites();
         BeginNormalPaletteFade(PALETTES_ALL, 0, 0x10, 0, RGB_BLACK);
@@ -612,12 +605,10 @@ static void SpriteCB_SelectionHand(struct Sprite *sprite)
 {
     u8 selection = gTasks[sprite->data[0]].tStarterSelection;
 
-    // Stay centred above the selected ball instead of following its sway.
     sprite->x = sPokeballCoords[selection][0];
     sprite->x2 = 0;
     sprite->y = sPokeballCoords[selection][1] - HAND_OFFSET_Y;
 
-    // Preserve the original gentle vertical floating motion.
     sprite->y2 = Sin(sprite->data[1], 8);
     sprite->data[1] = (u8)(sprite->data[1]) + 4;
 }
@@ -642,7 +633,6 @@ static void SpriteCB_Pokeball(struct Sprite *sprite)
 
 static void SpriteCB_StarterPokemon(struct Sprite *sprite)
 {
-    // Move sprite to upper center of screen
     if (sprite->x > STARTER_PKMN_POS_X)
         sprite->x -= 4;
     if (sprite->x < STARTER_PKMN_POS_X)
