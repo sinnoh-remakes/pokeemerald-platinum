@@ -92,6 +92,9 @@ enum
 #define TAG_MISC_INDICATOR_PAL          0xD779 // Alpha, Omega, and Dynamax indicators use the same palette as each of them only uses 4 different colors.
 #define TAG_TERA_INDICATOR_PAL          0xD77A
 
+#define TAG_BATTLE_ACTION_BUTTONS      0xD791
+#define TAG_BATTLE_ACTION_CURSOR       0xD792
+
 enum
 {
     HEALTHBOX_ALL,
