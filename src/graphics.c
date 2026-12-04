@@ -5,6 +5,11 @@ const u32 gBattleTextboxTiles[] = INCGFX_U32("graphics/battle_interface/textbox.
 const u16 gBattleTextboxPalette[] = INCBIN_U16("graphics/battle_interface/textbox.gbapal");
 const u32 gBattleTextboxTilemap[] = INCGFX_U32("graphics/battle_interface/textbox_map.bin", ".smolTM");
 
+const u32 gBattleActionButtonsGfx[] = INCGFX_U32("graphics/battle_interface/action_buttons.png", ".4bpp.smol");
+const u16 gBattleActionButtonsPal[] = INCGFX_U16("graphics/battle_interface/action_buttons.png", ".gbapal");
+const u32 gBattleActionCursorGfx[] = INCGFX_U32("graphics/battle_interface/action_cursor.png", ".4bpp.smol");
+const u16 gBattleActionCursorPal[] = INCGFX_U16("graphics/battle_interface/action_cursor.png", ".gbapal");
+
 const u32 gUnusedGfx_OldCharmap[] = INCGFX_U32("graphics/unused/old_charmap.png", ".4bpp.smol"); // japanese table and bunch of stuff
 const u32 gUnusedTimemap_OldCharmap[] = INCGFX_U32("graphics/unused/old_charmap.bin", ".smolTM");
 const u16 gUnusedPal_OldCharmap[] = INCGFX_U16("graphics/unused/old_charmap.png", ".gbapal");

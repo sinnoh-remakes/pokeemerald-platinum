@@ -385,6 +385,7 @@ void BtlController_HandleFaintAnimation(enum BattlerId battler);
 void BtlController_HandleBallThrowAnim(enum BattlerId battler);
 void BtlController_HandleMoveAnimation(enum BattlerId battler);
 void BtlController_HandlePrintString(enum BattlerId battler);
+void PlayerHideBattleActionMenuSprites(void);
 void BtlController_HandlePrintStringPlayerOnly(enum BattlerId battler);
 void BtlController_HandleHealthBarUpdate(enum BattlerId battler);
 void BtlController_HandleStatusIconUpdate(enum BattlerId battler);
