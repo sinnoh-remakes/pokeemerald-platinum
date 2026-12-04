@@ -26,31 +26,32 @@
 #include "constants/rgb.h"
 
 #define STARTER_MON_COUNT   3
-
+#define POKEBALL_WIGGLE_FRAMES          48
+#define POKEBALL_ANIM_CYCLE_FRAMES      88
 // Position of the sprite of the selected starter Pokémon
 #define STARTER_PKMN_POS_X (DISPLAY_WIDTH / 2)
 #define STARTER_PKMN_POS_Y 64
+
+// The hand hovers this far above the centre of the selected ball
+#define HAND_OFFSET_Y 35
 
 #define TAG_POKEBALL_SELECT 0x1000
 #define TAG_STARTER_CIRCLE  0x1001
 
 static void CB2_StarterChoose(void);
-static void ClearStarterLabel(void);
 static void Task_StarterChoose(u8 taskId);
 static void Task_HandleStarterChooseInput(u8 taskId);
 static void Task_WaitForStarterSprite(u8 taskId);
 static void Task_AskConfirmStarter(u8 taskId);
 static void Task_HandleConfirmStarterInput(u8 taskId);
 static void Task_DeclineStarter(u8 taskId);
-static void Task_MoveStarterChooseCursor(u8 taskId);
-static void Task_CreateStarterLabel(u8 taskId);
-static void CreateStarterPokemonLabel(u8 selection);
 static u8 CreatePokemonFrontSprite(enum Species species, u8 x, u8 y);
 static void SpriteCB_SelectionHand(struct Sprite *sprite);
 static void SpriteCB_Pokeball(struct Sprite *sprite);
 static void SpriteCB_StarterPokemon(struct Sprite *sprite);
+static s16 GetPokeballHorizontalOffset(const struct Sprite *sprite);
 
-static u16 sStarterLabelWindowId;
+
 
 const u16 gBirchBagGrass_Pal[] = INCGFX_U16("graphics/starter_choose/tiles.png", ".gbapal");
 static const u16 sPokeballSelection_Pal[] = INCGFX_U16("graphics/starter_choose/pokeball_selection.png", ".gbapal");
@@ -60,6 +61,9 @@ const u32 gBirchGrassTilemap[] = INCGFX_U32("graphics/starter_choose/birch_grass
 const u32 gBirchBagGrass_Gfx[] = INCGFX_U32("graphics/starter_choose/tiles.png", ".4bpp.smol");
 const u32 gPokeballSelection_Gfx[] = INCGFX_U32("graphics/starter_choose/pokeball_selection.png", ".4bpp.smol");
 static const u32 sStarterCircle_Gfx[] = INCGFX_U32("graphics/starter_choose/starter_circle.png", ".4bpp.smol");
+static const u16 sStarterBg_Pal[] = INCGFX_U16("graphics/starter_choose/platinum_bg.png", ".gbapal");
+static const u32 sStarterBg_Gfx[] = INCGFX_U32("graphics/starter_choose/platinum_bg.png", ".4bpp.smol");
+static const u32 sStarterBg_Tilemap[] = INCGFX_U32("graphics/starter_choose/platinum_bg.bin", ".smolTM");
 
 static const struct WindowTemplate sWindowTemplates[] =
 {
@@ -86,30 +90,16 @@ static const struct WindowTemplate sWindowTemplate_ConfirmStarter =
     .baseBlock = 0x0260
 };
 
-static const struct WindowTemplate sWindowTemplate_StarterLabel =
-{
-    .bg = 0,
-    .tilemapLeft = 0,
-    .tilemapTop = 0,
-    .width = 13,
-    .height = 4,
-    .paletteNum = 14,
-    .baseBlock = 0x0274
-};
 
+// The starter sprites move to the centre in steps of 4 pixels horizontally and 2 vertically,
+// so x must be a multiple of 4 away from STARTER_PKMN_POS_X and y a multiple of 2 away from STARTER_PKMN_POS_Y
 static const u8 sPokeballCoords[STARTER_MON_COUNT][2] =
 {
-    {60, 64},
-    {120, 88},
-    {180, 64},
+    {72, 70},
+    {120, 98},
+    {160, 66},
 };
 
-static const u8 sStarterLabelCoords[STARTER_MON_COUNT][2] =
-{
-    {0, 9},
-    {16, 10},
-    {8, 4},
-};
 
 #define GRASS_STARTER (IS_FRLG ? SPECIES_BULBASAUR  : SPECIES_TURTWIG)
 #define FIRE_STARTER  (IS_FRLG ? SPECIES_CHARMANDER : SPECIES_CHIMCHAR)
@@ -122,7 +112,7 @@ static const u16 sStarterMon[STARTER_MON_COUNT] =
     WATER_STARTER,
 };
 
-static const struct BgTemplate sBgTemplates[3] =
+static const struct BgTemplate sBgTemplates[] =
 {
     {
         .bg = 0,
@@ -131,15 +121,6 @@ static const struct BgTemplate sBgTemplates[3] =
         .screenSize = 0,
         .paletteMode = 0,
         .priority = 0,
-        .baseTile = 0
-    },
-    {
-        .bg = 2,
-        .charBaseIndex = 0,
-        .mapBaseIndex = 7,
-        .screenSize = 0,
-        .paletteMode = 0,
-        .priority = 3,
         .baseTile = 0
     },
     {
@@ -153,7 +134,6 @@ static const struct BgTemplate sBgTemplates[3] =
     },
 };
 
-static const u8 sTextColors[] = {TEXT_COLOR_TRANSPARENT, TEXT_COLOR_WHITE, TEXT_COLOR_LIGHT_GRAY, TEXT_COLOR_GREEN, TEXT_COLOR_RED, TEXT_COLOR_BLUE};
 
 static const struct OamData sOam_Hand =
 {
@@ -175,7 +155,7 @@ static const struct OamData sOam_Hand =
 static const struct OamData sOam_Pokeball =
 {
     .y = DISPLAY_HEIGHT,
-    .affineMode = ST_OAM_AFFINE_OFF,
+    .affineMode = ST_OAM_AFFINE_NORMAL,
     .objMode = ST_OAM_OBJ_NORMAL,
     .mosaic = FALSE,
     .bpp = ST_OAM_4BPP,
@@ -206,45 +186,29 @@ static const struct OamData sOam_StarterCircle =
     .affineParam = 0,
 };
 
-static const u8 sCursorCoords[][2] =
-{
-    {60, 32},
-    {120, 56},
-    {180, 32},
-};
-
 static const union AnimCmd sAnim_Hand[] =
 {
     ANIMCMD_FRAME(48, 30),
     ANIMCMD_END,
 };
 
-static const union AnimCmd sAnim_Pokeball_Still[] =
+// Each ball has its own picture in the sprite sheet
+static const union AnimCmd sAnim_Pokeball_Left[] =
 {
     ANIMCMD_FRAME(0, 30),
     ANIMCMD_END,
 };
 
-static const union AnimCmd sAnim_Pokeball_Moving[] =
+static const union AnimCmd sAnim_Pokeball_Middle[] =
 {
-    ANIMCMD_FRAME(16, 4),
-    ANIMCMD_FRAME(0, 4),
-    ANIMCMD_FRAME(32, 4),
-    ANIMCMD_FRAME(0, 4),
-    ANIMCMD_FRAME(16, 4),
-    ANIMCMD_FRAME(0, 4),
-    ANIMCMD_FRAME(32, 4),
-    ANIMCMD_FRAME(0, 4),
-    ANIMCMD_FRAME(0, 32),
-    ANIMCMD_FRAME(16, 8),
-    ANIMCMD_FRAME(0, 8),
-    ANIMCMD_FRAME(32, 8),
-    ANIMCMD_FRAME(0, 8),
-    ANIMCMD_FRAME(16, 8),
-    ANIMCMD_FRAME(0, 8),
-    ANIMCMD_FRAME(32, 8),
-    ANIMCMD_FRAME(0, 8),
-    ANIMCMD_JUMP(0),
+    ANIMCMD_FRAME(16, 30),
+    ANIMCMD_END,
+};
+
+static const union AnimCmd sAnim_Pokeball_Right[] =
+{
+    ANIMCMD_FRAME(32, 30),
+    ANIMCMD_END,
 };
 
 static const union AnimCmd sAnim_StarterCircle[] =
@@ -260,8 +224,9 @@ static const union AnimCmd *const sAnims_Hand[] =
 
 static const union AnimCmd *const sAnims_Pokeball[] =
 {
-    sAnim_Pokeball_Still,
-    sAnim_Pokeball_Moving,
+    sAnim_Pokeball_Left,
+    sAnim_Pokeball_Middle,
+    sAnim_Pokeball_Right,
 };
 
 static const union AnimCmd *const sAnims_StarterCircle[] =
@@ -281,6 +246,29 @@ static const union AffineAnimCmd sAffineAnim_StarterCircle[] =
     AFFINEANIMCMD_FRAME(20, 20, 0, 0),
     AFFINEANIMCMD_FRAME(20, 20, 0, 15),
     AFFINEANIMCMD_END,
+};
+
+static const union AffineAnimCmd sAffineAnim_Pokeball_Still[] =
+{
+    AFFINEANIMCMD_FRAME(0x100, 0x100, 0, 0),
+    AFFINEANIMCMD_END,
+};
+
+static const union AffineAnimCmd sAffineAnim_Pokeball_Shake[] =
+{
+    AFFINEANIMCMD_FRAME(0x100, 0x100, 0, 0),
+    AFFINEANIMCMD_FRAME(0, 0, 2, 8),
+    AFFINEANIMCMD_FRAME(0, 0, -2, 16),
+    AFFINEANIMCMD_FRAME(0, 0, 2, 16),
+    AFFINEANIMCMD_FRAME(0, 0, -2, 8),
+    AFFINEANIMCMD_FRAME(0, 0, 0, 40),
+    AFFINEANIMCMD_JUMP(0),
+};
+
+static const union AffineAnimCmd *const sAffineAnims_Pokeball[] =
+{
+    sAffineAnim_Pokeball_Still,
+    sAffineAnim_Pokeball_Shake,
 };
 
 static const union AffineAnimCmd *const sAffineAnims_StarterPokemon = {sAffineAnim_StarterPokemon};
@@ -334,6 +322,7 @@ static const struct SpriteTemplate sSpriteTemplate_Pokeball =
     .paletteTag = TAG_POKEBALL_SELECT,
     .oam = &sOam_Pokeball,
     .anims = sAnims_Pokeball,
+    .affineAnims = sAffineAnims_Pokeball,
     .callback = SpriteCB_Pokeball
 };
 
@@ -347,7 +336,6 @@ static const struct SpriteTemplate sSpriteTemplate_StarterCircle =
     .callback = SpriteCB_StarterPokemon
 };
 
-// .text
 u16 GetStarterPokemon(u16 chosenStarterId)
 {
     if (chosenStarterId > STARTER_MON_COUNT)
@@ -375,6 +363,7 @@ void CB2_ChooseStarter(void)
 {
     u8 taskId;
     u8 spriteId;
+    u8 i;
 
     SetVBlankCallback(NULL);
 
@@ -397,9 +386,8 @@ void CB2_ChooseStarter(void)
     DmaFill32(3, 0, OAM, OAM_SIZE);
     DmaFill16(3, 0, PLTT, PLTT_SIZE);
 
-    DecompressDataWithHeaderVram(gBirchBagGrass_Gfx, (void *)VRAM);
-    DecompressDataWithHeaderVram(gBirchBagTilemap, (void *)(BG_SCREEN_ADDR(6)));
-    DecompressDataWithHeaderVram(gBirchGrassTilemap, (void *)(BG_SCREEN_ADDR(7)));
+    DecompressDataWithHeaderVram(sStarterBg_Gfx, (void *)VRAM);
+    DecompressDataWithHeaderVram(sStarterBg_Tilemap, (void *)(BG_SCREEN_ADDR(6)));
 
     ResetBgsAndClearDma3BusyFlags(0);
     InitBgsFromTemplates(0, sBgTemplates, ARRAY_COUNT(sBgTemplates));
@@ -407,6 +395,7 @@ void CB2_ChooseStarter(void)
 
     DeactivateAllTextPrinters();
     LoadUserWindowBorderGfx(0, 0x2A8, BG_PLTT_ID(13));
+
     ClearScheduledBgCopiesToVram();
     ScanlineEffect_Stop();
     ResetTasks();
@@ -416,7 +405,7 @@ void CB2_ChooseStarter(void)
     ResetAllPicSprites();
 
     LoadPalette(GetOverworldTextboxPalettePtr(), BG_PLTT_ID(14), PLTT_SIZE_4BPP);
-    LoadPalette(gBirchBagGrass_Pal, BG_PLTT_ID(0), sizeof(gBirchBagGrass_Pal));
+    LoadPalette(sStarterBg_Pal, BG_PLTT_ID(0), sizeof(sStarterBg_Pal));
     LoadCompressedSpriteSheet(&sSpriteSheet_PokeballSelect[0]);
     LoadCompressedSpriteSheet(&sSpriteSheet_StarterCircle[0]);
     LoadSpritePalettes(sSpritePalettes_StarterChoose);
@@ -426,40 +415,29 @@ void CB2_ChooseStarter(void)
     SetVBlankCallback(VblankCB_StarterChoose);
     SetMainCallback2(CB2_StarterChoose);
 
-    SetGpuReg(REG_OFFSET_WININ, WININ_WIN0_BG_ALL | WININ_WIN0_OBJ | WININ_WIN0_CLR);
-    SetGpuReg(REG_OFFSET_WINOUT, WINOUT_WIN01_BG_ALL | WINOUT_WIN01_OBJ);
-    SetGpuReg(REG_OFFSET_WIN0H, 0);
-    SetGpuReg(REG_OFFSET_WIN0V, 0);
-    SetGpuReg(REG_OFFSET_BLDCNT, BLDCNT_TGT1_BG1 | BLDCNT_TGT1_BG2 | BLDCNT_TGT1_BG3 | BLDCNT_TGT1_OBJ | BLDCNT_TGT1_BD | BLDCNT_EFFECT_DARKEN);
-    SetGpuReg(REG_OFFSET_BLDALPHA, 0);
-    SetGpuReg(REG_OFFSET_BLDY, 7);
-    SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_WIN0_ON | DISPCNT_OBJ_ON | DISPCNT_OBJ_1D_MAP);
+    SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_OBJ_ON | DISPCNT_OBJ_1D_MAP);
 
     ShowBg(0);
-    ShowBg(2);
     ShowBg(3);
 
     taskId = CreateTask(Task_StarterChoose, 0);
     gTasks[taskId].tStarterSelection = 1;
 
-    // Create hand sprite
     spriteId = CreateSprite(&sSpriteTemplate_Hand, 120, 56, 2);
     gSprites[spriteId].data[0] = taskId;
 
-    // Create three Poké Ball sprites
-    spriteId = CreateSprite(&sSpriteTemplate_Pokeball, sPokeballCoords[0][0], sPokeballCoords[0][1], 2);
-    gSprites[spriteId].sTaskId = taskId;
-    gSprites[spriteId].sBallId = 0;
+    for (i = 0; i < STARTER_MON_COUNT; i++)
+    {
+        spriteId = CreateSprite(&sSpriteTemplate_Pokeball, sPokeballCoords[i][0], sPokeballCoords[i][1], 3);
+        if (spriteId == MAX_SPRITES)
+            continue;
+        StartSpriteAnim(&gSprites[spriteId], i);
+        gSprites[spriteId].sTaskId = taskId;
+        gSprites[spriteId].sBallId = i;
+        gSprites[spriteId].data[2] = 0;
+        gSprites[spriteId].x2 = 0;
+    }
 
-    spriteId = CreateSprite(&sSpriteTemplate_Pokeball, sPokeballCoords[1][0], sPokeballCoords[1][1], 2);
-    gSprites[spriteId].sTaskId = taskId;
-    gSprites[spriteId].sBallId = 1;
-
-    spriteId = CreateSprite(&sSpriteTemplate_Pokeball, sPokeballCoords[2][0], sPokeballCoords[2][1], 2);
-    gSprites[spriteId].sTaskId = taskId;
-    gSprites[spriteId].sBallId = 2;
-
-    sStarterLabelWindowId = WINDOW_NONE;
 }
 
 static void CB2_StarterChoose(void)
@@ -473,7 +451,6 @@ static void CB2_StarterChoose(void)
 
 static void Task_StarterChoose(u8 taskId)
 {
-    CreateStarterPokemonLabel(gTasks[taskId].tStarterSelection);
     DrawStdFrameWithCustomTileAndPalette(0, FALSE, 0x2A8, 0xD);
     AddTextPrinterParameterized(0, FONT_NORMAL, gText_RowanGiveStarter, 0, 1, 0, NULL);
     PutWindowTilemap(0);
@@ -489,13 +466,10 @@ static void Task_HandleStarterChooseInput(u8 taskId)
     {
         u8 spriteId;
 
-        ClearStarterLabel();
 
-        // Create white circle background
         spriteId = CreateSprite(&sSpriteTemplate_StarterCircle, sPokeballCoords[selection][0], sPokeballCoords[selection][1], 1);
         gTasks[taskId].tCircleSpriteId = spriteId;
 
-        // Create Pokémon sprite
         spriteId = CreatePokemonFrontSprite(GetStarterPokemon(gTasks[taskId].tStarterSelection), sPokeballCoords[selection][0], sPokeballCoords[selection][1]);
         gSprites[spriteId].affineAnims = &sAffineAnims_StarterPokemon;
         gSprites[spriteId].callback = SpriteCB_StarterPokemon;
@@ -506,12 +480,10 @@ static void Task_HandleStarterChooseInput(u8 taskId)
     else if (JOY_NEW(DPAD_LEFT) && selection > 0)
     {
         gTasks[taskId].tStarterSelection--;
-        gTasks[taskId].func = Task_MoveStarterChooseCursor;
     }
     else if (JOY_NEW(DPAD_RIGHT) && selection < STARTER_MON_COUNT - 1)
     {
         gTasks[taskId].tStarterSelection++;
-        gTasks[taskId].func = Task_MoveStarterChooseCursor;
     }
 }
 
@@ -566,7 +538,6 @@ static void Task_HandleConfirmStarterInput(u8 taskId)
     switch (Menu_ProcessInputNoWrapClearOnChoose())
     {
     case 0:  // YES
-        // Return the starter choice and exit.
         gSpecialVar_Result = gTasks[taskId].tStarterSelection;
         ResetAllPicSprites();
         BeginNormalPaletteFade(PALETTES_ALL, 0, 0x10, 0, RGB_BLACK);
@@ -600,65 +571,6 @@ static void Task_DeclineStarter(u8 taskId)
     gTasks[taskId].func = Task_StarterChoose;
 }
 
-static void CreateStarterPokemonLabel(u8 selection)
-{
-    u8 categoryText[32];
-    struct WindowTemplate winTemplate;
-    const u8 *speciesName;
-    s32 width;
-    u8 labelLeft, labelRight, labelTop, labelBottom;
-
-    enum Species species = GetStarterPokemon(selection);
-    CopyMonCategoryText(species, categoryText);
-    speciesName = GetSpeciesName(species);
-
-    winTemplate = sWindowTemplate_StarterLabel;
-    winTemplate.tilemapLeft = sStarterLabelCoords[selection][0];
-    winTemplate.tilemapTop = sStarterLabelCoords[selection][1];
-
-    sStarterLabelWindowId = AddWindow(&winTemplate);
-    FillWindowPixelBuffer(sStarterLabelWindowId, PIXEL_FILL(0));
-
-    width = GetStringCenterAlignXOffset(FONT_NARROW, categoryText, 0x68);
-    AddTextPrinterParameterized3(sStarterLabelWindowId, FONT_NARROW, width, 1, sTextColors, 0, categoryText);
-
-    width = GetStringCenterAlignXOffset(FONT_NORMAL, speciesName, 0x68);
-    AddTextPrinterParameterized3(sStarterLabelWindowId, FONT_NORMAL, width, 17, sTextColors, 0, speciesName);
-
-    PutWindowTilemap(sStarterLabelWindowId);
-    ScheduleBgCopyTilemapToVram(0);
-
-    labelLeft = sStarterLabelCoords[selection][0] * 8 - 4;
-    labelRight = (sStarterLabelCoords[selection][0] + 13) * 8 + 4;
-    labelTop = sStarterLabelCoords[selection][1] * 8;
-    labelBottom = (sStarterLabelCoords[selection][1] + 4) * 8;
-    SetGpuReg(REG_OFFSET_WIN0H, WIN_RANGE(labelLeft, labelRight));
-    SetGpuReg(REG_OFFSET_WIN0V, WIN_RANGE(labelTop, labelBottom));
-}
-
-static void ClearStarterLabel(void)
-{
-    FillWindowPixelBuffer(sStarterLabelWindowId, PIXEL_FILL(0));
-    ClearWindowTilemap(sStarterLabelWindowId);
-    RemoveWindow(sStarterLabelWindowId);
-    sStarterLabelWindowId = WINDOW_NONE;
-    SetGpuReg(REG_OFFSET_WIN0H, 0);
-    SetGpuReg(REG_OFFSET_WIN0V, 0);
-    ScheduleBgCopyTilemapToVram(0);
-}
-
-static void Task_MoveStarterChooseCursor(u8 taskId)
-{
-    ClearStarterLabel();
-    gTasks[taskId].func = Task_CreateStarterLabel;
-}
-
-static void Task_CreateStarterLabel(u8 taskId)
-{
-    CreateStarterPokemonLabel(gTasks[taskId].tStarterSelection);
-    gTasks[taskId].func = Task_HandleStarterChooseInput;
-}
-
 static u8 CreatePokemonFrontSprite(enum Species species, u8 x, u8 y)
 {
     u8 spriteId;
@@ -668,27 +580,59 @@ static u8 CreatePokemonFrontSprite(enum Species species, u8 x, u8 y)
     return spriteId;
 }
 
+static const s16 sPokeballRotationByFrame[POKEBALL_WIGGLE_FRAMES] =
+{
+    0, 2, 4, 6, 8, 10, 12, 14,
+    16, 14, 12, 10, 8, 6, 4, 2,
+    0, -2, -4, -6, -8, -10, -12, -14,
+    -16, -14, -12, -10, -8, -6, -4, -2,
+    0, 2, 4, 6, 8, 10, 12, 14,
+    16, 14, 12, 10, 8, 6, 4, 2,
+};
+
+static s16 GetPokeballHorizontalOffset(const struct Sprite *sprite)
+{
+    u16 frame = sprite->data[2];
+
+    if (frame >= POKEBALL_WIGGLE_FRAMES)
+        return 0;
+
+    // Negative affine rotation is clockwise; move right when clockwise.
+    return -sPokeballRotationByFrame[frame] / 3;
+}
+
 static void SpriteCB_SelectionHand(struct Sprite *sprite)
 {
-    // Float up and down above selected Poké Ball
-    sprite->x = sCursorCoords[gTasks[sprite->data[0]].tStarterSelection][0];
-    sprite->y = sCursorCoords[gTasks[sprite->data[0]].tStarterSelection][1];
+    u8 selection = gTasks[sprite->data[0]].tStarterSelection;
+
+    sprite->x = sPokeballCoords[selection][0];
+    sprite->x2 = 0;
+    sprite->y = sPokeballCoords[selection][1] - HAND_OFFSET_Y;
+
     sprite->y2 = Sin(sprite->data[1], 8);
     sprite->data[1] = (u8)(sprite->data[1]) + 4;
 }
 
 static void SpriteCB_Pokeball(struct Sprite *sprite)
 {
-    // Animate Poké Ball if currently selected
     if (gTasks[sprite->sTaskId].tStarterSelection == sprite->sBallId)
-        StartSpriteAnimIfDifferent(sprite, 1);
+    {
+        StartSpriteAffineAnimIfDifferent(sprite, 1);
+        sprite->x2 = GetPokeballHorizontalOffset(sprite);
+
+        if (++sprite->data[2] >= POKEBALL_ANIM_CYCLE_FRAMES)
+            sprite->data[2] = 0;
+    }
     else
-        StartSpriteAnimIfDifferent(sprite, 0);
+    {
+        StartSpriteAffineAnimIfDifferent(sprite, 0);
+        sprite->data[2] = 0;
+        sprite->x2 = 0;
+    }
 }
 
 static void SpriteCB_StarterPokemon(struct Sprite *sprite)
 {
-    // Move sprite to upper center of screen
     if (sprite->x > STARTER_PKMN_POS_X)
         sprite->x -= 4;
     if (sprite->x < STARTER_PKMN_POS_X)
