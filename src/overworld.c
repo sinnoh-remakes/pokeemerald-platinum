@@ -1054,7 +1054,9 @@ static struct InitialPlayerAvatarState *GetInitialPlayerAvatarState(void)
 
 static u8 GetAdjustedInitialTransitionFlags(struct InitialPlayerAvatarState *playerStruct, u16 metatileBehavior, enum MapType mapType)
 {
-    if (mapType != MAP_TYPE_INDOOR && FlagGet(FLAG_SYS_CRUISE_MODE))
+    if (mapType != MAP_TYPE_INDOOR
+     && mapType != MAP_TYPE_GALACTIC
+     && FlagGet(FLAG_SYS_CRUISE_MODE))
         return PLAYER_AVATAR_FLAG_ON_FOOT;
     else if (mapType == MAP_TYPE_UNDERWATER)
         return PLAYER_AVATAR_FLAG_UNDERWATER;
@@ -1596,7 +1598,8 @@ bool8 IsMapTypeOutdoors(enum MapType mapType)
      || mapType == MAP_TYPE_TOWN
      || mapType == MAP_TYPE_UNDERWATER
      || mapType == MAP_TYPE_CITY
-     || mapType == MAP_TYPE_OCEAN_ROUTE)
+     || mapType == MAP_TYPE_OCEAN_ROUTE
+     || mapType == MAP_TYPE_FOREST)
         return TRUE;
     else
         return FALSE;
@@ -1607,7 +1610,8 @@ bool8 Overworld_MapTypeAllowsTeleportAndFly(enum MapType mapType)
     if (mapType == MAP_TYPE_ROUTE
      || mapType == MAP_TYPE_TOWN
      || mapType == MAP_TYPE_OCEAN_ROUTE
-     || mapType == MAP_TYPE_CITY)
+     || mapType == MAP_TYPE_CITY
+     || mapType == MAP_TYPE_FOREST)
         return TRUE;
     else
         return FALSE;
@@ -1616,7 +1620,8 @@ bool8 Overworld_MapTypeAllowsTeleportAndFly(enum MapType mapType)
 bool8 IsMapTypeIndoors(enum MapType mapType)
 {
     if (mapType == MAP_TYPE_INDOOR
-     || mapType == MAP_TYPE_SECRET_BASE)
+     || mapType == MAP_TYPE_SECRET_BASE
+     || mapType == MAP_TYPE_GALACTIC)
         return TRUE;
     else
         return FALSE;
@@ -1831,6 +1836,7 @@ bool32 MapHasNaturalLight(enum MapType mapType)
          && (mapType == MAP_TYPE_TOWN
           || mapType == MAP_TYPE_CITY
           || mapType == MAP_TYPE_ROUTE
+          || mapType == MAP_TYPE_FOREST
           || mapType == MAP_TYPE_OCEAN_ROUTE
           || mapType == MAP_TYPE_NIGHT));
 }
