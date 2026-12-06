@@ -1671,6 +1671,13 @@ static void MoveSelectionDisplayMoveNames(enum BattlerId battler)
 
     for (i = 0; i < MAX_MON_MOVES; i++)
     {
+        if (moveInfo->moves[i] == MOVE_NONE)
+        {
+            FillWindowPixelBuffer(i + B_WIN_MOVE_NAME_1, PIXEL_FILL(0));
+            CopyWindowToVram(i + B_WIN_MOVE_NAME_1, COPYWIN_FULL);
+            continue;
+        }
+
         MoveSelectionDestroyCursorAt(i);
         if (IsGimmickSelected(battler, GIMMICK_DYNAMAX) || GetActiveGimmick(battler) == GIMMICK_DYNAMAX)
             StringCopy(gDisplayedStringBattle, GetMoveName(GetMaxMove(battler, moveInfo->moves[i])));
@@ -1678,8 +1685,7 @@ static void MoveSelectionDisplayMoveNames(enum BattlerId battler)
             StringCopy(gDisplayedStringBattle, GetMoveName(moveInfo->moves[i]));
         // Prints on windows B_WIN_MOVE_NAME_1, B_WIN_MOVE_NAME_2, B_WIN_MOVE_NAME_3, B_WIN_MOVE_NAME_4
         BattlePutTextOnWindow(gDisplayedStringBattle, i + B_WIN_MOVE_NAME_1);
-        if (moveInfo->moves[i] != MOVE_NONE)
-            gNumberOfMovesToChoose++;
+        gNumberOfMovesToChoose++;
     }
 }
 
