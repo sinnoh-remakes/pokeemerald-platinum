@@ -801,6 +801,16 @@ enum BattleEnvironments BattleSetup_GetEnvironmentId(void)
 
     tileBehavior = MapGridGetMetatileBehaviorAt(x, y);
 
+    switch (gMapHeader.mapType)
+    {
+    case MAP_TYPE_FOREST:
+        return BATTLE_ENVIRONMENT_FOREST;
+    case MAP_TYPE_GALACTIC:
+        return BATTLE_ENVIRONMENT_GALACTIC;
+    default:
+        break;
+    }
+
     if (MetatileBehavior_IsTallGrass(tileBehavior))
         return BATTLE_ENVIRONMENT_GRASS;
     if (MetatileBehavior_IsLongGrass(tileBehavior))
@@ -821,6 +831,7 @@ enum BattleEnvironments BattleSetup_GetEnvironmentId(void)
             return BATTLE_ENVIRONMENT_POND;
         return BATTLE_ENVIRONMENT_CAVE;
     case MAP_TYPE_INDOOR:
+        return BATTLE_ENVIRONMENT_INDOOR;
     case MAP_TYPE_SECRET_BASE:
         return BATTLE_ENVIRONMENT_BUILDING;
     case MAP_TYPE_UNDERWATER:
