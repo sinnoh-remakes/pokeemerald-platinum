@@ -1866,8 +1866,10 @@ static const union AnimCmd *const sAnims_BattleActionButtons[] = {
 };
 
 static const union AnimCmd sAnim_BattleActionCursor[] = {
-    ANIMCMD_FRAME(0, 8),
-    ANIMCMD_FRAME(32, 8),
+    ANIMCMD_FRAME(0, 12),
+    ANIMCMD_FRAME(32, 12),
+    ANIMCMD_FRAME(64, 12),
+    ANIMCMD_FRAME(96, 12),
     ANIMCMD_JUMP(0),
 };
 
@@ -1883,7 +1885,7 @@ static const struct CompressedSpriteSheet sBattleActionButtonsSpriteSheet = {
 
 static const struct CompressedSpriteSheet sBattleActionCursorSpriteSheet = {
     .data = gBattleActionCursorGfx,
-    .size = 0x0800,
+    .size = 0x1000,
     .tag = TAG_BATTLE_ACTION_CURSOR,
 };
 
@@ -1921,7 +1923,6 @@ static bool8 sBattleActionMenuIsVisible;
 static bool8 IsPlatinumActionMenuEnabled(void)
 {
     return !(gBattleTypeFlags & (BATTLE_TYPE_SAFARI
-                               | BATTLE_TYPE_CATCH_TUTORIAL
                                | BATTLE_TYPE_FIRST_BATTLE));
 }
 
@@ -2001,7 +2002,7 @@ static bool8 CreateBattleActionMenuSprites(void)
         LoadCompressedSpriteSheet(&sBattleActionCursorSpriteSheet);
         LoadSpritePalette(&sBattleActionCursorSpritePalette);
 
-        u32 spriteId = CreateSprite(&sBattleActionCursorSpriteTemplate, 150, 124, 0);
+        u32 spriteId = CreateSprite(&sBattleActionCursorSpriteTemplate, 151, 124, 0);
         if (spriteId < MAX_SPRITES)
         {
             sBattleActionCursorSpriteId = spriteId;
@@ -2041,6 +2042,12 @@ static void ShowBattleActionMenuSprites(void)
     CopyWindowToVram(B_WIN_ACTION_MENU, COPYWIN_FULL);
 }
 
+void PlayerShowBattleActionMenuSprites(void)
+{
+    if (IsPlatinumActionMenuEnabled())
+        ShowBattleActionMenuSprites();
+}
+
 static void HideBattleActionMenuSprites(void)
 {
     s32 i;
@@ -2069,6 +2076,36 @@ void PlayerHideBattleActionMenuSprites(void)
     HideBattleActionMenuSprites();
 }
 
+void PlayerFreeBattleActionMenuSprites(void)
+{
+    s32 i;
+
+    if (!IsPlatinumActionMenuEnabled() || !sBattleActionMenuSpriteIdsInitialized)
+        return;
+
+    if (sBattleActionMenuIsVisible)
+        HideBattleActionMenuSprites();
+
+    for (i = 0; i < ARRAY_COUNT(sBattleActionButtonSpriteIds); i++)
+    {
+        if (IsBattleActionMenuSpriteActive(sBattleActionButtonSpriteIds[i], &sBattleActionButtonSpriteTemplate))
+            DestroySprite(&gSprites[sBattleActionButtonSpriteIds[i]]);
+
+        sBattleActionButtonSpriteIds[i] = SPRITE_NONE;
+    }
+
+    if (IsBattleActionMenuSpriteActive(sBattleActionCursorSpriteId, &sBattleActionCursorSpriteTemplate))
+        DestroySprite(&gSprites[sBattleActionCursorSpriteId]);
+
+    sBattleActionCursorSpriteId = SPRITE_NONE;
+
+    // Release the shared graphics and palette allocations before move effects.
+    FreeSpriteTilesByTag(TAG_BATTLE_ACTION_BUTTONS);
+    FreeSpritePaletteByTag(TAG_BATTLE_ACTION_BUTTONS);
+    FreeSpriteTilesByTag(TAG_BATTLE_ACTION_CURSOR);
+    FreeSpritePaletteByTag(TAG_BATTLE_ACTION_CURSOR);
+}
+
 void ActionSelectionCreateCursorAt(u8 cursorPosition, u8 baseTileNum)
 {
     if (IsPlatinumActionMenuEnabled())
@@ -2076,7 +2113,7 @@ void ActionSelectionCreateCursorAt(u8 cursorPosition, u8 baseTileNum)
         if (sBattleActionMenuIsVisible
          && IsBattleActionMenuSpriteActive(sBattleActionCursorSpriteId, &sBattleActionCursorSpriteTemplate))
         {
-            gSprites[sBattleActionCursorSpriteId].x = (cursorPosition & 1) ? 210 : 150;
+            gSprites[sBattleActionCursorSpriteId].x = (cursorPosition & 1) ? 210 : 151;
             gSprites[sBattleActionCursorSpriteId].y = (cursorPosition & 2) ? 147 : 124;
             gSprites[sBattleActionCursorSpriteId].invisible = FALSE;
         }

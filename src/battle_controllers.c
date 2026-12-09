@@ -2632,6 +2632,7 @@ void BtlController_HandleMoveAnimation(enum BattlerId battler)
 {
     if (!IsBattleSEPlaying(battler))
     {
+        PlayerFreeBattleActionMenuSprites();
         u16 move = gBattleResources->bufferA[battler][1] | (gBattleResources->bufferA[battler][2] << 8);
 
         gAnimMoveTurn = gBattleResources->bufferA[battler][3];
@@ -2689,7 +2690,8 @@ void BtlController_HandlePrintString(enum BattlerId battler)
 
     if (*stringId == STRINGID_GOTAWAYSAFELY
      || *stringId == STRINGID_CANTESCAPE
-     || *stringId == STRINGID_NORUNNINGFROMTRAINERS)
+     || *stringId == STRINGID_NORUNNINGFROMTRAINERS
+     || IsControllerWally(battler))
         gBattlerControllerFuncs[battler] = Controller_WaitForRunMessage;
     else
         gBattlerControllerFuncs[battler] = Controller_WaitForString;
