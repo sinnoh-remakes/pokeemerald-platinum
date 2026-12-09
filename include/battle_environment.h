@@ -19,6 +19,7 @@ struct BattleEnvironment
     TaskFunc battleIntroSlide;
 };
 
+
 extern const struct BattleEnvironment gBattleEnvironmentInfo[BATTLE_ENVIRONMENT_COUNT];
 
 #endif // GUARD_BATTLE_ENVIRONMENT_H

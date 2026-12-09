@@ -34,9 +34,35 @@ const u32 gBattleEnvironmentTiles_Building[] = INCGFX_U32("graphics/battle_envir
 const u16 gBattleEnvironmentPalette_Building[] = INCGFX_U16("graphics/battle_environment/building/palette.pal", ".gbapal");
 const u32 gBattleEnvironmentTilemap_Building[] = INCGFX_U32("graphics/battle_environment/building/map.bin", ".smolTM");
 
+const u32 gBattleEnvironmentTiles_Indoor[] = INCGFX_U32("graphics/battle_environment/indoor/tiles.png", ".4bpp.smol");
+const u16 gBattleEnvironmentPalette_Indoor[] = INCGFX_U16("graphics/battle_environment/indoor/palette.pal", ".gbapal");
+const u32 gBattleEnvironmentTilemap_Indoor[] = INCGFX_U32("graphics/battle_environment/indoor/map.bin", ".smolTM");
+
+const u32 gBattleEnvironmentTiles_Forest[] = INCGFX_U32("graphics/battle_environment/forest/tiles.png", ".4bpp.smol");
+const u16 gBattleEnvironmentPalette_Forest[] = INCGFX_U16("graphics/battle_environment/forest/palette.pal", ".gbapal");
+const u32 gBattleEnvironmentTilemap_Forest[] = INCGFX_U32("graphics/battle_environment/forest/map.bin", ".smolTM");
+
+const u32 gBattleEnvironmentTiles_Galactic[] = INCGFX_U32("graphics/battle_environment/galactic/tiles.png", ".4bpp.smol");
+const u16 gBattleEnvironmentPalette_Galactic[] = INCGFX_U16("graphics/battle_environment/galactic/palette.pal", ".gbapal");
+const u32 gBattleEnvironmentTilemap_Galactic[] = INCGFX_U32("graphics/battle_environment/galactic/map.bin", ".smolTM");
+
+const u32 gBattleEnvironmentTiles_Cynthia[] = INCGFX_U32("graphics/battle_environment/cynthia/tiles.png", ".4bpp.smol");
+const u16 gBattleEnvironmentPalette_Cynthia[] = INCGFX_U16("graphics/battle_environment/cynthia/palette.pal", ".gbapal");
+const u32 gBattleEnvironmentTilemap_Cynthia[] = INCGFX_U32("graphics/battle_environment/cynthia/map.bin", ".smolTM");
+
 const u16 gBattleEnvironmentPalette_BuildingGym[] = INCGFX_U16("graphics/battle_environment/building/gym.pal", ".gbapal");
 const u16 gBattleEnvironmentPalette_BuildingLeader[] = INCGFX_U16("graphics/battle_environment/building/leader.pal", ".gbapal");
 const u16 gBattleEnvironmentPalette_Plain[] = INCGFX_U16("graphics/battle_environment/plain/palette.pal", ".gbapal");
+const u32 gBattleEnvironmentTiles_Plain[] = INCGFX_U32("graphics/battle_environment/plain/tiles.png", ".4bpp.smol");
+const u32 gBattleEnvironmentTilemap_Plain[] = INCGFX_U32("graphics/battle_environment/plain/map.bin", ".smolTM");
+
+const u32 gBattleEnvironmentTiles_Snow[] = INCGFX_U32("graphics/battle_environment/snow/tiles.png", ".4bpp.smol");
+const u16 gBattleEnvironmentPalette_Snow[] = INCGFX_U16("graphics/battle_environment/snow/palette.pal", ".gbapal");
+const u32 gBattleEnvironmentTilemap_Snow[] = INCGFX_U32("graphics/battle_environment/snow/map.bin", ".smolTM");
+
+const u32 gBattleEnvironmentTiles_Dark[] = INCGFX_U32("graphics/battle_environment/dark/tiles.png", ".4bpp.smol");
+const u16 gBattleEnvironmentPalette_Dark[] = INCGFX_U16("graphics/battle_environment/dark/palette.pal", ".gbapal");
+const u32 gBattleEnvironmentTilemap_Dark[] = INCGFX_U32("graphics/battle_environment/dark/map.bin", ".smolTM");
 
 const u32 gBattleEnvironmentTiles_Stadium[] = INCGFX_U32("graphics/battle_environment/stadium/tiles.png", ".4bpp.smol");
 const u32 gBattleEnvironmentTilemap_Stadium[] = INCGFX_U32("graphics/battle_environment/stadium/map.bin", ".smolTM");

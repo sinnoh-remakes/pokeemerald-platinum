@@ -47,16 +47,21 @@ gText_Birch_BoyOrGirl::
 	.string "Are you a boy?\n"
 	.string "Or are you a girl?$"
 
+gText_Birch_SoYoureABoy::
+	.string "All right, so you're a boy?$"
+
+gText_Birch_SoYoureAGirl::
+	.string "All right, so you're a girl?$"
+
 gText_Birch_WhatsYourName::
 	.string "Tell me, what is your name?$"
 
 gText_Birch_SoItsPlayer::
-	.string "OK...\n"
-	.string "So you're {PLAYER}{KUN}?\p"
-	.string "$"
+	.string "Your name is {PLAYER}{KUN}?$"
 
 gText_Birch_YourePlayer::
-	.string "Your name is {PLAYER}{KUN}?\p"
+	.string "OK...\n"
+	.string "So, you're {PLAYER}{KUN}?\p"
 	.string "A fine name that is!\p"
 	.string "$"
 

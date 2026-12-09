@@ -1432,150 +1432,150 @@ void InitTilesetAnim_CeladonGym(void)
     sSecondaryTilesetAnimCallback = TilesetAnim_CeladonGym;
 }
 
-const u16 gTilesetAnims_Twinleaf_Pond_Frame0[] = INCGFX_U16("data/tilesets/secondary/twinleaf/anim/pond_water/00.png", ".4bpp");
-const u16 gTilesetAnims_Twinleaf_Pond_Frame1[] = INCGFX_U16("data/tilesets/secondary/twinleaf/anim/pond_water/01.png", ".4bpp");
-const u16 gTilesetAnims_Twinleaf_Pond_Frame2[] = INCGFX_U16("data/tilesets/secondary/twinleaf/anim/pond_water/02.png", ".4bpp");
-const u16 gTilesetAnims_Twinleaf_Pond_Frame3[] = INCGFX_U16("data/tilesets/secondary/twinleaf/anim/pond_water/03.png", ".4bpp");
+const u16 gTilesetAnims_JubilifeOutdoorTwinleaf_Pond_Frame0[] = INCGFX_U16("data/tilesets/secondary/jubilife_outdoor_twinleaf/anim/pond_water/00.png", ".4bpp");
+const u16 gTilesetAnims_JubilifeOutdoorTwinleaf_Pond_Frame1[] = INCGFX_U16("data/tilesets/secondary/jubilife_outdoor_twinleaf/anim/pond_water/01.png", ".4bpp");
+const u16 gTilesetAnims_JubilifeOutdoorTwinleaf_Pond_Frame2[] = INCGFX_U16("data/tilesets/secondary/jubilife_outdoor_twinleaf/anim/pond_water/02.png", ".4bpp");
+const u16 gTilesetAnims_JubilifeOutdoorTwinleaf_Pond_Frame3[] = INCGFX_U16("data/tilesets/secondary/jubilife_outdoor_twinleaf/anim/pond_water/03.png", ".4bpp");
 
-const u16 *const gTilesetAnims_Twinleaf_Pond[] = {
-    gTilesetAnims_Twinleaf_Pond_Frame0,
-    gTilesetAnims_Twinleaf_Pond_Frame1,
-    gTilesetAnims_Twinleaf_Pond_Frame2,
-    gTilesetAnims_Twinleaf_Pond_Frame3
+const u16 *const gTilesetAnims_JubilifeOutdoorTwinleaf_Pond[] = {
+    gTilesetAnims_JubilifeOutdoorTwinleaf_Pond_Frame0,
+    gTilesetAnims_JubilifeOutdoorTwinleaf_Pond_Frame1,
+    gTilesetAnims_JubilifeOutdoorTwinleaf_Pond_Frame2,
+    gTilesetAnims_JubilifeOutdoorTwinleaf_Pond_Frame3
 };
 
-static void QueueAnimTiles_Twinleaf_Pond(u16 timer)
+static void QueueAnimTiles_JubilifeOutdoorTwinleaf_Pond(u16 timer)
 {
-    u16 i = timer % ARRAY_COUNT(gTilesetAnims_Twinleaf_Pond);
-    AppendTilesetAnimToBuffer(gTilesetAnims_Twinleaf_Pond[i], (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY)), 14 * TILE_SIZE_4BPP);
+    u16 i = timer % ARRAY_COUNT(gTilesetAnims_JubilifeOutdoorTwinleaf_Pond);
+    AppendTilesetAnimToBuffer(gTilesetAnims_JubilifeOutdoorTwinleaf_Pond[i], (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY)), 14 * TILE_SIZE_4BPP);
 }
 
-static void TilesetAnim_Twinleaf(u16 timer)
+static void TilesetAnim_JubilifeOutdoorTwinleaf(u16 timer)
 {
     if (timer % 16 == 0) {
-        QueueAnimTiles_Twinleaf_Pond(timer / 16);
+        QueueAnimTiles_JubilifeOutdoorTwinleaf_Pond(timer / 16);
     }
 }
 
-void InitTilesetAnim_Twinleaf(void)
+void InitTilesetAnim_JubilifeOutdoorTwinleaf(void)
 {
     sSecondaryTilesetAnimCounter = 0;
     sSecondaryTilesetAnimCounterMax = 256;
-    sSecondaryTilesetAnimCallback = TilesetAnim_Twinleaf;
+    sSecondaryTilesetAnimCallback = TilesetAnim_JubilifeOutdoorTwinleaf;
 }
 
-const u16 gTilesetAnims_Route203_Pond_Frame0[] = INCGFX_U16("data/tilesets/secondary/route_203/anim/pond_water/00.png", ".4bpp");
-const u16 gTilesetAnims_Route203_Pond_Frame1[] = INCGFX_U16("data/tilesets/secondary/route_203/anim/pond_water/01.png", ".4bpp");
-const u16 gTilesetAnims_Route203_Pond_Frame2[] = INCGFX_U16("data/tilesets/secondary/route_203/anim/pond_water/02.png", ".4bpp");
-const u16 gTilesetAnims_Route203_Pond_Frame3[] = INCGFX_U16("data/tilesets/secondary/route_203/anim/pond_water/03.png", ".4bpp");
+const u16 gTilesetAnims_JubilifeOutdoor203_Pond_Frame0[] = INCGFX_U16("data/tilesets/secondary/jubilife_outdoor_203/anim/pond_water/00.png", ".4bpp");
+const u16 gTilesetAnims_JubilifeOutdoor203_Pond_Frame1[] = INCGFX_U16("data/tilesets/secondary/jubilife_outdoor_203/anim/pond_water/01.png", ".4bpp");
+const u16 gTilesetAnims_JubilifeOutdoor203_Pond_Frame2[] = INCGFX_U16("data/tilesets/secondary/jubilife_outdoor_203/anim/pond_water/02.png", ".4bpp");
+const u16 gTilesetAnims_JubilifeOutdoor203_Pond_Frame3[] = INCGFX_U16("data/tilesets/secondary/jubilife_outdoor_203/anim/pond_water/03.png", ".4bpp");
 
-const u16 *const gTilesetAnims_Route203_Pond[] = {
-    gTilesetAnims_Route203_Pond_Frame0,
-    gTilesetAnims_Route203_Pond_Frame1,
-    gTilesetAnims_Route203_Pond_Frame2,
-    gTilesetAnims_Route203_Pond_Frame3
+const u16 *const gTilesetAnims_JubilifeOutdoor203_Pond[] = {
+    gTilesetAnims_JubilifeOutdoor203_Pond_Frame0,
+    gTilesetAnims_JubilifeOutdoor203_Pond_Frame1,
+    gTilesetAnims_JubilifeOutdoor203_Pond_Frame2,
+    gTilesetAnims_JubilifeOutdoor203_Pond_Frame3
 };
 
-static void QueueAnimTiles_Route203_Pond(u16 timer)
+static void QueueAnimTiles_JubilifeOutdoor203_Pond(u16 timer)
 {
-    u16 i = timer % ARRAY_COUNT(gTilesetAnims_Route203_Pond);
-    AppendTilesetAnimToBuffer(gTilesetAnims_Route203_Pond[i], (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY)), 14 * TILE_SIZE_4BPP);
+    u16 i = timer % ARRAY_COUNT(gTilesetAnims_JubilifeOutdoor203_Pond);
+    AppendTilesetAnimToBuffer(gTilesetAnims_JubilifeOutdoor203_Pond[i], (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY)), 14 * TILE_SIZE_4BPP);
 }
 
-static void TilesetAnim_Route203(u16 timer)
+static void TilesetAnim_JubilifeOutdoor203(u16 timer)
 {
     if (timer % 16 == 0) {
-        QueueAnimTiles_Route203_Pond(timer / 16);
+        QueueAnimTiles_JubilifeOutdoor203_Pond(timer / 16);
     }
 }
 
-void InitTilesetAnim_Route203(void)
+void InitTilesetAnim_JubilifeOutdoor203(void)
 {
     sSecondaryTilesetAnimCounter = 0;
     sSecondaryTilesetAnimCounterMax = 256;
-    sSecondaryTilesetAnimCallback = TilesetAnim_Route203;
+    sSecondaryTilesetAnimCallback = TilesetAnim_JubilifeOutdoor203;
 }
 
-const u16 gTilesetAnims_Route204South_Pond_Frame0[] = INCGFX_U16("data/tilesets/secondary/route_204_south/anim/pond_water/00.png", ".4bpp");
-const u16 gTilesetAnims_Route204South_Pond_Frame1[] = INCGFX_U16("data/tilesets/secondary/route_204_south/anim/pond_water/01.png", ".4bpp");
-const u16 gTilesetAnims_Route204South_Pond_Frame2[] = INCGFX_U16("data/tilesets/secondary/route_204_south/anim/pond_water/02.png", ".4bpp");
-const u16 gTilesetAnims_Route204South_Pond_Frame3[] = INCGFX_U16("data/tilesets/secondary/route_204_south/anim/pond_water/03.png", ".4bpp");
+const u16 gTilesetAnims_JubilifeOutdoor204South_Pond_Frame0[] = INCGFX_U16("data/tilesets/secondary/jubilife_outdoor_204_south/anim/pond_water/00.png", ".4bpp");
+const u16 gTilesetAnims_JubilifeOutdoor204South_Pond_Frame1[] = INCGFX_U16("data/tilesets/secondary/jubilife_outdoor_204_south/anim/pond_water/01.png", ".4bpp");
+const u16 gTilesetAnims_JubilifeOutdoor204South_Pond_Frame2[] = INCGFX_U16("data/tilesets/secondary/jubilife_outdoor_204_south/anim/pond_water/02.png", ".4bpp");
+const u16 gTilesetAnims_JubilifeOutdoor204South_Pond_Frame3[] = INCGFX_U16("data/tilesets/secondary/jubilife_outdoor_204_south/anim/pond_water/03.png", ".4bpp");
 
-const u16 *const gTilesetAnims_Route204South_Pond[] = {
-    gTilesetAnims_Route204South_Pond_Frame0,
-    gTilesetAnims_Route204South_Pond_Frame1,
-    gTilesetAnims_Route204South_Pond_Frame2,
-    gTilesetAnims_Route204South_Pond_Frame3
+const u16 *const gTilesetAnims_JubilifeOutdoor204South_Pond[] = {
+    gTilesetAnims_JubilifeOutdoor204South_Pond_Frame0,
+    gTilesetAnims_JubilifeOutdoor204South_Pond_Frame1,
+    gTilesetAnims_JubilifeOutdoor204South_Pond_Frame2,
+    gTilesetAnims_JubilifeOutdoor204South_Pond_Frame3
 };
 
-static void QueueAnimTiles_Route204South_Pond(u16 timer)
+static void QueueAnimTiles_JubilifeOutdoor204South_Pond(u16 timer)
 {
-    u16 i = timer % ARRAY_COUNT(gTilesetAnims_Route204South_Pond);
-    AppendTilesetAnimToBuffer(gTilesetAnims_Route204South_Pond[i], (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY)), 15 * TILE_SIZE_4BPP);
+    u16 i = timer % ARRAY_COUNT(gTilesetAnims_JubilifeOutdoor204South_Pond);
+    AppendTilesetAnimToBuffer(gTilesetAnims_JubilifeOutdoor204South_Pond[i], (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY)), 15 * TILE_SIZE_4BPP);
 }
 
-static void TilesetAnim_Route204South(u16 timer)
+static void TilesetAnim_JubilifeOutdoor204South(u16 timer)
 {
     if (timer % 16 == 0) {
-        QueueAnimTiles_Route204South_Pond(timer / 16);
+        QueueAnimTiles_JubilifeOutdoor204South_Pond(timer / 16);
     }
 }
 
-void InitTilesetAnim_Route204South(void)
+void InitTilesetAnim_JubilifeOutdoor204South(void)
 {
     sSecondaryTilesetAnimCounter = 0;
     sSecondaryTilesetAnimCounterMax = 256;
-    sSecondaryTilesetAnimCallback = TilesetAnim_Route204South;
+    sSecondaryTilesetAnimCallback = TilesetAnim_JubilifeOutdoor204South;
 }
 
-const u16 gTilesetAnims_Lake_Water_Frame0[] = INCGFX_U16("data/tilesets/secondary/lake/anim/sea_water/00.png", ".4bpp");
-const u16 gTilesetAnims_Lake_Water_Frame1[] = INCGFX_U16("data/tilesets/secondary/lake/anim/sea_water/01.png", ".4bpp");
-const u16 gTilesetAnims_Lake_Water_Frame2[] = INCGFX_U16("data/tilesets/secondary/lake/anim/sea_water/02.png", ".4bpp");
-const u16 gTilesetAnims_Lake_Water_Frame3[] = INCGFX_U16("data/tilesets/secondary/lake/anim/sea_water/03.png", ".4bpp");
-const u16 gTilesetAnims_Lake_Water_Frame4[] = INCGFX_U16("data/tilesets/secondary/lake/anim/sea_water/04.png", ".4bpp");
-const u16 gTilesetAnims_Lake_Water_Frame5[] = INCGFX_U16("data/tilesets/secondary/lake/anim/sea_water/05.png", ".4bpp");
-const u16 gTilesetAnims_Lake_Water_Frame6[] = INCGFX_U16("data/tilesets/secondary/lake/anim/sea_water/06.png", ".4bpp");
-const u16 gTilesetAnims_Lake_Water_Frame7[] = INCGFX_U16("data/tilesets/secondary/lake/anim/sea_water/07.png", ".4bpp");
+const u16 gTilesetAnims_JubilifeOutdoorVerity_Water_Frame0[] = INCGFX_U16("data/tilesets/secondary/jubilife_outdoor_verity/anim/sea_water/00.png", ".4bpp");
+const u16 gTilesetAnims_JubilifeOutdoorVerity_Water_Frame1[] = INCGFX_U16("data/tilesets/secondary/jubilife_outdoor_verity/anim/sea_water/01.png", ".4bpp");
+const u16 gTilesetAnims_JubilifeOutdoorVerity_Water_Frame2[] = INCGFX_U16("data/tilesets/secondary/jubilife_outdoor_verity/anim/sea_water/02.png", ".4bpp");
+const u16 gTilesetAnims_JubilifeOutdoorVerity_Water_Frame3[] = INCGFX_U16("data/tilesets/secondary/jubilife_outdoor_verity/anim/sea_water/03.png", ".4bpp");
+const u16 gTilesetAnims_JubilifeOutdoorVerity_Water_Frame4[] = INCGFX_U16("data/tilesets/secondary/jubilife_outdoor_verity/anim/sea_water/04.png", ".4bpp");
+const u16 gTilesetAnims_JubilifeOutdoorVerity_Water_Frame5[] = INCGFX_U16("data/tilesets/secondary/jubilife_outdoor_verity/anim/sea_water/05.png", ".4bpp");
+const u16 gTilesetAnims_JubilifeOutdoorVerity_Water_Frame6[] = INCGFX_U16("data/tilesets/secondary/jubilife_outdoor_verity/anim/sea_water/06.png", ".4bpp");
+const u16 gTilesetAnims_JubilifeOutdoorVerity_Water_Frame7[] = INCGFX_U16("data/tilesets/secondary/jubilife_outdoor_verity/anim/sea_water/07.png", ".4bpp");
 
-const u16 *const gTilesetAnims_Lake_Water[] = {
-    gTilesetAnims_Lake_Water_Frame0,
-    gTilesetAnims_Lake_Water_Frame1,
-    gTilesetAnims_Lake_Water_Frame2,
-    gTilesetAnims_Lake_Water_Frame3,
-    gTilesetAnims_Lake_Water_Frame4,
-    gTilesetAnims_Lake_Water_Frame5,
-    gTilesetAnims_Lake_Water_Frame6,
-    gTilesetAnims_Lake_Water_Frame7
+const u16 *const gTilesetAnims_JubilifeOutdoorVerity_Water[] = {
+    gTilesetAnims_JubilifeOutdoorVerity_Water_Frame0,
+    gTilesetAnims_JubilifeOutdoorVerity_Water_Frame1,
+    gTilesetAnims_JubilifeOutdoorVerity_Water_Frame2,
+    gTilesetAnims_JubilifeOutdoorVerity_Water_Frame3,
+    gTilesetAnims_JubilifeOutdoorVerity_Water_Frame4,
+    gTilesetAnims_JubilifeOutdoorVerity_Water_Frame5,
+    gTilesetAnims_JubilifeOutdoorVerity_Water_Frame6,
+    gTilesetAnims_JubilifeOutdoorVerity_Water_Frame7
 };
 
-static void QueueAnimTiles_Lake(u16 timer)
+static void QueueAnimTiles_JubilifeOutdoorVerity(u16 timer)
 {
-    u16 i = timer % ARRAY_COUNT(gTilesetAnims_Lake_Water);
-    AppendTilesetAnimToBuffer(gTilesetAnims_Lake_Water[i], (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY)), 2 * TILE_SIZE_4BPP);
+    u16 i = timer % ARRAY_COUNT(gTilesetAnims_JubilifeOutdoorVerity_Water);
+    AppendTilesetAnimToBuffer(gTilesetAnims_JubilifeOutdoorVerity_Water[i], (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY)), 2 * TILE_SIZE_4BPP);
 }
 
-static void TilesetAnim_Lake(u16 timer)
+static void TilesetAnim_JubilifeOutdoorVerity(u16 timer)
 {
     if (timer % 16 == 0) {
-        QueueAnimTiles_Lake(timer / 16);
+        QueueAnimTiles_JubilifeOutdoorVerity(timer / 16);
     }
 }
 
-void InitTilesetAnim_Lake(void)
+void InitTilesetAnim_JubilifeOutdoorVerity(void)
 {
     sSecondaryTilesetAnimCounter = 0;
     sSecondaryTilesetAnimCounterMax = 256;
-    sSecondaryTilesetAnimCallback = TilesetAnim_Lake;
+    sSecondaryTilesetAnimCallback = TilesetAnim_JubilifeOutdoorVerity;
 }
 
-const u16 gTilesetAnims_Coal_Orthogonal_Frame0[] = INCGFX_U16("data/tilesets/secondary/oreburgh_south/anim/coal_orthogonal/00.png", ".4bpp");
-const u16 gTilesetAnims_Coal_Orthogonal_Frame1[] = INCGFX_U16("data/tilesets/secondary/oreburgh_south/anim/coal_orthogonal/01.png", ".4bpp");
-const u16 gTilesetAnims_Coal_Orthogonal_Frame2[] = INCGFX_U16("data/tilesets/secondary/oreburgh_south/anim/coal_orthogonal/02.png", ".4bpp");
-const u16 gTilesetAnims_Coal_Orthogonal_Frame3[] = INCGFX_U16("data/tilesets/secondary/oreburgh_south/anim/coal_orthogonal/03.png", ".4bpp");
-const u16 gTilesetAnims_Coal_Orthogonal_Frame4[] = INCGFX_U16("data/tilesets/secondary/oreburgh_south/anim/coal_orthogonal/04.png", ".4bpp");
-const u16 gTilesetAnims_Coal_Orthogonal_Frame5[] = INCGFX_U16("data/tilesets/secondary/oreburgh_south/anim/coal_orthogonal/05.png", ".4bpp");
-const u16 gTilesetAnims_Coal_Orthogonal_Frame6[] = INCGFX_U16("data/tilesets/secondary/oreburgh_south/anim/coal_orthogonal/06.png", ".4bpp");
-const u16 gTilesetAnims_Coal_Orthogonal_Frame7[] = INCGFX_U16("data/tilesets/secondary/oreburgh_south/anim/coal_orthogonal/07.png", ".4bpp");
+const u16 gTilesetAnims_Coal_Orthogonal_Frame0[] = INCGFX_U16("data/tilesets/secondary/oreburgh_outdoor_south/anim/coal_orthogonal/00.png", ".4bpp");
+const u16 gTilesetAnims_Coal_Orthogonal_Frame1[] = INCGFX_U16("data/tilesets/secondary/oreburgh_outdoor_south/anim/coal_orthogonal/01.png", ".4bpp");
+const u16 gTilesetAnims_Coal_Orthogonal_Frame2[] = INCGFX_U16("data/tilesets/secondary/oreburgh_outdoor_south/anim/coal_orthogonal/02.png", ".4bpp");
+const u16 gTilesetAnims_Coal_Orthogonal_Frame3[] = INCGFX_U16("data/tilesets/secondary/oreburgh_outdoor_south/anim/coal_orthogonal/03.png", ".4bpp");
+const u16 gTilesetAnims_Coal_Orthogonal_Frame4[] = INCGFX_U16("data/tilesets/secondary/oreburgh_outdoor_south/anim/coal_orthogonal/04.png", ".4bpp");
+const u16 gTilesetAnims_Coal_Orthogonal_Frame5[] = INCGFX_U16("data/tilesets/secondary/oreburgh_outdoor_south/anim/coal_orthogonal/05.png", ".4bpp");
+const u16 gTilesetAnims_Coal_Orthogonal_Frame6[] = INCGFX_U16("data/tilesets/secondary/oreburgh_outdoor_south/anim/coal_orthogonal/06.png", ".4bpp");
+const u16 gTilesetAnims_Coal_Orthogonal_Frame7[] = INCGFX_U16("data/tilesets/secondary/oreburgh_outdoor_south/anim/coal_orthogonal/07.png", ".4bpp");
 
 const u16 *const gTilesetAnims_Coal_Orthogonal[] = {
     gTilesetAnims_Coal_Orthogonal_Frame0,
@@ -1594,14 +1594,14 @@ static void QueueAnimTiles_Coal_Orthogonal(u16 timer)
     AppendTilesetAnimToBuffer(gTilesetAnims_Coal_Orthogonal[i], (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY)), 8 * TILE_SIZE_4BPP);
 }
 
-const u16 gTilesetAnims_Coal_Slope_Shallow_Frame0[] = INCGFX_U16("data/tilesets/secondary/oreburgh_south/anim/coal_slope_shallow/00.png", ".4bpp");
-const u16 gTilesetAnims_Coal_Slope_Shallow_Frame1[] = INCGFX_U16("data/tilesets/secondary/oreburgh_south/anim/coal_slope_shallow/01.png", ".4bpp");
-const u16 gTilesetAnims_Coal_Slope_Shallow_Frame2[] = INCGFX_U16("data/tilesets/secondary/oreburgh_south/anim/coal_slope_shallow/02.png", ".4bpp");
-const u16 gTilesetAnims_Coal_Slope_Shallow_Frame3[] = INCGFX_U16("data/tilesets/secondary/oreburgh_south/anim/coal_slope_shallow/03.png", ".4bpp");
-const u16 gTilesetAnims_Coal_Slope_Shallow_Frame4[] = INCGFX_U16("data/tilesets/secondary/oreburgh_south/anim/coal_slope_shallow/04.png", ".4bpp");
-const u16 gTilesetAnims_Coal_Slope_Shallow_Frame5[] = INCGFX_U16("data/tilesets/secondary/oreburgh_south/anim/coal_slope_shallow/05.png", ".4bpp");
-const u16 gTilesetAnims_Coal_Slope_Shallow_Frame6[] = INCGFX_U16("data/tilesets/secondary/oreburgh_south/anim/coal_slope_shallow/06.png", ".4bpp");
-const u16 gTilesetAnims_Coal_Slope_Shallow_Frame7[] = INCGFX_U16("data/tilesets/secondary/oreburgh_south/anim/coal_slope_shallow/07.png", ".4bpp");
+const u16 gTilesetAnims_Coal_Slope_Shallow_Frame0[] = INCGFX_U16("data/tilesets/secondary/oreburgh_outdoor_south/anim/coal_slope_shallow/00.png", ".4bpp");
+const u16 gTilesetAnims_Coal_Slope_Shallow_Frame1[] = INCGFX_U16("data/tilesets/secondary/oreburgh_outdoor_south/anim/coal_slope_shallow/01.png", ".4bpp");
+const u16 gTilesetAnims_Coal_Slope_Shallow_Frame2[] = INCGFX_U16("data/tilesets/secondary/oreburgh_outdoor_south/anim/coal_slope_shallow/02.png", ".4bpp");
+const u16 gTilesetAnims_Coal_Slope_Shallow_Frame3[] = INCGFX_U16("data/tilesets/secondary/oreburgh_outdoor_south/anim/coal_slope_shallow/03.png", ".4bpp");
+const u16 gTilesetAnims_Coal_Slope_Shallow_Frame4[] = INCGFX_U16("data/tilesets/secondary/oreburgh_outdoor_south/anim/coal_slope_shallow/04.png", ".4bpp");
+const u16 gTilesetAnims_Coal_Slope_Shallow_Frame5[] = INCGFX_U16("data/tilesets/secondary/oreburgh_outdoor_south/anim/coal_slope_shallow/05.png", ".4bpp");
+const u16 gTilesetAnims_Coal_Slope_Shallow_Frame6[] = INCGFX_U16("data/tilesets/secondary/oreburgh_outdoor_south/anim/coal_slope_shallow/06.png", ".4bpp");
+const u16 gTilesetAnims_Coal_Slope_Shallow_Frame7[] = INCGFX_U16("data/tilesets/secondary/oreburgh_outdoor_south/anim/coal_slope_shallow/07.png", ".4bpp");
 
 const u16 *const gTilesetAnims_Coal_Slope_Shallow[] = {
     gTilesetAnims_Coal_Slope_Shallow_Frame0,
@@ -1620,14 +1620,14 @@ static void QueueAnimTiles_Coal_Slope_Shallow(u16 timer)
     AppendTilesetAnimToBuffer(gTilesetAnims_Coal_Slope_Shallow[i], (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 8)), 14 * TILE_SIZE_4BPP);
 }
 
-const u16 gTilesetAnims_Coal_Slope_Steep_Frame0[] = INCGFX_U16("data/tilesets/secondary/oreburgh_south/anim/coal_slope_steep/00.png", ".4bpp");
-const u16 gTilesetAnims_Coal_Slope_Steep_Frame1[] = INCGFX_U16("data/tilesets/secondary/oreburgh_south/anim/coal_slope_steep/01.png", ".4bpp");
-const u16 gTilesetAnims_Coal_Slope_Steep_Frame2[] = INCGFX_U16("data/tilesets/secondary/oreburgh_south/anim/coal_slope_steep/02.png", ".4bpp");
-const u16 gTilesetAnims_Coal_Slope_Steep_Frame3[] = INCGFX_U16("data/tilesets/secondary/oreburgh_south/anim/coal_slope_steep/03.png", ".4bpp");
-const u16 gTilesetAnims_Coal_Slope_Steep_Frame4[] = INCGFX_U16("data/tilesets/secondary/oreburgh_south/anim/coal_slope_steep/04.png", ".4bpp");
-const u16 gTilesetAnims_Coal_Slope_Steep_Frame5[] = INCGFX_U16("data/tilesets/secondary/oreburgh_south/anim/coal_slope_steep/05.png", ".4bpp");
-const u16 gTilesetAnims_Coal_Slope_Steep_Frame6[] = INCGFX_U16("data/tilesets/secondary/oreburgh_south/anim/coal_slope_steep/06.png", ".4bpp");
-const u16 gTilesetAnims_Coal_Slope_Steep_Frame7[] = INCGFX_U16("data/tilesets/secondary/oreburgh_south/anim/coal_slope_steep/07.png", ".4bpp");
+const u16 gTilesetAnims_Coal_Slope_Steep_Frame0[] = INCGFX_U16("data/tilesets/secondary/oreburgh_outdoor_south/anim/coal_slope_steep/00.png", ".4bpp");
+const u16 gTilesetAnims_Coal_Slope_Steep_Frame1[] = INCGFX_U16("data/tilesets/secondary/oreburgh_outdoor_south/anim/coal_slope_steep/01.png", ".4bpp");
+const u16 gTilesetAnims_Coal_Slope_Steep_Frame2[] = INCGFX_U16("data/tilesets/secondary/oreburgh_outdoor_south/anim/coal_slope_steep/02.png", ".4bpp");
+const u16 gTilesetAnims_Coal_Slope_Steep_Frame3[] = INCGFX_U16("data/tilesets/secondary/oreburgh_outdoor_south/anim/coal_slope_steep/03.png", ".4bpp");
+const u16 gTilesetAnims_Coal_Slope_Steep_Frame4[] = INCGFX_U16("data/tilesets/secondary/oreburgh_outdoor_south/anim/coal_slope_steep/04.png", ".4bpp");
+const u16 gTilesetAnims_Coal_Slope_Steep_Frame5[] = INCGFX_U16("data/tilesets/secondary/oreburgh_outdoor_south/anim/coal_slope_steep/05.png", ".4bpp");
+const u16 gTilesetAnims_Coal_Slope_Steep_Frame6[] = INCGFX_U16("data/tilesets/secondary/oreburgh_outdoor_south/anim/coal_slope_steep/06.png", ".4bpp");
+const u16 gTilesetAnims_Coal_Slope_Steep_Frame7[] = INCGFX_U16("data/tilesets/secondary/oreburgh_outdoor_south/anim/coal_slope_steep/07.png", ".4bpp");
 
 const u16 *const gTilesetAnims_Coal_Slope_Steep[] = {
     gTilesetAnims_Coal_Slope_Steep_Frame0,
@@ -1646,7 +1646,7 @@ static void QueueAnimTiles_Coal_Slope_Steep(u16 timer)
     AppendTilesetAnimToBuffer(gTilesetAnims_Coal_Slope_Steep[i], (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 22)), 10 * TILE_SIZE_4BPP);
 }
 
-static void TilesetAnim_Oreburgh(u16 timer)
+static void TilesetAnim_OreburghOutdoorSouth(u16 timer)
 {
     if (timer % 16 == 0) {
         QueueAnimTiles_Coal_Orthogonal(timer / 16);
@@ -1659,21 +1659,21 @@ static void TilesetAnim_Oreburgh(u16 timer)
     }
 }
 
-void InitTilesetAnim_Oreburgh(void)
+void InitTilesetAnim_OreburghOutdoorSouth(void)
 {
     sSecondaryTilesetAnimCounter = 0;
     sSecondaryTilesetAnimCounterMax = 256;
-    sSecondaryTilesetAnimCallback = TilesetAnim_Oreburgh;
+    sSecondaryTilesetAnimCallback = TilesetAnim_OreburghOutdoorSouth;
 }
 
-const u16 gTilesetAnims_Coal_Vertical_Frame0[] = INCGFX_U16("data/tilesets/secondary/oreburgh_mine/anim/coal_vertical/00.png", ".4bpp");
-const u16 gTilesetAnims_Coal_Vertical_Frame1[] = INCGFX_U16("data/tilesets/secondary/oreburgh_mine/anim/coal_vertical/01.png", ".4bpp");
-const u16 gTilesetAnims_Coal_Vertical_Frame2[] = INCGFX_U16("data/tilesets/secondary/oreburgh_mine/anim/coal_vertical/02.png", ".4bpp");
-const u16 gTilesetAnims_Coal_Vertical_Frame3[] = INCGFX_U16("data/tilesets/secondary/oreburgh_mine/anim/coal_vertical/03.png", ".4bpp");
-const u16 gTilesetAnims_Coal_Vertical_Frame4[] = INCGFX_U16("data/tilesets/secondary/oreburgh_mine/anim/coal_vertical/04.png", ".4bpp");
-const u16 gTilesetAnims_Coal_Vertical_Frame5[] = INCGFX_U16("data/tilesets/secondary/oreburgh_mine/anim/coal_vertical/05.png", ".4bpp");
-const u16 gTilesetAnims_Coal_Vertical_Frame6[] = INCGFX_U16("data/tilesets/secondary/oreburgh_mine/anim/coal_vertical/06.png", ".4bpp");
-const u16 gTilesetAnims_Coal_Vertical_Frame7[] = INCGFX_U16("data/tilesets/secondary/oreburgh_mine/anim/coal_vertical/07.png", ".4bpp");
+const u16 gTilesetAnims_Coal_Vertical_Frame0[] = INCGFX_U16("data/tilesets/secondary/oreburgh_cave_mine/anim/coal_vertical/00.png", ".4bpp");
+const u16 gTilesetAnims_Coal_Vertical_Frame1[] = INCGFX_U16("data/tilesets/secondary/oreburgh_cave_mine/anim/coal_vertical/01.png", ".4bpp");
+const u16 gTilesetAnims_Coal_Vertical_Frame2[] = INCGFX_U16("data/tilesets/secondary/oreburgh_cave_mine/anim/coal_vertical/02.png", ".4bpp");
+const u16 gTilesetAnims_Coal_Vertical_Frame3[] = INCGFX_U16("data/tilesets/secondary/oreburgh_cave_mine/anim/coal_vertical/03.png", ".4bpp");
+const u16 gTilesetAnims_Coal_Vertical_Frame4[] = INCGFX_U16("data/tilesets/secondary/oreburgh_cave_mine/anim/coal_vertical/04.png", ".4bpp");
+const u16 gTilesetAnims_Coal_Vertical_Frame5[] = INCGFX_U16("data/tilesets/secondary/oreburgh_cave_mine/anim/coal_vertical/05.png", ".4bpp");
+const u16 gTilesetAnims_Coal_Vertical_Frame6[] = INCGFX_U16("data/tilesets/secondary/oreburgh_cave_mine/anim/coal_vertical/06.png", ".4bpp");
+const u16 gTilesetAnims_Coal_Vertical_Frame7[] = INCGFX_U16("data/tilesets/secondary/oreburgh_cave_mine/anim/coal_vertical/07.png", ".4bpp");
 
 const u16 *const gTilesetAnims_Coal_Vertical[] = {
     gTilesetAnims_Coal_Vertical_Frame0,
@@ -1692,14 +1692,14 @@ static void QueueAnimTiles_Coal_Vertical(u16 timer)
     AppendTilesetAnimToBuffer(gTilesetAnims_Coal_Vertical[i], (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY)), 4 * TILE_SIZE_4BPP);
 }
 
-const u16 gTilesetAnims_Coal_Vertical_Dark_Frame0[] = INCGFX_U16("data/tilesets/secondary/oreburgh_mine/anim/coal_vertical_dark/00.png", ".4bpp");
-const u16 gTilesetAnims_Coal_Vertical_Dark_Frame1[] = INCGFX_U16("data/tilesets/secondary/oreburgh_mine/anim/coal_vertical_dark/01.png", ".4bpp");
-const u16 gTilesetAnims_Coal_Vertical_Dark_Frame2[] = INCGFX_U16("data/tilesets/secondary/oreburgh_mine/anim/coal_vertical_dark/02.png", ".4bpp");
-const u16 gTilesetAnims_Coal_Vertical_Dark_Frame3[] = INCGFX_U16("data/tilesets/secondary/oreburgh_mine/anim/coal_vertical_dark/03.png", ".4bpp");
-const u16 gTilesetAnims_Coal_Vertical_Dark_Frame4[] = INCGFX_U16("data/tilesets/secondary/oreburgh_mine/anim/coal_vertical_dark/04.png", ".4bpp");
-const u16 gTilesetAnims_Coal_Vertical_Dark_Frame5[] = INCGFX_U16("data/tilesets/secondary/oreburgh_mine/anim/coal_vertical_dark/05.png", ".4bpp");
-const u16 gTilesetAnims_Coal_Vertical_Dark_Frame6[] = INCGFX_U16("data/tilesets/secondary/oreburgh_mine/anim/coal_vertical_dark/06.png", ".4bpp");
-const u16 gTilesetAnims_Coal_Vertical_Dark_Frame7[] = INCGFX_U16("data/tilesets/secondary/oreburgh_mine/anim/coal_vertical_dark/07.png", ".4bpp");
+const u16 gTilesetAnims_Coal_Vertical_Dark_Frame0[] = INCGFX_U16("data/tilesets/secondary/oreburgh_cave_mine/anim/coal_vertical_dark/00.png", ".4bpp");
+const u16 gTilesetAnims_Coal_Vertical_Dark_Frame1[] = INCGFX_U16("data/tilesets/secondary/oreburgh_cave_mine/anim/coal_vertical_dark/01.png", ".4bpp");
+const u16 gTilesetAnims_Coal_Vertical_Dark_Frame2[] = INCGFX_U16("data/tilesets/secondary/oreburgh_cave_mine/anim/coal_vertical_dark/02.png", ".4bpp");
+const u16 gTilesetAnims_Coal_Vertical_Dark_Frame3[] = INCGFX_U16("data/tilesets/secondary/oreburgh_cave_mine/anim/coal_vertical_dark/03.png", ".4bpp");
+const u16 gTilesetAnims_Coal_Vertical_Dark_Frame4[] = INCGFX_U16("data/tilesets/secondary/oreburgh_cave_mine/anim/coal_vertical_dark/04.png", ".4bpp");
+const u16 gTilesetAnims_Coal_Vertical_Dark_Frame5[] = INCGFX_U16("data/tilesets/secondary/oreburgh_cave_mine/anim/coal_vertical_dark/05.png", ".4bpp");
+const u16 gTilesetAnims_Coal_Vertical_Dark_Frame6[] = INCGFX_U16("data/tilesets/secondary/oreburgh_cave_mine/anim/coal_vertical_dark/06.png", ".4bpp");
+const u16 gTilesetAnims_Coal_Vertical_Dark_Frame7[] = INCGFX_U16("data/tilesets/secondary/oreburgh_cave_mine/anim/coal_vertical_dark/07.png", ".4bpp");
 
 const u16 *const gTilesetAnims_Coal_Vertical_Dark[] = {
     gTilesetAnims_Coal_Vertical_Dark_Frame0,
@@ -1718,7 +1718,7 @@ static void QueueAnimTiles_Coal_Vertical_Dark(u16 timer)
     AppendTilesetAnimToBuffer(gTilesetAnims_Coal_Vertical_Dark[i], (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 4)), 4 * TILE_SIZE_4BPP);
 }
 
-static void TilesetAnim_OreburghMine(u16 timer)
+static void TilesetAnim_OreburghCaveMine(u16 timer)
 {
     if (timer % 16 == 0) {
         QueueAnimTiles_Coal_Vertical(timer / 16);
@@ -1728,11 +1728,11 @@ static void TilesetAnim_OreburghMine(u16 timer)
     }
 }
 
-void InitTilesetAnim_OreburghMine(void)
+void InitTilesetAnim_OreburghCaveMine(void)
 {
     sSecondaryTilesetAnimCounter = 0;
     sSecondaryTilesetAnimCounterMax = 256;
-    sSecondaryTilesetAnimCallback = TilesetAnim_OreburghMine;
+    sSecondaryTilesetAnimCallback = TilesetAnim_OreburghCaveMine;
 }
 
 const u16 gTilesetAnims_Floaroma_Flowers_Frame0[] = INCGFX_U16("data/tilesets/primary/outdoor_floaroma/anim/flowers/00.png", ".4bpp");
@@ -1760,115 +1760,115 @@ static void TilesetAnim_Floaroma(u16 timer)
     }
 }
 
-void InitTilesetAnim_Floaroma(void)
+void InitTilesetAnim_OutdoorFloaroma(void)
 {
     sPrimaryTilesetAnimCounter = 0;
     sPrimaryTilesetAnimCounterMax = 256;
     sPrimaryTilesetAnimCallback = TilesetAnim_Floaroma;
 }
 
-const u16 gTilesetAnims_Route205South_Flowers_Frame0[] = INCGFX_U16("data/tilesets/secondary/route_205_south_2/anim/flowers/00.png", ".4bpp");
-const u16 gTilesetAnims_Route205South_Flowers_Frame1[] = INCGFX_U16("data/tilesets/secondary/route_205_south_2/anim/flowers/01.png", ".4bpp");
-const u16 gTilesetAnims_Route205South_Flowers_Frame2[] = INCGFX_U16("data/tilesets/secondary/route_205_south_2/anim/flowers/02.png", ".4bpp");
-const u16 gTilesetAnims_Route205South_Flowers_Frame3[] = INCGFX_U16("data/tilesets/secondary/route_205_south_2/anim/flowers/03.png", ".4bpp");
+const u16 gTilesetAnims_205Outdoor205SouthB_Flowers_Frame0[] = INCGFX_U16("data/tilesets/secondary/205_outdoor_205_south_b/anim/flowers/00.png", ".4bpp");
+const u16 gTilesetAnims_205Outdoor205SouthB_Flowers_Frame1[] = INCGFX_U16("data/tilesets/secondary/205_outdoor_205_south_b/anim/flowers/01.png", ".4bpp");
+const u16 gTilesetAnims_205Outdoor205SouthB_Flowers_Frame2[] = INCGFX_U16("data/tilesets/secondary/205_outdoor_205_south_b/anim/flowers/02.png", ".4bpp");
+const u16 gTilesetAnims_205Outdoor205SouthB_Flowers_Frame3[] = INCGFX_U16("data/tilesets/secondary/205_outdoor_205_south_b/anim/flowers/03.png", ".4bpp");
 
-const u16 *const gTilesetAnims_Route205South_Flowers[] = {
-    gTilesetAnims_Route205South_Flowers_Frame0,
-    gTilesetAnims_Route205South_Flowers_Frame1,
-    gTilesetAnims_Route205South_Flowers_Frame2,
-    gTilesetAnims_Route205South_Flowers_Frame3
+const u16 *const gTilesetAnims_205Outdoor205SouthB_Flowers[] = {
+    gTilesetAnims_205Outdoor205SouthB_Flowers_Frame0,
+    gTilesetAnims_205Outdoor205SouthB_Flowers_Frame1,
+    gTilesetAnims_205Outdoor205SouthB_Flowers_Frame2,
+    gTilesetAnims_205Outdoor205SouthB_Flowers_Frame3
 };
 
-static void QueueAnimTiles_Route205South_Flowers(u16 timer)
+static void QueueAnimTiles_205Outdoor205SouthB_Flowers(u16 timer)
 {
-    u16 i = timer % ARRAY_COUNT(gTilesetAnims_Route205South_Flowers);
-    AppendTilesetAnimToBuffer(gTilesetAnims_Route205South_Flowers[i], (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY)), 8 * TILE_SIZE_4BPP);
+    u16 i = timer % ARRAY_COUNT(gTilesetAnims_205Outdoor205SouthB_Flowers);
+    AppendTilesetAnimToBuffer(gTilesetAnims_205Outdoor205SouthB_Flowers[i], (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY)), 8 * TILE_SIZE_4BPP);
 }
 
-static void TilesetAnim_Route205South(u16 timer)
+static void TilesetAnim_205Outdoor205SouthB(u16 timer)
 {
     if (timer % 32 == 0) {
-        QueueAnimTiles_Route205South_Flowers(timer / 32);
+        QueueAnimTiles_205Outdoor205SouthB_Flowers(timer / 32);
     }
 }
 
-void InitTilesetAnim_Route205South(void)
+void InitTilesetAnim_205Outdoor205SouthB(void)
 {
     sPrimaryTilesetAnimCounter = 0;
     sPrimaryTilesetAnimCounterMax = 256;
-    sPrimaryTilesetAnimCallback = TilesetAnim_Route205South;
+    sPrimaryTilesetAnimCallback = TilesetAnim_205Outdoor205SouthB;
 }
 
-const u16 gTilesetAnims_FloaromaMeadow_Flowers_Frame0[] = INCGFX_U16("data/tilesets/secondary/floaroma_meadow/anim/flowers/00.png", ".4bpp");
-const u16 gTilesetAnims_FloaromaMeadow_Flowers_Frame1[] = INCGFX_U16("data/tilesets/secondary/floaroma_meadow/anim/flowers/01.png", ".4bpp");
-const u16 gTilesetAnims_FloaromaMeadow_Flowers_Frame2[] = INCGFX_U16("data/tilesets/secondary/floaroma_meadow/anim/flowers/02.png", ".4bpp");
-const u16 gTilesetAnims_FloaromaMeadow_Flowers_Frame3[] = INCGFX_U16("data/tilesets/secondary/floaroma_meadow/anim/flowers/03.png", ".4bpp");
+const u16 gTilesetAnims_205OutdoorMeadow_Flowers_Frame0[] = INCGFX_U16("data/tilesets/secondary/205_outdoor_meadow/anim/flowers/00.png", ".4bpp");
+const u16 gTilesetAnims_205OutdoorMeadow_Flowers_Frame1[] = INCGFX_U16("data/tilesets/secondary/205_outdoor_meadow/anim/flowers/01.png", ".4bpp");
+const u16 gTilesetAnims_205OutdoorMeadow_Flowers_Frame2[] = INCGFX_U16("data/tilesets/secondary/205_outdoor_meadow/anim/flowers/02.png", ".4bpp");
+const u16 gTilesetAnims_205OutdoorMeadow_Flowers_Frame3[] = INCGFX_U16("data/tilesets/secondary/205_outdoor_meadow/anim/flowers/03.png", ".4bpp");
 
-const u16 *const gTilesetAnims_FloaromaMeadow_Flowers[] = {
-    gTilesetAnims_FloaromaMeadow_Flowers_Frame0,
-    gTilesetAnims_FloaromaMeadow_Flowers_Frame1,
-    gTilesetAnims_FloaromaMeadow_Flowers_Frame2,
-    gTilesetAnims_FloaromaMeadow_Flowers_Frame3
+const u16 *const gTilesetAnims_205OutdoorMeadow_Flowers[] = {
+    gTilesetAnims_205OutdoorMeadow_Flowers_Frame0,
+    gTilesetAnims_205OutdoorMeadow_Flowers_Frame1,
+    gTilesetAnims_205OutdoorMeadow_Flowers_Frame2,
+    gTilesetAnims_205OutdoorMeadow_Flowers_Frame3
 };
 
-static void QueueAnimTiles_FloaromaMeadow_Flowers(u16 timer)
+static void QueueAnimTiles_205OutdoorMeadow_Flowers(u16 timer)
 {
-    u16 i = timer % ARRAY_COUNT(gTilesetAnims_FloaromaMeadow_Flowers);
-    AppendTilesetAnimToBuffer(gTilesetAnims_FloaromaMeadow_Flowers[i], (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY)), 16 * TILE_SIZE_4BPP);
+    u16 i = timer % ARRAY_COUNT(gTilesetAnims_205OutdoorMeadow_Flowers);
+    AppendTilesetAnimToBuffer(gTilesetAnims_205OutdoorMeadow_Flowers[i], (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY)), 16 * TILE_SIZE_4BPP);
 }
 
-static void TilesetAnim_FloaromaMeadow(u16 timer)
+static void TilesetAnim_205OutdoorMeadow(u16 timer)
 {
     if (timer % 32 == 0) {
-        QueueAnimTiles_FloaromaMeadow_Flowers(timer / 32);
+        QueueAnimTiles_205OutdoorMeadow_Flowers(timer / 32);
     }
 }
 
-void InitTilesetAnim_FloaromaMeadow(void)
+void InitTilesetAnim_205OutdoorMeadow(void)
 {
     sPrimaryTilesetAnimCounter = 0;
     sPrimaryTilesetAnimCounterMax = 256;
-    sPrimaryTilesetAnimCallback = TilesetAnim_FloaromaMeadow;
+    sPrimaryTilesetAnimCallback = TilesetAnim_205OutdoorMeadow;
 }
 
-const u16 gTilesetAnims_ValleyWindworksIndoor_OrangeBox_Frame0[] = INCGFX_U16("data/tilesets/secondary/valley_windworks_indoor/anim/orange_box/00.png", ".4bpp");
-const u16 gTilesetAnims_ValleyWindworksIndoor_OrangeBox_Frame1[] = INCGFX_U16("data/tilesets/secondary/valley_windworks_indoor/anim/orange_box/01.png", ".4bpp");
-const u16 gTilesetAnims_ValleyWindworksIndoor_OrangeBox_Frame2[] = INCGFX_U16("data/tilesets/secondary/valley_windworks_indoor/anim/orange_box/02.png", ".4bpp");
-const u16 gTilesetAnims_ValleyWindworksIndoor_OrangeBox_Frame3[] = INCGFX_U16("data/tilesets/secondary/valley_windworks_indoor/anim/orange_box/03.png", ".4bpp");
-const u16 gTilesetAnims_ValleyWindworksIndoor_OrangeBox_Frame4[] = INCGFX_U16("data/tilesets/secondary/valley_windworks_indoor/anim/orange_box/04.png", ".4bpp");
-const u16 gTilesetAnims_ValleyWindworksIndoor_OrangeBox_Frame5[] = INCGFX_U16("data/tilesets/secondary/valley_windworks_indoor/anim/orange_box/05.png", ".4bpp");
-const u16 gTilesetAnims_ValleyWindworksIndoor_OrangeBox_Frame6[] = INCGFX_U16("data/tilesets/secondary/valley_windworks_indoor/anim/orange_box/06.png", ".4bpp");
-const u16 gTilesetAnims_ValleyWindworksIndoor_OrangeBox_Frame7[] = INCGFX_U16("data/tilesets/secondary/valley_windworks_indoor/anim/orange_box/07.png", ".4bpp");
+const u16 gTilesetAnims_WindworksIndoor_OrangeBox_Frame0[] = INCGFX_U16("data/tilesets/secondary/windworks_indoor/anim/orange_box/00.png", ".4bpp");
+const u16 gTilesetAnims_WindworksIndoor_OrangeBox_Frame1[] = INCGFX_U16("data/tilesets/secondary/windworks_indoor/anim/orange_box/01.png", ".4bpp");
+const u16 gTilesetAnims_WindworksIndoor_OrangeBox_Frame2[] = INCGFX_U16("data/tilesets/secondary/windworks_indoor/anim/orange_box/02.png", ".4bpp");
+const u16 gTilesetAnims_WindworksIndoor_OrangeBox_Frame3[] = INCGFX_U16("data/tilesets/secondary/windworks_indoor/anim/orange_box/03.png", ".4bpp");
+const u16 gTilesetAnims_WindworksIndoor_OrangeBox_Frame4[] = INCGFX_U16("data/tilesets/secondary/windworks_indoor/anim/orange_box/04.png", ".4bpp");
+const u16 gTilesetAnims_WindworksIndoor_OrangeBox_Frame5[] = INCGFX_U16("data/tilesets/secondary/windworks_indoor/anim/orange_box/05.png", ".4bpp");
+const u16 gTilesetAnims_WindworksIndoor_OrangeBox_Frame6[] = INCGFX_U16("data/tilesets/secondary/windworks_indoor/anim/orange_box/06.png", ".4bpp");
+const u16 gTilesetAnims_WindworksIndoor_OrangeBox_Frame7[] = INCGFX_U16("data/tilesets/secondary/windworks_indoor/anim/orange_box/07.png", ".4bpp");
 
-const u16 *const gTilesetAnims_ValleyWindworksIndoor_OrangeBox[] = {
-    gTilesetAnims_ValleyWindworksIndoor_OrangeBox_Frame0,
-    gTilesetAnims_ValleyWindworksIndoor_OrangeBox_Frame1,
-    gTilesetAnims_ValleyWindworksIndoor_OrangeBox_Frame2,
-    gTilesetAnims_ValleyWindworksIndoor_OrangeBox_Frame3,
-    gTilesetAnims_ValleyWindworksIndoor_OrangeBox_Frame4,
-    gTilesetAnims_ValleyWindworksIndoor_OrangeBox_Frame5,
-    gTilesetAnims_ValleyWindworksIndoor_OrangeBox_Frame6,
-    gTilesetAnims_ValleyWindworksIndoor_OrangeBox_Frame7
+const u16 *const gTilesetAnims_WindworksIndoor_OrangeBox[] = {
+    gTilesetAnims_WindworksIndoor_OrangeBox_Frame0,
+    gTilesetAnims_WindworksIndoor_OrangeBox_Frame1,
+    gTilesetAnims_WindworksIndoor_OrangeBox_Frame2,
+    gTilesetAnims_WindworksIndoor_OrangeBox_Frame3,
+    gTilesetAnims_WindworksIndoor_OrangeBox_Frame4,
+    gTilesetAnims_WindworksIndoor_OrangeBox_Frame5,
+    gTilesetAnims_WindworksIndoor_OrangeBox_Frame6,
+    gTilesetAnims_WindworksIndoor_OrangeBox_Frame7
 };
 
-static void QueueAnimTiles_ValleyWindworksIndoor_OrangeBox(u16 timer)
+static void QueueAnimTiles_WindworksIndoor_OrangeBox(u16 timer)
 {
-    u16 i = timer % ARRAY_COUNT(gTilesetAnims_ValleyWindworksIndoor_OrangeBox);
-    AppendTilesetAnimToBuffer(gTilesetAnims_ValleyWindworksIndoor_OrangeBox[i], (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY)), 2 * TILE_SIZE_4BPP);
+    u16 i = timer % ARRAY_COUNT(gTilesetAnims_WindworksIndoor_OrangeBox);
+    AppendTilesetAnimToBuffer(gTilesetAnims_WindworksIndoor_OrangeBox[i], (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY)), 2 * TILE_SIZE_4BPP);
 }
 
-static void TilesetAnim_ValleyWindworksIndoor(u16 timer)
+static void TilesetAnim_WindworksIndoor(u16 timer)
 {
     if (timer % 8 == 0) {
-        QueueAnimTiles_ValleyWindworksIndoor_OrangeBox(timer / 8);
+        QueueAnimTiles_WindworksIndoor_OrangeBox(timer / 8);
     }
 }
 
-void InitTilesetAnim_ValleyWindworksIndoor(void)
+void InitTilesetAnim_WindworksIndoor(void)
 {
     sPrimaryTilesetAnimCounter = 0;
     sPrimaryTilesetAnimCounterMax = 256;
-    sPrimaryTilesetAnimCallback = TilesetAnim_ValleyWindworksIndoor;
+    sPrimaryTilesetAnimCallback = TilesetAnim_WindworksIndoor;
 }
 
 const u16 gTilesetAnims_IndoorForest_Flowers_Frame0[] = INCGFX_U16("data/tilesets/primary/indoor_forest/anim/flowers/00.png", ".4bpp");
@@ -1903,74 +1903,74 @@ void InitTilesetAnim_IndoorForest(void)
     sPrimaryTilesetAnimCallback = TilesetAnim_IndoorForest;
 }
 
-const u16 gTilesetAnims_Route211West_Water_Frame0[] = INCGFX_U16("data/tilesets/secondary/route_211_west/anim/sea_water/00.png", ".4bpp");
-const u16 gTilesetAnims_Route211West_Water_Frame1[] = INCGFX_U16("data/tilesets/secondary/route_211_west/anim/sea_water/01.png", ".4bpp");
-const u16 gTilesetAnims_Route211West_Water_Frame2[] = INCGFX_U16("data/tilesets/secondary/route_211_west/anim/sea_water/02.png", ".4bpp");
-const u16 gTilesetAnims_Route211West_Water_Frame3[] = INCGFX_U16("data/tilesets/secondary/route_211_west/anim/sea_water/03.png", ".4bpp");
-const u16 gTilesetAnims_Route211West_Water_Frame4[] = INCGFX_U16("data/tilesets/secondary/route_211_west/anim/sea_water/04.png", ".4bpp");
-const u16 gTilesetAnims_Route211West_Water_Frame5[] = INCGFX_U16("data/tilesets/secondary/route_211_west/anim/sea_water/05.png", ".4bpp");
-const u16 gTilesetAnims_Route211West_Water_Frame6[] = INCGFX_U16("data/tilesets/secondary/route_211_west/anim/sea_water/06.png", ".4bpp");
-const u16 gTilesetAnims_Route211West_Water_Frame7[] = INCGFX_U16("data/tilesets/secondary/route_211_west/anim/sea_water/07.png", ".4bpp");
+const u16 gTilesetAnims_EternaOutdoor211West_Water_Frame0[] = INCGFX_U16("data/tilesets/secondary/eterna_outdoor_211_west/anim/sea_water/00.png", ".4bpp");
+const u16 gTilesetAnims_EternaOutdoor211West_Water_Frame1[] = INCGFX_U16("data/tilesets/secondary/eterna_outdoor_211_west/anim/sea_water/01.png", ".4bpp");
+const u16 gTilesetAnims_EternaOutdoor211West_Water_Frame2[] = INCGFX_U16("data/tilesets/secondary/eterna_outdoor_211_west/anim/sea_water/02.png", ".4bpp");
+const u16 gTilesetAnims_EternaOutdoor211West_Water_Frame3[] = INCGFX_U16("data/tilesets/secondary/eterna_outdoor_211_west/anim/sea_water/03.png", ".4bpp");
+const u16 gTilesetAnims_EternaOutdoor211West_Water_Frame4[] = INCGFX_U16("data/tilesets/secondary/eterna_outdoor_211_west/anim/sea_water/04.png", ".4bpp");
+const u16 gTilesetAnims_EternaOutdoor211West_Water_Frame5[] = INCGFX_U16("data/tilesets/secondary/eterna_outdoor_211_west/anim/sea_water/05.png", ".4bpp");
+const u16 gTilesetAnims_EternaOutdoor211West_Water_Frame6[] = INCGFX_U16("data/tilesets/secondary/eterna_outdoor_211_west/anim/sea_water/06.png", ".4bpp");
+const u16 gTilesetAnims_EternaOutdoor211West_Water_Frame7[] = INCGFX_U16("data/tilesets/secondary/eterna_outdoor_211_west/anim/sea_water/07.png", ".4bpp");
 
-const u16 *const gTilesetAnims_Route211West_Water[] = {
-    gTilesetAnims_Route211West_Water_Frame0,
-    gTilesetAnims_Route211West_Water_Frame1,
-    gTilesetAnims_Route211West_Water_Frame2,
-    gTilesetAnims_Route211West_Water_Frame3,
-    gTilesetAnims_Route211West_Water_Frame4,
-    gTilesetAnims_Route211West_Water_Frame5,
-    gTilesetAnims_Route211West_Water_Frame6,
-    gTilesetAnims_Route211West_Water_Frame7
+const u16 *const gTilesetAnims_EternaOutdoor211West_Water[] = {
+    gTilesetAnims_EternaOutdoor211West_Water_Frame0,
+    gTilesetAnims_EternaOutdoor211West_Water_Frame1,
+    gTilesetAnims_EternaOutdoor211West_Water_Frame2,
+    gTilesetAnims_EternaOutdoor211West_Water_Frame3,
+    gTilesetAnims_EternaOutdoor211West_Water_Frame4,
+    gTilesetAnims_EternaOutdoor211West_Water_Frame5,
+    gTilesetAnims_EternaOutdoor211West_Water_Frame6,
+    gTilesetAnims_EternaOutdoor211West_Water_Frame7
 };
 
-static void QueueAnimTiles_Route211West(u16 timer)
+static void QueueAnimTiles_EternaOutdoor211West(u16 timer)
 {
-    u16 i = timer % ARRAY_COUNT(gTilesetAnims_Route211West_Water);
-    AppendTilesetAnimToBuffer(gTilesetAnims_Route211West_Water[i], (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY_ETERNA)), 2 * TILE_SIZE_4BPP);
+    u16 i = timer % ARRAY_COUNT(gTilesetAnims_EternaOutdoor211West_Water);
+    AppendTilesetAnimToBuffer(gTilesetAnims_EternaOutdoor211West_Water[i], (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY_ETERNA)), 2 * TILE_SIZE_4BPP);
 }
 
-static void TilesetAnim_Route211West(u16 timer)
+static void TilesetAnim_EternaOutdoor211West(u16 timer)
 {
     if (timer % 16 == 0) {
-        QueueAnimTiles_Route211West(timer / 16);
+        QueueAnimTiles_EternaOutdoor211West(timer / 16);
     }
 }
 
-void InitTilesetAnim_Route211West(void)
+void InitTilesetAnim_EternaOutdoor211West(void)
 {
     sSecondaryTilesetAnimCounter = 0;
     sSecondaryTilesetAnimCounterMax = 256;
-    sSecondaryTilesetAnimCallback = TilesetAnim_Route211West;
+    sSecondaryTilesetAnimCallback = TilesetAnim_EternaOutdoor211West;
 }
 
-const u16 gTilesetAnims_EternaGym_Fountain_Frame0[] = INCGFX_U16("data/tilesets/secondary/eterna_gym/anim/fountain/00.png", ".4bpp");
-const u16 gTilesetAnims_EternaGym_Fountain_Frame1[] = INCGFX_U16("data/tilesets/secondary/eterna_gym/anim/fountain/01.png", ".4bpp");
-const u16 gTilesetAnims_EternaGym_Fountain_Frame2[] = INCGFX_U16("data/tilesets/secondary/eterna_gym/anim/fountain/02.png", ".4bpp");
-const u16 gTilesetAnims_EternaGym_Fountain_Frame3[] = INCGFX_U16("data/tilesets/secondary/eterna_gym/anim/fountain/03.png", ".4bpp");
+const u16 gTilesetAnims_EternaGymIndoor_Fountain_Frame0[] = INCGFX_U16("data/tilesets/secondary/eterna_gym_indoor/anim/fountain/00.png", ".4bpp");
+const u16 gTilesetAnims_EternaGymIndoor_Fountain_Frame1[] = INCGFX_U16("data/tilesets/secondary/eterna_gym_indoor/anim/fountain/01.png", ".4bpp");
+const u16 gTilesetAnims_EternaGymIndoor_Fountain_Frame2[] = INCGFX_U16("data/tilesets/secondary/eterna_gym_indoor/anim/fountain/02.png", ".4bpp");
+const u16 gTilesetAnims_EternaGymIndoor_Fountain_Frame3[] = INCGFX_U16("data/tilesets/secondary/eterna_gym_indoor/anim/fountain/03.png", ".4bpp");
 
-const u16 *const gTilesetAnims_EternaGym_Fountain[] = {
-    gTilesetAnims_EternaGym_Fountain_Frame0,
-    gTilesetAnims_EternaGym_Fountain_Frame1,
-    gTilesetAnims_EternaGym_Fountain_Frame2,
-    gTilesetAnims_EternaGym_Fountain_Frame3
+const u16 *const gTilesetAnims_EternaGymIndoor_Fountain[] = {
+    gTilesetAnims_EternaGymIndoor_Fountain_Frame0,
+    gTilesetAnims_EternaGymIndoor_Fountain_Frame1,
+    gTilesetAnims_EternaGymIndoor_Fountain_Frame2,
+    gTilesetAnims_EternaGymIndoor_Fountain_Frame3
 };
 
-static void QueueAnimTiles_EternaGym(u16 timer)
+static void QueueAnimTiles_EternaGymIndoor(u16 timer)
 {
-    u16 i = timer % ARRAY_COUNT(gTilesetAnims_EternaGym_Fountain);
-    AppendTilesetAnimToBuffer(gTilesetAnims_EternaGym_Fountain[i], (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY)), 3 * TILE_SIZE_4BPP);
+    u16 i = timer % ARRAY_COUNT(gTilesetAnims_EternaGymIndoor_Fountain);
+    AppendTilesetAnimToBuffer(gTilesetAnims_EternaGymIndoor_Fountain[i], (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY)), 3 * TILE_SIZE_4BPP);
 }
 
-static void TilesetAnim_EternaGym(u16 timer)
+static void TilesetAnim_EternaGymIndoor(u16 timer)
 {
     if (timer % 16 == 0) {
-        QueueAnimTiles_EternaGym(timer / 16);
+        QueueAnimTiles_EternaGymIndoor(timer / 16);
     }
 }
 
-void InitTilesetAnim_EternaGym(void)
+void InitTilesetAnim_EternaGymIndoor(void)
 {
     sSecondaryTilesetAnimCounter = 0;
     sSecondaryTilesetAnimCounterMax = 256;
-    sSecondaryTilesetAnimCallback = TilesetAnim_EternaGym;
+    sSecondaryTilesetAnimCallback = TilesetAnim_EternaGymIndoor;
 }
