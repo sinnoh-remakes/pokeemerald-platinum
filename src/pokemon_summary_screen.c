@@ -52,6 +52,7 @@
 #include "pokemon_icon.h"
 #include "constants/flags.h"
 #include "battle_interface.h"
+#include "config/summary_screen.h"
 
 #define TEXT_ALIGN_CENTER 0
 #define TEXT_ALIGN_LEFT   1
@@ -101,8 +102,8 @@ enum {
 #define PSS_LABEL_PANE_RIGHT_HP                     (PSS_LABEL_PANE_RIGHT + 1)
 #define PSS_LABEL_PANE_RIGHT_SMALL                  (PSS_LABEL_PANE_RIGHT_HP + 1)
 #define PSS_LABEL_PANE_RIGHT_BOTTOM                 (PSS_LABEL_PANE_RIGHT_SMALL + 1)
-#define PSS_LABEL_PANE_TITLE                        (PSS_LABEL_PANE_RIGHT_BOTTOM + 1)
-
+#define PSS_LABEL_PANE_RIGHT_PP (PSS_LABEL_PANE_RIGHT_BOTTOM + 1)
+#define PSS_LABEL_PANE_TITLE                        (PSS_LABEL_PANE_RIGHT_PP + 1)
 #define PSS_LABEL_WINDOW_END                        (PSS_LABEL_PANE_TITLE + 1)
 
 #define MOVE_SELECTOR_SPRITES_COUNT 4
@@ -455,6 +456,15 @@ static const struct WindowTemplate sSummaryTemplate[] =
         .height = 6,
         .paletteNum = 2,
         .baseBlock = 704,
+    },
+    [PSS_LABEL_PANE_RIGHT_PP] = {
+        .bg = 0,
+        .tilemapLeft = 21,
+        .tilemapTop = 14,
+        .width = 9,
+        .height = 3,
+        .paletteNum = 2,
+        .baseBlock = 818,
     },
     [PSS_LABEL_PANE_TITLE] = {
         .bg = 0,
@@ -1492,6 +1502,12 @@ static bool8 LoadGraphics(void)
             PrintInfoBar(sMonSummaryScreen->currPageIndex, TRUE);
             PrintNewMoveDetailsOrCancelText();
             PutWindowTilemap(PSS_LABEL_PANE_RIGHT_BOTTOM);
+            if (sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES
+                || sMonSummaryScreen->currPageIndex == PSS_PAGE_CONTEST_MOVES)
+            {
+                PutWindowTilemap(PSS_LABEL_PANE_RIGHT_PP);
+                ScheduleBgCopyTilemapToVram(0);
+            }
             PrintMoveDetails(sMonSummaryScreen->summary.moves[sMonSummaryScreen->firstMoveIndex]);
             ChangeBgX(1, 0, 0);
             CreateTask(Task_SetHandleReplaceMoveInput, 0);
@@ -2133,6 +2149,12 @@ static void Task_SwitchToMoveDetails(u8 taskId)
         case 1:
             PrintNewMoveDetailsOrCancelText();
             PutWindowTilemap(PSS_LABEL_PANE_RIGHT_BOTTOM);
+            if (sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES
+                || sMonSummaryScreen->currPageIndex == PSS_PAGE_CONTEST_MOVES)
+            {
+                PutWindowTilemap(PSS_LABEL_PANE_RIGHT_PP);
+                ScheduleBgCopyTilemapToVram(0);
+            }
             SetNewMoveTypeIcon();
             PrintInfoBar(sMonSummaryScreen->currPageIndex, TRUE);
             CreateMoveSelectorSprites(SPRITE_ARR_ID_MOVE_SELECTOR1);
@@ -2255,6 +2277,12 @@ static void Task_HandleInput_MoveSelect(u8 taskId)
         case 3:
             PrintNewMoveDetailsOrCancelText();
             PutWindowTilemap(PSS_LABEL_PANE_RIGHT_BOTTOM);
+            if (sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES
+                || sMonSummaryScreen->currPageIndex == PSS_PAGE_CONTEST_MOVES)
+            {
+                PutWindowTilemap(PSS_LABEL_PANE_RIGHT_PP);
+                ScheduleBgCopyTilemapToVram(0);
+            }
             SetTypeIcons();
             PrintInfoBar(sMonSummaryScreen->currPageIndex, TRUE);
             data[0]++;
@@ -2651,6 +2679,12 @@ static void Task_SwitchPageInReplaceMove(u8 taskId)
         case 3:
             PrintNewMoveDetailsOrCancelText();
             PutWindowTilemap(PSS_LABEL_PANE_RIGHT_BOTTOM);
+            if (sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES
+                || sMonSummaryScreen->currPageIndex == PSS_PAGE_CONTEST_MOVES)
+            {
+                PutWindowTilemap(PSS_LABEL_PANE_RIGHT_PP);
+                ScheduleBgCopyTilemapToVram(0);
+            }
             SetTypeIcons();
             PrintInfoBar(sMonSummaryScreen->currPageIndex, TRUE);
             data[0]++;
@@ -3394,10 +3428,12 @@ static void PrintSkillsPage(void)
     if (numHPBarTicks == 0 && summary->currentHP != 0)
         numHPBarTicks = 1;
 
+#if P_SUMMARY_SCREEN_NATURE_ARROWS
     if (gNaturesInfo[summary->nature].statUp != gNaturesInfo[summary->nature].statDown && gNaturesInfo[summary->nature].statUp == STAT_ATK)
         ShowSummaryIcon(SPRITE_ARR_ID_NATURE_POSITIVE, &sSpriteTemplate_SummaryNaturePositive, 96, 48);
     else if (gNaturesInfo[summary->nature].statUp != gNaturesInfo[summary->nature].statDown && gNaturesInfo[summary->nature].statDown == STAT_ATK)
         ShowSummaryIcon(SPRITE_ARR_ID_NATURE_NEGATIVE, &sSpriteTemplate_SummaryNatureNegative, 96, 48);
+#endif
     PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, sText_Attack, 20, 24, 0, 1);
     if (sMonSummaryScreen->currStatIndex == 0)
         ConvertIntToDecimalStringN(gStringVar1, summary->atk, STR_CONV_MODE_LEFT_ALIGN, 3);
@@ -3408,10 +3444,12 @@ static void PrintSkillsPage(void)
     x = GetStringCenterAlignXOffset(1, gStringVar1, 72) + 76;
     PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, gStringVar1, x, 24, 0, 0);
 
+#if P_SUMMARY_SCREEN_NATURE_ARROWS
     if (gNaturesInfo[summary->nature].statUp != gNaturesInfo[summary->nature].statDown && gNaturesInfo[summary->nature].statUp == STAT_DEF)
         ShowSummaryIcon(SPRITE_ARR_ID_NATURE_POSITIVE, &sSpriteTemplate_SummaryNaturePositive, 96, 64);
     else if (gNaturesInfo[summary->nature].statUp != gNaturesInfo[summary->nature].statDown && gNaturesInfo[summary->nature].statDown == STAT_DEF)
         ShowSummaryIcon(SPRITE_ARR_ID_NATURE_NEGATIVE, &sSpriteTemplate_SummaryNatureNegative, 96, 64);
+#endif
     PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, sText_Defense, 20, 40, 0, 1);
     if (sMonSummaryScreen->currStatIndex == 0)
         ConvertIntToDecimalStringN(gStringVar1, summary->def, STR_CONV_MODE_LEFT_ALIGN, 3);
@@ -3422,10 +3460,12 @@ static void PrintSkillsPage(void)
     x = GetStringCenterAlignXOffset(1, gStringVar1, 72) + 76;
     PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, gStringVar1, x, 40, 0, 0);
 
+#if P_SUMMARY_SCREEN_NATURE_ARROWS
     if (gNaturesInfo[summary->nature].statUp != gNaturesInfo[summary->nature].statDown && gNaturesInfo[summary->nature].statUp == STAT_SPATK)
         ShowSummaryIcon(SPRITE_ARR_ID_NATURE_POSITIVE, &sSpriteTemplate_SummaryNaturePositive, 96, 80);
     else if (gNaturesInfo[summary->nature].statUp != gNaturesInfo[summary->nature].statDown && gNaturesInfo[summary->nature].statDown == STAT_SPATK)
         ShowSummaryIcon(SPRITE_ARR_ID_NATURE_NEGATIVE, &sSpriteTemplate_SummaryNatureNegative, 96, 80);
+#endif
     PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, sText_SpecialAttack, 20, 56, 0, PSS_COLOR_WHITE_BLACK_SHADOW);
     if (sMonSummaryScreen->currStatIndex == 0)
         ConvertIntToDecimalStringN(gStringVar1, summary->spatk, STR_CONV_MODE_LEFT_ALIGN, 3);
@@ -3436,10 +3476,12 @@ static void PrintSkillsPage(void)
     x = GetStringCenterAlignXOffset(1, gStringVar1, 72) + 76;
     PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, gStringVar1, x, 56, 0, 0);
 
+#if P_SUMMARY_SCREEN_NATURE_ARROWS
     if (gNaturesInfo[summary->nature].statUp != gNaturesInfo[summary->nature].statDown && gNaturesInfo[summary->nature].statUp == STAT_SPDEF)
         ShowSummaryIcon(SPRITE_ARR_ID_NATURE_POSITIVE, &sSpriteTemplate_SummaryNaturePositive, 96, 96);
     else if (gNaturesInfo[summary->nature].statUp != gNaturesInfo[summary->nature].statDown && gNaturesInfo[summary->nature].statDown == STAT_SPDEF)
         ShowSummaryIcon(SPRITE_ARR_ID_NATURE_NEGATIVE, &sSpriteTemplate_SummaryNatureNegative, 96, 96);
+#endif
     PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, sText_SpecialDefense, 20, 72, 0, 1);
     if (sMonSummaryScreen->currStatIndex == 0)
         ConvertIntToDecimalStringN(gStringVar1, summary->spdef, STR_CONV_MODE_LEFT_ALIGN, 3);
@@ -3450,10 +3492,12 @@ static void PrintSkillsPage(void)
     x = GetStringCenterAlignXOffset(1, gStringVar1, 72) + 76;
     PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, gStringVar1, x, 72, 0, PSS_COLOR_BLACK_GRAY_SHADOW);
 
+#if P_SUMMARY_SCREEN_NATURE_ARROWS
     if (gNaturesInfo[summary->nature].statUp != gNaturesInfo[summary->nature].statDown && gNaturesInfo[summary->nature].statUp == STAT_SPEED)
         ShowSummaryIcon(SPRITE_ARR_ID_NATURE_POSITIVE, &sSpriteTemplate_SummaryNaturePositive, 96, 112);
     else if (gNaturesInfo[summary->nature].statUp != gNaturesInfo[summary->nature].statDown && gNaturesInfo[summary->nature].statDown == STAT_SPEED)
         ShowSummaryIcon(SPRITE_ARR_ID_NATURE_NEGATIVE, &sSpriteTemplate_SummaryNatureNegative, 96, 112);
+#endif
     PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, sText_Speed, 20, 88, 0, PSS_COLOR_WHITE_BLACK_SHADOW);
     if (sMonSummaryScreen->currStatIndex == 0)
         ConvertIntToDecimalStringN(gStringVar1, summary->speed, STR_CONV_MODE_LEFT_ALIGN, 3);
@@ -3535,15 +3579,57 @@ static void PrintBattleMoves(void)
     PutWindowTilemap(PSS_LABEL_PANE_RIGHT);
 }
 
+
+static u8 GetSummaryWindowPixel(const u8 *pixels, u8 tilesWide, u16 x, u16 y)
+{
+    u32 tileOffset = ((y / 8) * tilesWide + (x / 8)) * 32;
+    u32 byteOffset = tileOffset + (y % 8) * 4 + ((x % 8) / 2);
+    return (pixels[byteOffset] >> ((x & 1) * 4)) & 0xF;
+}
+
+static void SetSummaryWindowPixel(u8 *pixels, u8 tilesWide, u16 x, u16 y, u8 value)
+{
+    u32 tileOffset = ((y / 8) * tilesWide + (x / 8)) * 32;
+    u32 byteOffset = tileOffset + (y % 8) * 4 + ((x % 8) / 2);
+    u8 shift = (x & 1) * 4;
+    u8 mask = 0xF << shift;
+
+    pixels[byteOffset] = (pixels[byteOffset] & ~mask) | ((value & 0xF) << shift);
+}
+
+static void CopySummaryWindowPixelRect(u8 srcWindow, u8 dstWindow,
+                                       u8 srcTilesWide, u8 dstTilesWide,
+                                       u16 srcX, u16 srcY, u16 dstX, u16 dstY,
+                                       u16 width, u16 height)
+{
+    const u8 *src = (const u8 *)GetWindowAttribute(srcWindow, WINDOW_TILE_DATA);
+    u8 *dst = (u8 *)GetWindowAttribute(dstWindow, WINDOW_TILE_DATA);
+    u16 x, y;
+
+    for (y = 0; y < height; y++)
+    {
+        for (x = 0; x < width; x++)
+        {
+            u8 pixel = GetSummaryWindowPixel(src, srcTilesWide, srcX + x, srcY + y);
+            SetSummaryWindowPixel(dst, dstTilesWide, dstX + x, dstY + y, pixel);
+        }
+    }
+}
+
 static void PrintMoveNameAndPP(u8 moveIndex)
 {
     u32 pp, color = PSS_COLOR_BLACK_GRAY_SHADOW, x;
+    u8 moveName[32];
     struct PokeSummary *summary = &sMonSummaryScreen->summary;
 
     if (summary->moves[moveIndex] != MOVE_NONE)
     {
         pp = CalculatePPWithBonus(summary->moves[moveIndex], summary->ppBonuses, moveIndex);
-        PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, GetMoveName(summary->moves[moveIndex]), 64, moveIndex * 29, 0, PSS_COLOR_WHITE_BLACK_SHADOW);
+        if (P_SUMMARY_SCREEN_MOVE_NAMES_ALL_CAPS)
+            StringCopyUppercase(moveName, GetMoveName(summary->moves[moveIndex]));
+        else
+            StringCopy(moveName, GetMoveName(summary->moves[moveIndex]));
+        PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, moveName, 64, moveIndex * 29, 0, PSS_COLOR_WHITE_BLACK_SHADOW);
         ConvertIntToDecimalStringN(gStringVar1, summary->pp[moveIndex], STR_CONV_MODE_LEFT_ALIGN, 2);
         ConvertIntToDecimalStringN(gStringVar2, pp, STR_CONV_MODE_LEFT_ALIGN, 2);
         StringAppend(gStringVar1, gText_Slash);
@@ -3570,8 +3656,11 @@ static void PrintMoveNameAndPP(u8 moveIndex)
         if (moveIndex == 3)
         {
             FillWindowPixelBuffer(PSS_LABEL_PANE_RIGHT_BOTTOM, PIXEL_FILL(0));
-            PrintTextOnWindowSigned(PSS_LABEL_PANE_RIGHT_BOTTOM, sText_PP, 80, -4, 0, PSS_COLOR_BLACK_GRAY_SHADOW);
-            PrintTextOnWindowSigned(PSS_LABEL_PANE_RIGHT_BOTTOM, gStringVar1, x, -4, 0, color);
+            FillWindowPixelBuffer(PSS_LABEL_PANE_RIGHT_PP, PIXEL_FILL(0));
+            CopySummaryWindowPixelRect(PSS_LABEL_PANE_RIGHT, PSS_LABEL_PANE_RIGHT_PP, 19, 9, 80, 96, 0, 0, 72, 4);
+            PrintTextOnWindowSigned(PSS_LABEL_PANE_RIGHT_PP, sText_PP, 0, 4, 0, PSS_COLOR_BLACK_GRAY_SHADOW);
+            PrintTextOnWindowSigned(PSS_LABEL_PANE_RIGHT_PP, gStringVar1, x - 80, 4, 0, color);
+            CopyWindowToVram(PSS_LABEL_PANE_RIGHT_PP, COPYWIN_GFX);
         }
     }
     else
@@ -3583,10 +3672,18 @@ static void PrintMoveNameAndPP(u8 moveIndex)
         if (moveIndex == 3)
         {
             FillWindowPixelBuffer(PSS_LABEL_PANE_RIGHT_BOTTOM, PIXEL_FILL(0));
-            PrintTextOnWindowSigned(PSS_LABEL_PANE_RIGHT_BOTTOM, gText_TwoDashes, x, -4, 0, color);
+            FillWindowPixelBuffer(PSS_LABEL_PANE_RIGHT_PP, PIXEL_FILL(0));
+            CopySummaryWindowPixelRect(PSS_LABEL_PANE_RIGHT, PSS_LABEL_PANE_RIGHT_PP, 19, 9, 80, 96, 0, 0, 72, 4);
+            PrintTextOnWindowSigned(PSS_LABEL_PANE_RIGHT_PP, gText_TwoDashes, x - 80, 4, 0, color);
+            CopyWindowToVram(PSS_LABEL_PANE_RIGHT_PP, COPYWIN_GFX);
         }
     }
 }
+
+
+
+
+
 
 static void PrintContestMoves(void)
 {
@@ -3742,7 +3839,7 @@ static void PrintMoveDetails(u16 move)
             FillBgTilemapBufferRect(1, TILE_FILLED_JAM_HEART, 9, 11, heartRow2, 1, 3);
             CopyBgTilemapBufferToVram(1);
 
-            PrintTextOnWindow(PSS_LABEL_PANE_LEFT_MOVE, GetMoveDescription(move), 8, 64, 0, 0);
+            PrintTextOnWindow(PSS_LABEL_PANE_LEFT_MOVE, gMoveFourLineDescriptionPointers[move - 1], 2, 64, 0, 0);
         }
 
         PutWindowTilemap(PSS_LABEL_PANE_LEFT_MOVE);
@@ -3764,11 +3861,25 @@ static void PrintMoveDetails(u16 move)
 static void PrintNewMoveDetailsOrCancelText(void)
 {
     u32 pp, x;
+    u8 moveName[32];
+
+    // Clear the exposed top edge of the fourth move's PP.
+    // The bottom detail window covers the rest of the main-window copy.
+    if (sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES)
+    {
+        FillWindowPixelRect(PSS_LABEL_PANE_RIGHT, PIXEL_FILL(0), 80, 100, 72, 4);
+        CopyWindowToVram(PSS_LABEL_PANE_RIGHT, COPYWIN_GFX);
+    }
+
 
     if (sMonSummaryScreen->newMove != MOVE_NONE)
     {
         pp = GetMovePP(sMonSummaryScreen->newMove);
-        PrintTextOnWindow(PSS_LABEL_PANE_RIGHT_BOTTOM, GetMoveName(sMonSummaryScreen->newMove), 64, 12, 0, 1);
+        if (P_SUMMARY_SCREEN_MOVE_NAMES_ALL_CAPS)
+            StringCopyUppercase(moveName, GetMoveName(sMonSummaryScreen->newMove));
+        else
+            StringCopy(moveName, GetMoveName(sMonSummaryScreen->newMove));
+        PrintTextOnWindow(PSS_LABEL_PANE_RIGHT_BOTTOM, moveName, 64, 12, 0, 1);
         ConvertIntToDecimalStringN(gStringVar1, pp, STR_CONV_MODE_LEFT_ALIGN, 2);
         ConvertIntToDecimalStringN(gStringVar2, pp, STR_CONV_MODE_LEFT_ALIGN, 2);
         StringAppend(gStringVar1, gText_Slash);
@@ -3791,6 +3902,7 @@ static void SwapMovesNamesPP(u8 moveIndex1, u8 moveIndex2)
 
     for (i = 0; i < MAX_MON_MOVES; i++)
         PrintMoveNameAndPP(i);
+
 }
 
 static void ResetSpriteIds(void)

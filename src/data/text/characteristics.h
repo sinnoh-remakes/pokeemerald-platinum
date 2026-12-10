@@ -4,13 +4,13 @@ static const u8 sCharacteristic02[] = _("Sturdy body.");
 static const u8 sCharacteristic03[] = _("Likes to run.");
 static const u8 sCharacteristic04[] = _("Highly curious.");
 static const u8 sCharacteristic05[] = _("Strong willed.");
-static const u8 sCharacteristic06[] = _("Takes plenty of siestas.");	//Is "Often dozes off" in Gens 4 and 5
+static const u8 sCharacteristic06[] = _("Often dozes off."); // Original Emerald: "Takes plenty of siestas."
 static const u8 sCharacteristic07[] = _("Likes to thrash about.");
 static const u8 sCharacteristic08[] = _("Capable of taking hits.");
 static const u8 sCharacteristic09[] = _("Alert to sounds.");
 static const u8 sCharacteristic10[] = _("Mischievous.");
 static const u8 sCharacteristic11[] = _("Somewhat vain.");
-static const u8 sCharacteristic12[] = _("Nods off a lot.");			//Is "Often scatters things" in Gens 4 and 5
+static const u8 sCharacteristic12[] = _("Often scatters things."); // Original Emerald: "Nods off a lot."
 static const u8 sCharacteristic13[] = _("A little quick tempered.");
 static const u8 sCharacteristic14[] = _("Highly persistent.");
 static const u8 sCharacteristic15[] = _("Impetuous and silly.");
@@ -39,35 +39,35 @@ static const u8 sFlavorNeutral[] = _("Happily eats anything.");
 const u8 *const gCharacteristicPointers[30] =
 {
     sCharacteristic00,
-	sCharacteristic01,
+    sCharacteristic01,
     sCharacteristic02,
-	sCharacteristic03,
+    sCharacteristic03,
     sCharacteristic04,
-	sCharacteristic05,
+    sCharacteristic05,
     sCharacteristic06,
-	sCharacteristic07,
+    sCharacteristic07,
     sCharacteristic08,
-	sCharacteristic09,
+    sCharacteristic09,
     sCharacteristic10,
-	sCharacteristic11,
+    sCharacteristic11,
     sCharacteristic12,
-	sCharacteristic13,
+    sCharacteristic13,
     sCharacteristic14,
-	sCharacteristic15,
+    sCharacteristic15,
     sCharacteristic16,
-	sCharacteristic17,
+    sCharacteristic17,
     sCharacteristic18,
-	sCharacteristic19,
+    sCharacteristic19,
     sCharacteristic20,
-	sCharacteristic21,
+    sCharacteristic21,
     sCharacteristic22,
-	sCharacteristic23,
+    sCharacteristic23,
     sCharacteristic24,
-	sCharacteristic25,
+    sCharacteristic25,
     sCharacteristic26,
-	sCharacteristic27,
+    sCharacteristic27,
     sCharacteristic28,
-	sCharacteristic29,
+    sCharacteristic29,
 };
 
 const u8 *const gNatureFlavorPointers[25] =
