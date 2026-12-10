@@ -1918,7 +1918,8 @@ void PlayTrainerEncounterMusic(void)
     default:
         music = MUS_ENCOUNTER_SUSPICIOUS;
     }
-    PlayNewMapMusic(music);
+    if (GetTrainerClassFromId(TRAINER_BATTLE_PARAM.opponentA) != TRAINER_CLASS_PT_LEADER)
+        PlayNewMapMusic(music);
 
 }
 
