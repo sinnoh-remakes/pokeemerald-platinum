@@ -3195,6 +3195,8 @@ void TryToHideMoveInfoWindow(void)
 
 static void DestroyMoveInfoWinGfx(struct Sprite *sprite)
 {
+    // Keep the custom move-selection graphics visible until this window finishes hiding.
+    BattleMoveSelection_Hide();
     FreeSpriteTilesByTag(MOVE_INFO_WINDOW_TAG);
     if (GetSpriteTileStartByTag(TAG_LAST_BALL_WINDOW) == 0xFFFF)
         FreeSpritePaletteByTag(TAG_ABILITY_POP_UP);
