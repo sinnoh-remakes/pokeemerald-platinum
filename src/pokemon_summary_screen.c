@@ -1,4 +1,5 @@
 #include "global.h"
+#include "gba/syscall.h"
 #include "main.h"
 #include "battle.h"
 #include "battle_anim.h"
@@ -24,16 +25,13 @@
 #include "menu.h"
 #include "menu_helpers.h"
 #include "mon_markings.h"
-#include "move_relearner.h"
-#include "naming_screen.h"
 #include "party_menu.h"
 #include "palette.h"
 #include "pokeball.h"
 #include "pokemon.h"
-#include "pokemon_sprite_visualizer.h"
+#include "pokerus.h"
 #include "pokemon_storage_system.h"
 #include "pokemon_summary_screen.h"
-#include "pokerus.h"
 #include "region_map.h"
 #include "scanline_effect.h"
 #include "sound.h"
@@ -44,83 +42,99 @@
 #include "text.h"
 #include "tv.h"
 #include "window.h"
-#include "constants/battle_move_effects.h"
 #include "constants/items.h"
 #include "constants/moves.h"
 #include "constants/party_menu.h"
 #include "constants/region_map_sections.h"
 #include "constants/rgb.h"
 #include "constants/songs.h"
+#include "item_icon.h"
+#include "pokemon_icon.h"
+#include "constants/flags.h"
+#include "battle_interface.h"
+#include "config/summary_screen.h"
 
-// Screen titles (upper left)
-#define PSS_LABEL_WINDOW_POKEMON_INFO_TITLE 0
-#define PSS_LABEL_WINDOW_POKEMON_SKILLS_TITLE 1
-#define PSS_LABEL_WINDOW_BATTLE_MOVES_TITLE 2
-#define PSS_LABEL_WINDOW_CONTEST_MOVES_TITLE 3
+#define TEXT_ALIGN_CENTER 0
+#define TEXT_ALIGN_LEFT   1
+#define TEXT_ALIGN_RIGHT  2
 
-// Button control text (upper right)
-#define PSS_LABEL_WINDOW_PROMPT_UTILITY 4 // Handles "Switch", "Info", and "Cancel" prompts. Also handles the "Rename" and "IVs"/"EVs"/"STATS" prompts if P_SUMMARY_SCREEN_RENAME and P_SUMMARY_SCREEN_IV_EV_INFO are true, respectively
-#define PSS_LABEL_WINDOW_PROMPT_INFO 5 // unused
-#define PSS_LABEL_WINDOW_PROMPT_SWITCH 6 // unused
-#define PSS_LABEL_WINDOW_UNUSED1 7
+// Config options - Note that some config options need external modifications to fully work, such as CONFIG_CAN_FORGET_HM_MOVES, CONFIG_PHYSICAL_SPECIAL_SPLIT, and CONFIG_DECAPITALIZE_MET_LOCATION_STRINGS
+#define CONFIG_CAN_FORGET_HM_MOVES                      TRUE
+#define CONFIG_CAN_SWITCH_PAGES_WHILE_DETAILS_ARE_UP    TRUE
+#define CONFIG_PHYSICAL_SPECIAL_SPLIT                   TRUE   // Takes precendence over CONFIG_SHOW_ICONS_FOR_OLD_SPLIT
+#define CONFIG_SHOW_ICONS_FOR_OLD_SPLIT                 FALSE
+#define CONFIG_EXPANDED_MET_LOCATIONS                   TRUE
+#define CONFIG_TRUST_OUTSIDERS                          TRUE
+#define CONFIG_SHOW_HIDDEN_POWER_STATS                  TRUE
+#define CONFIG_DECAPITALIZE_TITLE_STRINGS               FALSE
+#define CONFIG_DECAPITALIZE_MENU_STRINGS                TRUE
+#define CONFIG_DECAPITALIZE_MET_LOCATION_STRINGS        FALSE
+#define CONFIG_DECAPITALIZE_MOVE_DESCRIPTION_STRINGS    FALSE
+#define CONFIG_FATEFUL_ENCOUNTER_MARK                   TRUE
+#define CONFIG_ITEM_NAME_TEXT_ALIGN                     TEXT_ALIGN_CENTER
+#define CONFIG_MERRP_ICON_SYSTEM                        FALSE // https://github.com/aarant/pokeemerald/tree/icons
 
-// Info screen
-#define PSS_LABEL_WINDOW_POKEMON_INFO_RENTAL 8
-#define PSS_LABEL_WINDOW_POKEMON_INFO_TYPE 9
+// Make sure gBallIconTable in src/data/item_icon_table.h is ordered correctly.  Default does not match RHH
 
-// Skills screen
-#define PSS_LABEL_WINDOW_POKEMON_SKILLS_STATS_LEFT 10 // HP, Attack, Defense
-#define PSS_LABEL_WINDOW_POKEMON_SKILLS_STATS_RIGHT 11 // Sp. Attack, Sp. Defense, Speed
-#define PSS_LABEL_WINDOW_POKEMON_SKILLS_EXP 12 // EXP, Next Level
-#define PSS_LABEL_WINDOW_POKEMON_SKILLS_STATUS 13
+enum {
+    PSS_PAGE_INFO,
+    PSS_PAGE_MEMO,
+    PSS_PAGE_SKILLS,
+    PSS_PAGE_BATTLE_MOVES,
+    //PSS_PAGE_CONDITION,       moved temporarily
+    PSS_PAGE_CONTEST_MOVES,
+    PSS_PAGE_CONDITION,
+    PSS_PAGE_COUNT,
+};
 
-// Moves screen
-#define PSS_LABEL_WINDOW_MOVES_POWER_ACC 14 // Also contains the power and accuracy values
-#define PSS_LABEL_WINDOW_MOVES_APPEAL_JAM 15
-#define PSS_LABEL_WINDOW_PROMPT_RELEARN 16
+enum {
+    PP_FEW,
+    PP_SOME,
+    PP_NO_PP,
+    PP_MANY
+};
 
-// Above/below the Pokémon's portrait (left)
-#define PSS_LABEL_WINDOW_PORTRAIT_DEX_NUMBER 17
-#define PSS_LABEL_WINDOW_PORTRAIT_NICKNAME 18 // The upper name
-#define PSS_LABEL_WINDOW_PORTRAIT_SPECIES 19 // The lower name
-#define PSS_LABEL_WINDOW_END 20
+// Text Windows
+#define PSS_LABEL_PANE_LEFT_TOP                     0
+#define PSS_LABEL_PANE_LEFT_BOTTOM                  (PSS_LABEL_PANE_LEFT_TOP + 1)
+#define PSS_LABEL_PANE_LEFT_MOVE                    (PSS_LABEL_PANE_LEFT_BOTTOM + 1)
+#define PSS_LABEL_PANE_RIGHT                        (PSS_LABEL_PANE_LEFT_MOVE + 1)
+#define PSS_LABEL_PANE_RIGHT_HP                     (PSS_LABEL_PANE_RIGHT + 1)
+#define PSS_LABEL_PANE_RIGHT_SMALL                  (PSS_LABEL_PANE_RIGHT_HP + 1)
+#define PSS_LABEL_PANE_RIGHT_BOTTOM                 (PSS_LABEL_PANE_RIGHT_SMALL + 1)
+#define PSS_LABEL_PANE_RIGHT_PP (PSS_LABEL_PANE_RIGHT_BOTTOM + 1)
+#define PSS_LABEL_PANE_TITLE                        (PSS_LABEL_PANE_RIGHT_PP + 1)
+#define PSS_LABEL_WINDOW_END                        (PSS_LABEL_PANE_TITLE + 1)
 
-// Dynamic fields for the Pokémon Info page
-#define PSS_DATA_WINDOW_INFO_ORIGINAL_TRAINER 0
-#define PSS_DATA_WINDOW_INFO_ID 1
-#define PSS_DATA_WINDOW_INFO_ABILITY 2
-#define PSS_DATA_WINDOW_INFO_MEMO 3
+#define MOVE_SELECTOR_SPRITES_COUNT 4
+#define HP_BAR_SPRITES_COUNT        11
+#define EXP_BAR_SPRITES_COUNT       11
 
-// Dynamic fields for the Pokémon Skills page
-#define PSS_DATA_WINDOW_SKILLS_HELD_ITEM 0
-#define PSS_DATA_WINDOW_SKILLS_RIBBON_COUNT 1
-#define PSS_DATA_WINDOW_SKILLS_STATS_LEFT 2 // HP, Attack, Defense
-#define PSS_DATA_WINDOW_SKILLS_STATS_RIGHT 3 // Sp. Attack, Sp. Defense, Speed
-#define PSS_DATA_WINDOW_EXP 4 // Exp, next level
-
-// Dynamic fields for the Battle Moves and Contest Moves pages.
-#define PSS_DATA_WINDOW_MOVE_NAMES 0
-#define PSS_DATA_WINDOW_MOVE_PP 1
-#define PSS_DATA_WINDOW_MOVE_DESCRIPTION 2
-
-#define MOVE_SELECTOR_SPRITES_COUNT 10
-#define TYPE_ICON_SPRITE_COUNT (MAX_MON_MOVES + 1)
 // for the spriteIds field in PokemonSummaryScreenData
 enum
 {
     SPRITE_ARR_ID_MON,
     SPRITE_ARR_ID_BALL,
+    SPRITE_ARR_ID_ITEM,
+    SPRITE_ARR_ID_MON_ICON,
     SPRITE_ARR_ID_STATUS,
-    SPRITE_ARR_ID_TYPE, // 2 for mon types, 5 for move types(4 moves and 1 to learn), used interchangeably, because mon types and move types aren't shown on the same screen
-    SPRITE_ARR_ID_MOVE_SELECTOR1 = SPRITE_ARR_ID_TYPE + TYPE_ICON_SPRITE_COUNT, // 10 sprites that make up the selector
+    SPRITE_ARR_ID_ORIGIN,
+    SPRITE_ARR_ID_TYPE, // 2 for mon types, 5 for move types(4 moves and 1 to learn)
+    SPRITE_ARR_ID_MOVE_SELECTOR1 = SPRITE_ARR_ID_TYPE + 7,
     SPRITE_ARR_ID_MOVE_SELECTOR2 = SPRITE_ARR_ID_MOVE_SELECTOR1 + MOVE_SELECTOR_SPRITES_COUNT,
-    SPRITE_ARR_ID_COUNT = SPRITE_ARR_ID_MOVE_SELECTOR2 + MOVE_SELECTOR_SPRITES_COUNT
+    SPRITE_ARR_ID_SPLIT = SPRITE_ARR_ID_MOVE_SELECTOR2 + MOVE_SELECTOR_SPRITES_COUNT,
+    SPRITE_ARR_ID_SHINY,
+    SPRITE_ARR_ID_NATURE_POSITIVE,
+    SPRITE_ARR_ID_NATURE_NEGATIVE,
+    SPRITE_ARR_ID_COUNT = SPRITE_ARR_ID_NATURE_NEGATIVE + 1
 };
 
-#define TILE_EMPTY_APPEAL_HEART  0x1039
-#define TILE_FILLED_APPEAL_HEART 0x103A
-#define TILE_FILLED_JAM_HEART    0x103C
-#define TILE_EMPTY_JAM_HEART     0x103D
+#define TILE_EMPTY_HEART  109
+#define TILE_FILLED_APPEAL_HEART 108
+#define TILE_FILLED_JAM_HEART    4
+
+#define POWER_AND_ACCURACY_Y    33
+#define POWER_AND_ACCURACY_Y_2  POWER_AND_ACCURACY_Y + 16
 
 static EWRAM_DATA struct PokemonSummaryScreenData
 {
@@ -133,164 +147,165 @@ static EWRAM_DATA struct PokemonSummaryScreenData
     /*0x0C*/ struct Pokemon currentMon;
     /*0x70*/ struct PokeSummary
     {
-        enum Species species; // 0x0
-        enum Species species2; // 0x2
-        u8 isEgg:1; // 0x4
-        u8 isShiny:1;
-        u8 padding:6;
-        u8 level; // 0x5
-        u8 ribbonCount; // 0x6
-        u8 ailment; // 0x7
-        u8 abilityNum; // 0x8
-        metloc_u8_t metLocation; // 0x9
-        u8 metLevel; // 0xA
-        u8 metGame; // 0xB
-        u32 pid; // 0xC
-        u32 exp; // 0x10
-        enum Move moves[MAX_MON_MOVES]; // 0x14
-        u8 pp[MAX_MON_MOVES]; // 0x1C
-        u16 currentHP; // 0x20
-        u16 maxHP; // 0x22
-        u16 atk; // 0x24
-        u16 def; // 0x26
-        u16 spatk; // 0x28
-        u16 spdef; // 0x2A
-        u16 speed; // 0x2C
-        enum Item item; // 0x2E
-        u16 friendship; // 0x30
-        u8 OTGender; // 0x32
-        u8 nature; // 0x33
-        u8 ppBonuses; // 0x34
-        u8 sanity; // 0x35
-        u8 OTName[17]; // 0x36
-        u32 OTID; // 0x48
-        enum Type teraType;
-        u8 mintNature;
+        u16 species;
+        u16 species2;
+        u8 isEgg;
+        u8 level;
+        u8 ribbonCount;
+        u8 ailment;
+        u8 abilityNum;
+        u8 metLocation;
+        u8 metLevel;
+        u8 metGame;
+        u32 pid;
+        u32 exp;
+        u16 moves[MAX_MON_MOVES];
+        u8 pp[MAX_MON_MOVES];
+        u16 currentHP;
+        u16 maxHP;
+        u16 atk;
+        u16 def;
+        u16 spatk;
+        u16 spdef;
+        u16 speed;
+        u16 item;
+        u8 friendship;
+        u8 OTGender;
+        u8 nature;
+        u8 ppBonuses;
+        u8 sanity;
+        bool8 fatefulEncounter;
+        u8 OTName[17];
+        u32 OTID;
+        u8 sheen;
+        u8 cool;
+        u8 beauty;
+        u8 cute;
+        u8 smart;
+        u8 tough;
+        u8 hpIV;
+        u8 atkIV;
+        u8 defIV;
+        u8 spatkIV;
+        u8 spdefIV;
+        u8 speedIV;
+        u8 hpEV;
+        u8 atkEV;
+        u8 defEV;
+        u8 spatkEV;
+        u8 spdefEV;
+        u8 speedEV;
     } summary;
-    u16 bgTilemapBuffers[PSS_PAGE_COUNT][2][0x400];
+    u16 bgTilemapBufferPage[0x400];
+    u16 bgTilemapBufferBG[0x400];
+    u16 moveDetailTilemapBuffer[0x800];
     u8 mode;
-    u8 skillsPageMode;
     bool8 isBoxMon;
     u8 curMonIndex;
     u8 maxMonIndex;
     u8 currPageIndex;
     u8 minPageIndex;
     u8 maxPageIndex;
-    bool8 lockMonFlag; // This is used to prevent the player from changing Pokémon in the move deleter select, etc, but it is not needed because the input is handled differently there
-    u16 newMove;
+    u8 trueMinPageIndex;
+    u8 trueMaxPageIndex;
+    u8 currStatIndex;
+    bool8 lockMonFlag; // This is used to prevent the player from changing pokemon in the move deleter select, etc, but it is not needed because the input is handled differently there
+    bool8 lockMovesFlag; // This is used to prevent the player from changing position of moves in a battle or when trading.
     u8 firstMoveIndex;
     u8 secondMoveIndex;
-    bool8 lockMovesFlag; // This is used to prevent the player from changing position of moves in a battle or when trading.
-    u8 bgDisplayOrder; // Determines the order page backgrounds are loaded while scrolling between them
-    bool8 hasRelearnableMoves;
-    u8 windowIds[8];
+    u16 newMove;
+    u8 windowIds[PSS_LABEL_WINDOW_END - 1];
     u8 spriteIds[SPRITE_ARR_ID_COUNT];
-    s16 switchCounter; // Used for various switch statement cases that decompress/load graphics or Pokémon data
-    u8 unk_filler4[6];
-    u8 categoryIconSpriteId;
+    bool8 handleDeoxys;
+    s16 switchCounter; // Used for various switch statement cases that decompress/load graphics or pokemon data
 } *sMonSummaryScreen = NULL;
-
 EWRAM_DATA u8 gLastViewedMonIndex = 0;
 static EWRAM_DATA u8 sMoveSlotToReplace = 0;
 ALIGNED(4) static EWRAM_DATA u8 sAnimDelayTaskId = 0;
-EWRAM_DATA MainCallback gInitialSummaryScreenCallback = NULL; // stores callback from the first time the screen is opened from the party or PC menu
+
+static EWRAM_DATA struct HealthBar
+{
+    struct Sprite * sprites[HP_BAR_SPRITES_COUNT];
+    u16 spritePositions[HP_BAR_SPRITES_COUNT];
+    u16 tileTag;
+    u16 palTag;
+} *sHealthBar = NULL;
+
+static EWRAM_DATA struct ExpBar
+{
+    struct Sprite * sprites[EXP_BAR_SPRITES_COUNT];
+    u16 spritePositions[EXP_BAR_SPRITES_COUNT];
+    u16 tileTag;
+    u16 palTag;
+} *sExpBar = NULL;
 
 // forward declarations
 static bool8 LoadGraphics(void);
 static void CB2_InitSummaryScreen(void);
 static void InitBGs(void);
 static bool8 DecompressGraphics(void);
-static void CopyMonToSummaryStruct(struct Pokemon *);
-static bool8 ExtractMonDataToSummaryStruct(struct Pokemon *);
-static void SetDefaultTilemaps(void);
-static void CloseSummaryScreen(u8);
-static void Task_HandleInput(u8);
-static void ChangeSummaryPokemon(u8, s8);
-static void Task_ChangeSummaryMon(u8);
-static s8 AdvanceMonIndex(s8);
-static s8 AdvanceMultiBattleMonIndex(s8);
-static bool8 IsValidToViewInMulti(struct Pokemon *);
-static void ChangePage(u8, s8);
-static void PssScrollRight(u8);
-static void PssScrollRightEnd(u8);
-static void PssScrollLeft(u8);
-static void PssScrollLeftEnd(u8);
-static void TryDrawExperienceProgressBar(void);
-static void SwitchToMoveSelection(u8);
-static void Task_HandleInput_MoveSelect(u8);
+static void CopyMonToSummaryStruct(struct Pokemon* a);
+static bool8 ExtractMonDataToSummaryStruct(struct Pokemon* a);
+static void CloseSummaryScreen(u8 taskId);
+static void Task_HandleInput(u8 taskId);
+static void ChangeStatTask(u8 taskId);
+static void ChangeSummaryPokemon(u8 taskId, s8 a);
+static void Task_ChangeSummaryMon(u8 taskId);
+static s8 AdvanceMonIndex(s8 delta);
+static s8 AdvanceMultiBattleMonIndex(s8 delta);
+static bool8 IsValidToViewInMulti(struct Pokemon* mon);
+static void ChangePage(u8 taskId, s8 a);
+static void ChangePageTask(u8 taskId);
+static void SwitchToMoveSelection(u8 taskId);
+static void Task_SwitchToMoveDetails(u8 taskId);
+static void Task_HandleInput_MoveSelect(u8 taskId);
+static void Task_SwitchPageInMoveSelect(u8 taskId);
 static bool8 HasMoreThanOneMove(void);
-static void ChangeSelectedMove(s16 *, s8, u8 *);
-static void CloseMoveSelectMode(u8);
-static void SwitchToMovePositionSwitchMode(u8);
-static void Task_HandleInput_MovePositionSwitch(u8);
-static void ExitMovePositionSwitchMode(u8, bool8);
-static void SwapMonMoves(struct Pokemon *, u8, u8);
-static void SwapBoxMonMoves(struct BoxPokemon *, u8, u8);
-static void Task_SetHandleReplaceMoveInput(u8);
-static void Task_HandleReplaceMoveInput(u8);
+static void ChangeSelectedMove(s16 *taskData, s8 direction, u8 *moveIndexPtr);
+static void CloseMoveSelectMode(u8 taskId);
+static void Task_SwitchFromMoveDetails(u8 taskId);
+static void SwitchToMovePositionSwitchMode(u8 a);
+static void Task_HandleInput_MovePositionSwitch(u8 taskId);
+static void ExitMovePositionSwitchMode(u8 taskId, bool8 swapMoves);
+static void SwapMonMoves(struct Pokemon *mon, u8 moveIndex1, u8 moveIndex2);
+static void SwapBoxMonMoves(struct BoxPokemon *mon, u8 moveIndex1, u8 moveIndex2);
+static void Task_SetHandleReplaceMoveInput(u8 taskId);
+static void Task_HandleReplaceMoveInput(u8 taskId);
+static void Task_SwitchPageInReplaceMove(u8 taskId);
+static void Task_ConfirmHMCantForget(u8 taskId);
 static bool8 CanReplaceMove(void);
-static void ShowCantForgetHMsWindow(u8);
-static void Task_HandleInputCantForgetHMsMoves(u8);
-static void DrawPagination(void);
-static void PositionPowerAccSlidingWindow(u16, s16);
-static void Task_SlidePowerAccWindow(u8);
-static void PositionAppealJamSlidingWindow(u16, s16, enum Move move);
-static void Task_SlideAppealJamWindow(u8);
-static void PositionStatusSlidingWindow(u16, s16);
-static void Task_SlideStatusWindow(u8);
-static void TilemapFiveMovesDisplay(u16 *, u16, bool8);
-static void DrawPokerusCuredSymbol(struct Pokemon *);
-static void DrawExperienceProgressBar(struct Pokemon *);
-static void DrawContestMoveHearts(enum Move move);
-static void LimitEggSummaryPageDisplay(void);
+static void ShowCantForgetHMsWindow(u8 taskId);
 static void ResetWindows(void);
 static void PrintMonInfo(void);
 static void PrintNotEggInfo(void);
 static void PrintEggInfo(void);
-static void PrintGenderSymbol(struct Pokemon *, enum Species);
-static void PrintPageNamesAndStats(void);
-static void PutPageWindowTilemaps(u8);
-static void ClearPageWindowTilemaps(u8);
-static void RemoveWindowByIndex(u8);
-static void PrintPageSpecificText(u8);
-static void CreateTextPrinterTask(u8);
-static void PrintInfoPageText(void);
-static void Task_PrintInfoPage(u8);
-static void PrintMonOTName(void);
-static void PrintMonOTID(void);
-static void PrintMonAbilityName(void);
-static void PrintMonAbilityDescription(void);
+static void PutPageWindowTilemaps(u8 a);
+static void PrintPageSpecificText(u8 a);
+static void PrintInfoPage(void);
+static void PrintMemoPage(void);
 static void BufferMonTrainerMemo(void);
-static void PrintMonTrainerMemo(void);
 static void BufferNatureString(void);
-static void GetMetLevelString(u8 *);
+static void BufferCharacteristicString(void);
+static void GetMetLevelString(u8 *a);
+#if !CONFIG_TRUST_OUTSIDERS
 static bool8 DoesMonOTMatchOwner(void);
+#endif
+#if !CONFIG_EXPANDED_MET_LOCATIONS
 static bool8 DidMonComeFromGBAGames(void);
+#endif
+static bool8 DidMonComeFromRSE(void);
+static bool8 DidMonComeFromFRLG(void);
 static bool8 IsInGamePartnerMon(void);
-static void PrintEggOTName(void);
-static void PrintEggOTID(void);
-static void PrintEggState(void);
-static void PrintEggMemo(void);
-static void Task_PrintSkillsPage(u8);
-static void PrintHeldItemName(void);
-static void PrintSkillsPageText(void);
-static void PrintRibbonCount(void);
-static void BufferLeftColumnStats(void);
-static void PrintLeftColumnStats(void);
-static void BufferRightColumnStats(void);
-static void PrintRightColumnStats(void);
-static void PrintExpPointsNextLevel(void);
+static void BufferEggState(void);
+static void BufferEggMemo(void);
+static void PrintSkillsPage(void);
+static void PrintConditionPage(void);
 static void PrintBattleMoves(void);
-static void Task_PrintBattleMoves(u8);
-static void PrintMoveNameAndPP(u8);
+static void PrintMoveNameAndPP(u8 a);
 static void PrintContestMoves(void);
-static void Task_PrintContestMoves(u8);
-static void PrintContestMoveDescription(u8);
-static void PrintMoveDetails(enum Move move);
+static void PrintMoveDetails(u16 a);
 static void PrintNewMoveDetailsOrCancelText(void);
-static void AddAndFillMoveNamesWindow(void);
-static void SwapMovesNamesPP(u8, u8);
-static void PrintHMMovesCantBeForgotten(void);
+static void SwapMovesNamesPP(u8 moveIndex1, u8 moveIndex2);
 static void ResetSpriteIds(void);
 static void SetSpriteInvisibility(u8, bool8);
 static void HidePageSpecificSprites(void);
@@ -305,9 +320,10 @@ static u8 LoadMonGfxAndSprite(struct Pokemon *, s16 *);
 static u8 CreateMonSprite(struct Pokemon *);
 static void SpriteCB_Pokemon(struct Sprite *);
 static void StopPokemonAnimations(void);
-static void CreateMonMarkingsSprite(struct Pokemon *);
-static void RemoveAndCreateMonMarkingsSprite(struct Pokemon *);
-static void CreateCaughtBallSprite(struct Pokemon *);
+static void CreateMonMarkingsSprite(struct Pokemon *mon);
+static void RemoveAndCreateMonMarkingsSprite(struct Pokemon *mon);
+static void CreateCaughtBallSprite(struct Pokemon *mon);
+static void CreateHeldItemSprite(struct Pokemon *mon);
 static void CreateSetStatusSprite(void);
 static void CreateMoveSelectorSprites(u8);
 static void SpriteCB_MoveSelector(struct Sprite *);
@@ -315,30 +331,23 @@ static void DestroyMoveSelectorSprites(u8);
 static void SetMainMoveSelectorColor(u8);
 static void KeepMoveSelectorVisible(u8);
 static void SummaryScreen_DestroyAnimDelayTask(void);
-static bool32 ShouldShowMoveRelearner(void);
-static bool32 ShouldShowRename(void);
-static bool32 ShouldShowIvEvPrompt(void);
-static void BufferLeftColumnIvEvStats(void);
-static void CB2_ReturnToSummaryScreenFromNamingScreen(void);
-static void CB2_PssChangePokemonNickname(void);
-static void ShowUtilityPrompt(s16 mode);
-static void ShowMonSkillsInfo(u8 taskId, s16 mode);
-static void WriteToStatsTilemapBuffer(u32 length, u32 block, u32 statsCoordX, u32 statsCoordY);
-void ExtractMonSkillStatsData(struct Pokemon *mon, struct PokeSummary *sum);
-void ExtractMonSkillIvData(struct Pokemon *mon, struct PokeSummary *sum);
-void ExtractMonSkillEvData(struct Pokemon *mon, struct PokeSummary *sum);
-static void PrintTextOnWindow(u8 windowId, const u8 *string, u8 x, u8 y, u8 lineSpacing, u8 colorId);
-static void PrintTextOnWindowWithFont(u8 windowId, const u8 *string, u8 x, u8 y, u8 lineSpacing, u8 colorId, u32 fontId);
-static const u8 *GetLetterGrade(u32 stat);
-static u8 AddWindowFromTemplateList(const struct WindowTemplate *template, u8 templateId);
-static u8 IncrementSkillsStatsMode(u8 mode);
-static void ClearStatLabel(u32 length, u32 statsCoordX, u32 statsCoordY);
-u32 GetAdjustedIvData(struct Pokemon *mon, u32 stat);
-static void UpdateMoveRelearnerState();
-static void UpdateRelearnPrompt(void);
-static struct BoxPokemon *GetCurrentBoxmon(void);
+static void CreateHealthBarSprites(u16 tileTag, u16 palTag);
+static void ConfigureHealthBarSprites(void);
+static void DestroyHealthBarSprites(void);
+static void SetHealthBarSprites(void);
+static void CreateExpBarSprites(u16 tileTag, u16 palTag);
+static void ConfigureExpBarSprites(void);
+static void DestroyExpBarSprites(void);
+static void SetExpBarSprites(void);
+static void PrintInfoBar(u8 pageIndex, bool8 detailsShown);
+static u8 WhatRegionWasMonCaughtIn(struct Pokemon *mon);
+static u8 *GetMapNameHoennKanto(u8 *dest, u16 mapSecId);
 
-#define IS_MOVE_PAGE(page) (page == PSS_PAGE_BATTLE_MOVES || page == PSS_PAGE_CONTEST_MOVES)
+// const rom data
+#include "data/text/move_descriptions.h"
+#include "data/text/nature_names.h"
+#include "data/text/characteristics.h"
+#include "data/text/met_locations.h"
 
 static const struct BgTemplate sBgTemplates[] =
 {
@@ -364,7 +373,7 @@ static const struct BgTemplate sBgTemplates[] =
         .bg = 2,
         .charBaseIndex = 2,
         .mapBaseIndex = 25,
-        .screenSize = 1,
+        .screenSize = 0,
         .paletteMode = 0,
         .priority = 2,
         .baseTile = 0,
@@ -373,468 +382,170 @@ static const struct BgTemplate sBgTemplates[] =
         .bg = 3,
         .charBaseIndex = 2,
         .mapBaseIndex = 29,
-        .screenSize = 1,
+        .screenSize = 0,
         .paletteMode = 0,
         .priority = 3,
         .baseTile = 0,
     },
+
 };
 
-struct SlidingWindow
-{
-    const u16 *gfx;
-    u16 defaultTile;
-    u8 width;
-    u8 height;
-    u8 left;
-    u8 top;
-};
-
-static const u16 sStatusTilemap[] = INCBIN_U16("graphics/summary_screen/status_tilemap.bin");
-static const struct SlidingWindow sStatusSlidingWindow1 =
-{
-    .gfx = sStatusTilemap,
-    .defaultTile = 1,
-    .width = 10,
-    .height = 2,
-    .left = 0,
-    .top = 18
-};
-static const struct SlidingWindow sStatusSlidingWindow2 =
-{
-    .gfx = sStatusTilemap,
-    .defaultTile = 1,
-    .width = 10,
-    .height = 2,
-    .left = 0,
-    .top = 50
-};
-static const struct SlidingWindow sPowerAccSlidingWindow =
-{
-    .gfx = gSummaryScreen_MoveEffect_Battle_Tilemap,
-    .defaultTile = 0,
-    .width = 10,
-    .height = 7,
-    .left = 0,
-    .top = 45
-};
-static const struct SlidingWindow sAppealJamSlidingWindow =
-{
-    .gfx = gSummaryScreen_MoveEffect_Contest_Tilemap,
-    .defaultTile = 0,
-    .width = 10,
-    .height = 7,
-    .left = 0,
-    .top = 45
-};
 static const s8 sMultiBattleOrder[] = {0, 2, 3, 1, 4, 5};
+
 static const struct WindowTemplate sSummaryTemplate[] =
 {
-    [PSS_LABEL_WINDOW_POKEMON_INFO_TITLE] = {
+    [PSS_LABEL_PANE_LEFT_TOP] = {
         .bg = 0,
         .tilemapLeft = 0,
         .tilemapTop = 0,
-        .width = 11,
-        .height = 2,
-        .paletteNum = 6,
+        .width = 10,
+        .height = 4,
+        .paletteNum = 2,
         .baseBlock = 1,
     },
-    [PSS_LABEL_WINDOW_POKEMON_SKILLS_TITLE] = {
+    [PSS_LABEL_PANE_LEFT_BOTTOM] = {
         .bg = 0,
         .tilemapLeft = 0,
-        .tilemapTop = 0,
+        .tilemapTop = 16,
         .width = 11,
-        .height = 2,
-        .paletteNum = 6,
-        .baseBlock = 23,
+        .height = 5,
+        .paletteNum = 2,
+        .baseBlock = 44,
     },
-    [PSS_LABEL_WINDOW_BATTLE_MOVES_TITLE] = {
+    [PSS_LABEL_PANE_LEFT_MOVE] = {
         .bg = 0,
         .tilemapLeft = 0,
-        .tilemapTop = 0,
-        .width = 11,
-        .height = 2,
-        .paletteNum = 6,
-        .baseBlock = 45,
-    },
-    [PSS_LABEL_WINDOW_CONTEST_MOVES_TITLE] = {
-        .bg = 0,
-        .tilemapLeft = 0,
-        .tilemapTop = 0,
-        .width = 11,
-        .height = 2,
-        .paletteNum = 6,
-        .baseBlock = 67,
-    },
-    [PSS_LABEL_WINDOW_PROMPT_UTILITY] = {
-        .bg = 0,
-        .tilemapLeft = 22,
-        .tilemapTop = 0,
-        .width = 8,
-        .height = 2,
-        .paletteNum = 7,
-        .baseBlock = 89,
-    },
-    [PSS_LABEL_WINDOW_PROMPT_INFO] = {
-        .bg = 0,
-        .tilemapLeft = 22,
-        .tilemapTop = 0,
-        .width = 8,
-        .height = 2,
-        .paletteNum = 7,
-        .baseBlock = 105,
-    },
-    [PSS_LABEL_WINDOW_PROMPT_SWITCH] = {
-        .bg = 0,
-        .tilemapLeft = 22,
-        .tilemapTop = 0,
-        .width = 8,
-        .height = 2,
-        .paletteNum = 7,
-        .baseBlock = 121,
-    },
-    [PSS_LABEL_WINDOW_UNUSED1] = {
-        .bg = 0,
-        .tilemapLeft = 11,
         .tilemapTop = 4,
-        .width = 0,
-        .height = 2,
-        .paletteNum = 6,
-        .baseBlock = 137,
+        .width = 14,
+        .height = 16,
+        .paletteNum = 2,
+        .baseBlock = 442,
     },
-    [PSS_LABEL_WINDOW_POKEMON_INFO_RENTAL] = {
+    [PSS_LABEL_PANE_RIGHT] = {
         .bg = 0,
         .tilemapLeft = 11,
-        .tilemapTop = 4,
-        .width = 18,
-        .height = 2,
-        .paletteNum = 6,
-        .baseBlock = 137,
+        .tilemapTop = 2,
+        .width = 19,
+        .height = 18,
+        .paletteNum = 2,
+        .baseBlock = 100,
     },
-    [PSS_LABEL_WINDOW_POKEMON_INFO_TYPE] = {
+    [PSS_LABEL_PANE_RIGHT_HP] = {
         .bg = 0,
         .tilemapLeft = 11,
-        .tilemapTop = 6,
-        .width = 18,
-        .height = 2,
-        .paletteNum = 6,
-        .baseBlock = 173,
-    },
-    [PSS_LABEL_WINDOW_POKEMON_SKILLS_STATS_LEFT] = {
-        .bg = 0,
-        .tilemapLeft = 10,
-        .tilemapTop = 7,
-        .width = 6,
-        .height = 6,
-        .paletteNum = 6,
-        .baseBlock = 209,
-    },
-    [PSS_LABEL_WINDOW_POKEMON_SKILLS_STATS_RIGHT] = {
-        .bg = 0,
-        .tilemapLeft = 22,
-        .tilemapTop = 7,
-        .width = 5,
-        .height = 6,
-        .paletteNum = 6,
-        .baseBlock = 245,
-    },
-    [PSS_LABEL_WINDOW_POKEMON_SKILLS_EXP] = {
-        .bg = 0,
-        .tilemapLeft = 10,
-        .tilemapTop = 14,
-        .width = 11,
-        .height = 4,
-        .paletteNum = 6,
-        .baseBlock = 275,
-    },
-    [PSS_LABEL_WINDOW_POKEMON_SKILLS_STATUS] = {
-        .bg = 0,
-        .tilemapLeft = 0,
-        .tilemapTop = 18,
-        .width = 6,
-        .height = 2,
-        .paletteNum = 6,
-        .baseBlock = 319,
-    },
-    [PSS_LABEL_WINDOW_MOVES_POWER_ACC] = {
-        .bg = 0,
-        .tilemapLeft = 1,
-        .tilemapTop = 15,
-        .width = 9,
-        .height = 4,
-        .paletteNum = 6,
-        .baseBlock = 331,
-    },
-    [PSS_LABEL_WINDOW_MOVES_APPEAL_JAM] = {
-        .bg = 0,
-        .tilemapLeft = 1,
-        .tilemapTop = 15,
-        .width = 5,
-        .height = 4,
-        .paletteNum = 6,
-        .baseBlock = 367,
-    },
-    [PSS_LABEL_WINDOW_PROMPT_RELEARN] = {
-        .bg = 0,
-        .tilemapLeft = 18,
         .tilemapTop = 2,
-        .width = 11,
-        .height = 2,
-        .paletteNum = 15,
-        .baseBlock = 800,
+        .width = 19,
+        .height = 3,
+        .paletteNum = 2,
+        .baseBlock = 100,
     },
-    [PSS_LABEL_WINDOW_PORTRAIT_DEX_NUMBER] = {
+    [PSS_LABEL_PANE_RIGHT_SMALL] = {
         .bg = 0,
-        .tilemapLeft = 1,
-        .tilemapTop = 2,
-        .width = 5,
-        .height = 2,
-        .paletteNum = 7,
-        .baseBlock = 403,
+        .tilemapLeft = 11,
+        .tilemapTop = 5,
+        .width = 19,
+        .height = 15,
+        .paletteNum = 2,
+        .baseBlock = 200,
     },
-    [PSS_LABEL_WINDOW_PORTRAIT_NICKNAME] = {
+    [PSS_LABEL_PANE_RIGHT_BOTTOM] = {
         .bg = 0,
-        .tilemapLeft = 1,
-        .tilemapTop = 12,
-        .width = 9,
-        .height = 2,
-        .paletteNum = 6,
-        .baseBlock = 413,
+        .tilemapLeft = 11,
+        .tilemapTop = 15,
+        .width = 19,
+        .height = 6,
+        .paletteNum = 2,
+        .baseBlock = 704,
     },
-    [PSS_LABEL_WINDOW_PORTRAIT_SPECIES] = {
+    [PSS_LABEL_PANE_RIGHT_PP] = {
         .bg = 0,
-        .tilemapLeft = 1,
+        .tilemapLeft = 21,
         .tilemapTop = 14,
         .width = 9,
-        .height = 4,
-        .paletteNum = 6,
-        .baseBlock = 431,
+        .height = 3,
+        .paletteNum = 2,
+        .baseBlock = 818,
+    },
+    [PSS_LABEL_PANE_TITLE] = {
+        .bg = 0,
+        .tilemapLeft = 11,
+        .tilemapTop = 0,
+        .width = 19,
+        .height = 2,
+        .paletteNum = 2,
+        .baseBlock = 666,
     },
     [PSS_LABEL_WINDOW_END] = DUMMY_WIN_TEMPLATE
 };
-static const struct WindowTemplate sPageInfoTemplate[] =
+
+enum
 {
-    [PSS_DATA_WINDOW_INFO_ORIGINAL_TRAINER] = {
-        .bg = 0,
-        .tilemapLeft = 11,
-        .tilemapTop = 4,
-        .width = 11,
-        .height = 2,
-        .paletteNum = 6,
-        .baseBlock = 467,
-    },
-    [PSS_DATA_WINDOW_INFO_ID] = {
-        .bg = 0,
-        .tilemapLeft = 22,
-        .tilemapTop = 4,
-        .width = 7,
-        .height = 2,
-        .paletteNum = 6,
-        .baseBlock = 489,
-    },
-    [PSS_DATA_WINDOW_INFO_ABILITY] = {
-        .bg = 0,
-        .tilemapLeft = 11,
-        .tilemapTop = 9,
-        .width = 18,
-        .height = 4,
-        .paletteNum = 6,
-        .baseBlock = 503,
-    },
-    [PSS_DATA_WINDOW_INFO_MEMO] = {
-        .bg = 0,
-        .tilemapLeft = 11,
-        .tilemapTop = 14,
-        .width = 18,
-        .height = 6,
-        .paletteNum = 6,
-        .baseBlock = 575,
-    },
-};
-static const struct WindowTemplate sPageSkillsTemplate[] =
-{
-    [PSS_DATA_WINDOW_SKILLS_HELD_ITEM] = {
-        .bg = 0,
-        .tilemapLeft = 10,
-        .tilemapTop = 4,
-        .width = 10,
-        .height = 2,
-        .paletteNum = 6,
-        .baseBlock = 467,
-    },
-    [PSS_DATA_WINDOW_SKILLS_RIBBON_COUNT] = {
-        .bg = 0,
-        .tilemapLeft = 20,
-        .tilemapTop = 4,
-        .width = 10,
-        .height = 2,
-        .paletteNum = 6,
-        .baseBlock = 487,
-    },
-    [PSS_DATA_WINDOW_SKILLS_STATS_LEFT] = {
-        .bg = 0,
-        .tilemapLeft = 16,
-        .tilemapTop = 7,
-        .width = 6,
-        .height = 6,
-        .paletteNum = 6,
-        .baseBlock = 507,
-    },
-    [PSS_DATA_WINDOW_SKILLS_STATS_RIGHT] = {
-        .bg = 0,
-        .tilemapLeft = 27,
-        .tilemapTop = 7,
-        .width = 3,
-        .height = 6,
-        .paletteNum = 6,
-        .baseBlock = 543,
-    },
-    [PSS_DATA_WINDOW_EXP] = {
-        .bg = 0,
-        .tilemapLeft = 24,
-        .tilemapTop = 14,
-        .width = 6,
-        .height = 4,
-        .paletteNum = 6,
-        .baseBlock = 561,
-    },
-};
-static const struct WindowTemplate sPageMovesTemplate[] = // This is used for both battle and contest moves
-{
-    [PSS_DATA_WINDOW_MOVE_NAMES] = {
-        .bg = 0,
-        .tilemapLeft = 15,
-        .tilemapTop = 4,
-        .width = 9,
-        .height = 10,
-        .paletteNum = 6,
-        .baseBlock = 467,
-    },
-    [PSS_DATA_WINDOW_MOVE_PP] = {
-        .bg = 0,
-        .tilemapLeft = 24,
-        .tilemapTop = 4,
-        .width = 6,
-        .height = 10,
-        .paletteNum = 8,
-        .baseBlock = 557,
-    },
-    [PSS_DATA_WINDOW_MOVE_DESCRIPTION] = {
-        .bg = 0,
-        .tilemapLeft = 10,
-        .tilemapTop = 15,
-        .width = 20,
-        .height = 4,
-        .paletteNum = 6,
-        .baseBlock = 617,
-    },
-};
-static const u8 sTextColors[][3] =
-{
-    {0, 1, 2},
-    {0, 3, 4},
-    {0, 5, 6},
-    {0, 7, 8},
-    {0, 9, 10},
-    {0, 11, 12},
-    {0, 13, 14},
-    {0, 7, 8},
-    {13, 15, 14},
-    {0, 1, 2},
-    {0, 3, 4},
-    {0, 5, 6},
-    {0, 7, 8}
+    PSS_COLOR_BLACK_GRAY_SHADOW,
+    PSS_COLOR_WHITE_BLACK_SHADOW,
+    PSS_COLOR_MALE_GENDER_SYMBOL,
+    PSS_COLOR_FEMALE_GENDER_SYMBOL,
+    PSS_COLOR_SHINY_STARS,
+    PSS_COLOR_POKERUS_CURED,
+    PSS_COLOR_FATEFUL_TRIANGLE,
+    PP_UNK_1,
+    PP_UNK_2,
+    PP_UNK_3,
+    PP_UNK_4,
+    PP_UNK_5,
+    PP_UNK_6,
+    PSS_COLOR_ORANGE,
+    PSS_COLOR_LIGHT_RED
 };
 
-static const u8 sButtons_Gfx[][4 * TILE_SIZE_4BPP] = {
-    INCGFX_U8("graphics/summary_screen/a_button.png", ".4bpp"),
-    INCGFX_U8("graphics/summary_screen/b_button.png", ".4bpp"),
+static const u8 sTextColors[][3] =
+{
+    [PSS_COLOR_BLACK_GRAY_SHADOW]       = {0, 7, 8},
+    [PSS_COLOR_WHITE_BLACK_SHADOW]      = {0, 1, 2},
+    [PSS_COLOR_MALE_GENDER_SYMBOL]      = {0, 3, 4},
+    [PSS_COLOR_FEMALE_GENDER_SYMBOL]    = {0, 5, 6},
+    [PSS_COLOR_SHINY_STARS]             = {0, 5, 5},
+    [PSS_COLOR_POKERUS_CURED]           = {0, 9, 9},
+    [PSS_COLOR_FATEFUL_TRIANGLE]       = {0, 10, 10},
+    /* Probably left from Pokémon Polar,
+    check if they are actually needed so
+    we can remove them if unused */
+    [PP_UNK_1]                          = {0, 10, 9},
+    [PP_UNK_2]                          = {13, 15, 14},
+    [PP_UNK_3]                          = {0, 6, 5},
+    [PP_UNK_4]                          = {0, 6, 2},
+    [PP_UNK_5]                          = {0, 5, 6},
+    [PP_UNK_6]                          = {0, 7, 8},
+    // Used for PP text
+    [PSS_COLOR_ORANGE]                  = {0, 11, 12},
+    [PSS_COLOR_LIGHT_RED]               = {0, 13, 14}
 };
 
 static void (*const sTextPrinterFunctions[])(void) =
 {
-    [PSS_PAGE_INFO] = PrintInfoPageText,
-    [PSS_PAGE_SKILLS] = PrintSkillsPageText,
+    [PSS_PAGE_INFO] = PrintInfoPage,
+    [PSS_PAGE_MEMO] = PrintMemoPage,
+    [PSS_PAGE_SKILLS] = PrintSkillsPage,
     [PSS_PAGE_BATTLE_MOVES] = PrintBattleMoves,
+    [PSS_PAGE_CONDITION] = PrintConditionPage,
     [PSS_PAGE_CONTEST_MOVES] = PrintContestMoves
 };
 
-static const TaskFunc sTextPrinterTasks[] =
-{
-    [PSS_PAGE_INFO] = Task_PrintInfoPage,
-    [PSS_PAGE_SKILLS] = Task_PrintSkillsPage,
-    [PSS_PAGE_BATTLE_MOVES] = Task_PrintBattleMoves,
-    [PSS_PAGE_CONTEST_MOVES] = Task_PrintContestMoves
-};
+static const u8 sMemoNatureTextColor[] = _("{COLOR 5}{SHADOW 6}");
+static const u8 sMemoMiscTextColor[] = _("{COLOR 7}{SHADOW 8}");
 
-static const u8 sText_Relearn[] = _("{START_BUTTON} RELEARN"); // future note: don't decap this, because it mimics the summary screen BG graphics which will not get decapped
-
-static const u8 sMemoNatureTextColor[] = _("{COLOR LIGHT_RED}{SHADOW GREEN}");
-static const u8 sMemoMiscTextColor[] = _("{COLOR WHITE}{SHADOW DARK_GRAY}"); // This is also affected by palettes, apparently
-static const u8 sStatsLeftColumnLayout[] = _("{DYNAMIC 0}/{DYNAMIC 1}\n{DYNAMIC 2}\n{DYNAMIC 3}");
-static const u8 sStatsLeftIVEVColumnLayout[] = _("{DYNAMIC 0}\n{DYNAMIC 1}\n{DYNAMIC 2}");
-static const u8 sStatsRightColumnLayout[] = _("{DYNAMIC 0}\n{DYNAMIC 1}\n{DYNAMIC 2}");
-static const u8 sMovesPPLayout[] = _("{PP}{DYNAMIC 0}/{DYNAMIC 1}");
-
-#define TAG_MOVE_SELECTOR 30000
-#define TAG_MON_STATUS 30001
-#define TAG_MOVE_TYPES 30002
-#define TAG_MON_MARKINGS 30003
-#define TAG_CATEGORY_ICONS 30004
-
-static const struct OamData sOamData_CategoryIcons =
-{
-    .size = SPRITE_SIZE(16x16),
-    .shape = SPRITE_SHAPE(16x16),
-    .priority = 0,
-};
-
-const struct CompressedSpriteSheet gSpriteSheet_CategoryIcons =
-{
-    .data = gCategoryIcons_Gfx,
-    .size = 16*16*3/2,
-    .tag = TAG_CATEGORY_ICONS,
-};
-
-const struct SpritePalette gSpritePal_CategoryIcons =
-{
-    .data = gCategoryIcons_Pal,
-    .tag = TAG_CATEGORY_ICONS
-};
-
-static const union AnimCmd sSpriteAnim_CategoryIcon0[] =
-{
-    ANIMCMD_FRAME(0, 0),
-    ANIMCMD_END
-};
-
-static const union AnimCmd sSpriteAnim_CategoryIcon1[] =
-{
-    ANIMCMD_FRAME(4, 0),
-    ANIMCMD_END
-};
-
-static const union AnimCmd sSpriteAnim_CategoryIcon2[] =
-{
-    ANIMCMD_FRAME(8, 0),
-    ANIMCMD_END
-};
-
-static const union AnimCmd *const sSpriteAnimTable_CategoryIcons[] =
-{
-    NULL,
-    sSpriteAnim_CategoryIcon0,
-    sSpriteAnim_CategoryIcon1,
-    sSpriteAnim_CategoryIcon2,
-};
-
-const struct SpriteTemplate gSpriteTemplate_CategoryIcons =
-{
-    .tileTag = TAG_CATEGORY_ICONS,
-    .paletteTag = TAG_CATEGORY_ICONS,
-    .oam = &sOamData_CategoryIcons,
-    .anims = sSpriteAnimTable_CategoryIcons,
-};
+#define TAG_MOVE_SELECTOR   30000
+#define TAG_MON_STATUS      30001
+#define TAG_MOVE_TYPES      30002
+#define TAG_MON_MARKINGS    30003
+#define TAG_SPLIT_ICONS     30004
+#define TAG_HEALTH_BAR      30005
+#define TAG_EXP_BAR         30006
+#define TAG_SUMMARY_SHINY           30008
+#define TAG_SUMMARY_NATURE_NEGATIVE 30009
+#define TAG_SUMMARY_NATURE_POSITIVE 30010
+#if CONFIG_MERRP_ICON_SYSTEM
+#define TAG_MON_ICON        30007
+#endif
 
 static const struct OamData sOamData_MoveTypes =
 {
@@ -852,6 +563,7 @@ static const struct OamData sOamData_MoveTypes =
     .paletteNum = 0,
     .affineParam = 0,
 };
+
 static const union AnimCmd sSpriteAnim_TypeNone[] = {
     ANIMCMD_FRAME(TYPE_NONE * 8, 0, FALSE, FALSE),
     ANIMCMD_END
@@ -937,25 +649,26 @@ static const union AnimCmd sSpriteAnim_TypeStellar[] = {
     ANIMCMD_END
 };
 static const union AnimCmd sSpriteAnim_CategoryCool[] = {
-    ANIMCMD_FRAME((CONTEST_CATEGORY_COOL + NUMBER_OF_MON_TYPES) * 8, 0, FALSE, FALSE),
+    ANIMCMD_FRAME((NUMBER_OF_MON_TYPES + CONTEST_CATEGORY_COOL) * 8, 0, FALSE, FALSE),
     ANIMCMD_END
 };
 static const union AnimCmd sSpriteAnim_CategoryBeauty[] = {
-    ANIMCMD_FRAME((CONTEST_CATEGORY_BEAUTY + NUMBER_OF_MON_TYPES) * 8, 0, FALSE, FALSE),
+    ANIMCMD_FRAME((NUMBER_OF_MON_TYPES + CONTEST_CATEGORY_BEAUTY) * 8, 0, FALSE, FALSE),
     ANIMCMD_END
 };
 static const union AnimCmd sSpriteAnim_CategoryCute[] = {
-    ANIMCMD_FRAME((CONTEST_CATEGORY_CUTE + NUMBER_OF_MON_TYPES) * 8, 0, FALSE, FALSE),
+    ANIMCMD_FRAME((NUMBER_OF_MON_TYPES + CONTEST_CATEGORY_CUTE) * 8, 0, FALSE, FALSE),
     ANIMCMD_END
 };
 static const union AnimCmd sSpriteAnim_CategorySmart[] = {
-    ANIMCMD_FRAME((CONTEST_CATEGORY_SMART + NUMBER_OF_MON_TYPES) * 8, 0, FALSE, FALSE),
+    ANIMCMD_FRAME((NUMBER_OF_MON_TYPES + CONTEST_CATEGORY_SMART) * 8, 0, FALSE, FALSE),
     ANIMCMD_END
 };
 static const union AnimCmd sSpriteAnim_CategoryTough[] = {
-    ANIMCMD_FRAME((CONTEST_CATEGORY_TOUGH + NUMBER_OF_MON_TYPES) * 8, 0, FALSE, FALSE),
+    ANIMCMD_FRAME((NUMBER_OF_MON_TYPES + CONTEST_CATEGORY_TOUGH) * 8, 0, FALSE, FALSE),
     ANIMCMD_END
 };
+
 static const union AnimCmd *const sSpriteAnimTable_MoveTypes[NUMBER_OF_MON_TYPES + CONTEST_CATEGORIES_COUNT] = {
     [TYPE_NONE] = sSpriteAnim_TypeNone,
     [TYPE_NORMAL] = sSpriteAnim_TypeNormal,
@@ -985,18 +698,49 @@ static const union AnimCmd *const sSpriteAnimTable_MoveTypes[NUMBER_OF_MON_TYPES
     [NUMBER_OF_MON_TYPES + CONTEST_CATEGORY_TOUGH] = sSpriteAnim_CategoryTough,
 };
 
-const struct CompressedSpriteSheet gSpriteSheet_MoveTypes =
-{
+const struct CompressedSpriteSheet gSpriteSheet_MoveTypes = {
     .data = gMoveTypes_Gfx,
     .size = (NUMBER_OF_MON_TYPES + CONTEST_CATEGORIES_COUNT) * 0x100,
     .tag = TAG_MOVE_TYPES
 };
-const struct SpriteTemplate gSpriteTemplate_MoveTypes =
-{
+
+const struct SpriteTemplate gSpriteTemplate_MoveTypes = {
     .tileTag = TAG_MOVE_TYPES,
     .paletteTag = TAG_MOVE_TYPES,
     .oam = &sOamData_MoveTypes,
     .anims = sSpriteAnimTable_MoveTypes,
+    .images = NULL,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCallbackDummy
+};
+
+static const u8 sMoveTypeToOamPaletteNum[NUMBER_OF_MON_TYPES + CONTEST_CATEGORIES_COUNT] = {
+    [TYPE_NONE] = 13,
+    [TYPE_NORMAL] = 13,
+    [TYPE_FIGHTING] = 13,
+    [TYPE_FLYING] = 14,
+    [TYPE_POISON] = 14,
+    [TYPE_GROUND] = 13,
+    [TYPE_ROCK] = 13,
+    [TYPE_BUG] = 15,
+    [TYPE_GHOST] = 14,
+    [TYPE_STEEL] = 13,
+    [TYPE_MYSTERY] = 15,
+    [TYPE_FIRE] = 13,
+    [TYPE_WATER] = 14,
+    [TYPE_GRASS] = 15,
+    [TYPE_ELECTRIC] = 13,
+    [TYPE_PSYCHIC] = 14,
+    [TYPE_ICE] = 14,
+    [TYPE_DRAGON] = 15,
+    [TYPE_DARK] = 13,
+    [TYPE_FAIRY] = 14,
+    [TYPE_STELLAR] = 15,
+    [NUMBER_OF_MON_TYPES + CONTEST_CATEGORY_COOL] = 13,
+    [NUMBER_OF_MON_TYPES + CONTEST_CATEGORY_BEAUTY] = 14,
+    [NUMBER_OF_MON_TYPES + CONTEST_CATEGORY_CUTE] = 14,
+    [NUMBER_OF_MON_TYPES + CONTEST_CATEGORY_SMART] = 15,
+    [NUMBER_OF_MON_TYPES + CONTEST_CATEGORY_TOUGH] = 13,
 };
 
 static const struct OamData sOamData_MoveSelector =
@@ -1006,72 +750,53 @@ static const struct OamData sOamData_MoveSelector =
     .objMode = ST_OAM_OBJ_NORMAL,
     .mosaic = FALSE,
     .bpp = ST_OAM_4BPP,
-    .shape = SPRITE_SHAPE(16x16),
+    .shape = SPRITE_SHAPE(32x32),
     .x = 0,
     .matrixNum = 0,
-    .size = SPRITE_SIZE(16x16),
+    .size = SPRITE_SIZE(32x32),
     .tileNum = 0,
     .priority = 1,
     .paletteNum = 0,
     .affineParam = 0,
 };
-static const union AnimCmd sSpriteAnim_MoveSelector0[] = {
+static const union AnimCmd sSpriteAnim_MoveSelectorLeftRed[] = {
     ANIMCMD_FRAME(0, 0, FALSE, FALSE),
     ANIMCMD_END
 };
-static const union AnimCmd sSpriteAnim_MoveSelector1[] = {
-    ANIMCMD_FRAME(4, 0, FALSE, FALSE),
-    ANIMCMD_END
-};
-static const union AnimCmd sSpriteAnim_MoveSelector2[] = {
-    ANIMCMD_FRAME(8, 0, FALSE, FALSE),
-    ANIMCMD_END
-};
-static const union AnimCmd sSpriteAnim_MoveSelector3[] = {
-    ANIMCMD_FRAME(12, 0, FALSE, FALSE),
-    ANIMCMD_END
-};
-static const union AnimCmd sSpriteAnim_MoveSelectorLeft[] = {
+static const union AnimCmd sSpriteAnim_MoveSelectorCenterRed[] = {
     ANIMCMD_FRAME(16, 0, FALSE, FALSE),
     ANIMCMD_END
 };
-static const union AnimCmd sSpriteAnim_MoveSelectorRight[] = {
-    ANIMCMD_FRAME(16, 0, TRUE, FALSE),
+static const union AnimCmd sSpriteAnim_MoveSelectorRightRed[] = {
+    ANIMCMD_FRAME(0, 0, TRUE, FALSE),
     ANIMCMD_END
 };
-static const union AnimCmd sSpriteAnim_MoveSelectorMiddle[] = {
-    ANIMCMD_FRAME(20, 0, FALSE, FALSE),
+static const union AnimCmd sSpriteAnim_MoveSelectorLeftWhite[] = {
+    ANIMCMD_FRAME(32, 0, FALSE, FALSE),
     ANIMCMD_END
 };
-static const union AnimCmd sSpriteAnim_MoveSelector7[] = {
-    ANIMCMD_FRAME(24, 0, FALSE, FALSE),
+static const union AnimCmd sSpriteAnim_MoveSelectorCenterWhite[] = {
+    ANIMCMD_FRAME(48, 0, FALSE, FALSE),
     ANIMCMD_END
 };
-static const union AnimCmd sSpriteAnim_MoveSelector8[] = {
-    ANIMCMD_FRAME(24, 0, TRUE, FALSE),
+static const union AnimCmd sSpriteAnim_MoveSelectorRightWhite[] = {
+    ANIMCMD_FRAME(32, 0, TRUE, FALSE),
     ANIMCMD_END
 };
-static const union AnimCmd sSpriteAnim_MoveSelector9[] = {
-    ANIMCMD_FRAME(28, 0, FALSE, FALSE),
-    ANIMCMD_END
-};
-// All except left, middle and right are unused
 static const union AnimCmd *const sSpriteAnimTable_MoveSelector[] = {
-    sSpriteAnim_MoveSelector0,
-    sSpriteAnim_MoveSelector1,
-    sSpriteAnim_MoveSelector2,
-    sSpriteAnim_MoveSelector3,
-    sSpriteAnim_MoveSelectorLeft,
-    sSpriteAnim_MoveSelectorRight,
-    sSpriteAnim_MoveSelectorMiddle,
-    sSpriteAnim_MoveSelector7,
-    sSpriteAnim_MoveSelector8,
-    sSpriteAnim_MoveSelector9,
+    sSpriteAnim_MoveSelectorLeftRed,
+    sSpriteAnim_MoveSelectorCenterRed,
+    sSpriteAnim_MoveSelectorCenterRed,
+    sSpriteAnim_MoveSelectorRightRed,
+    sSpriteAnim_MoveSelectorLeftWhite,
+    sSpriteAnim_MoveSelectorCenterWhite,
+    sSpriteAnim_MoveSelectorCenterWhite,
+    sSpriteAnim_MoveSelectorRightWhite
 };
 static const struct CompressedSpriteSheet sMoveSelectorSpriteSheet =
 {
     .data = gSummaryMoveSelect_Gfx,
-    .size = 0x400,
+    .size = 0x800,
     .tag = TAG_MOVE_SELECTOR
 };
 static const struct SpritePalette sMoveSelectorSpritePal =
@@ -1082,9 +807,12 @@ static const struct SpritePalette sMoveSelectorSpritePal =
 static const struct SpriteTemplate sMoveSelectorSpriteTemplate =
 {
     .tileTag = TAG_MOVE_SELECTOR,
-    .paletteTag = TAG_MOVE_SELECTOR,
+    .paletteTag = TAG_MON_STATUS,
     .oam = &sOamData_MoveSelector,
     .anims = sSpriteAnimTable_MoveSelector,
+    .images = NULL,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCallbackDummy
 };
 static const struct OamData sOamData_StatusCondition =
 {
@@ -1130,10 +858,6 @@ static const union AnimCmd sSpriteAnim_StatusFaint[] = {
     ANIMCMD_FRAME(24, 0, FALSE, FALSE),
     ANIMCMD_END
 };
-static const union AnimCmd sSpriteAnim_StatusFrostbite[] = {
-    ANIMCMD_FRAME(28, 0, FALSE, FALSE),
-    ANIMCMD_END
-};
 static const union AnimCmd *const sSpriteAnimTable_StatusCondition[] = {
     sSpriteAnim_StatusPoison,
     sSpriteAnim_StatusParalyzed,
@@ -1142,12 +866,11 @@ static const union AnimCmd *const sSpriteAnimTable_StatusCondition[] = {
     sSpriteAnim_StatusBurn,
     sSpriteAnim_StatusPokerus,
     sSpriteAnim_StatusFaint,
-    sSpriteAnim_StatusFrostbite,
 };
 static const struct CompressedSpriteSheet sStatusIconsSpriteSheet =
 {
     .data = gStatusGfx_Icons,
-    .size = 0x400,
+    .size = 0x380,
     .tag = TAG_MON_STATUS
 };
 static const struct SpritePalette sStatusIconsSpritePalette =
@@ -1161,105 +884,452 @@ static const struct SpriteTemplate sSpriteTemplate_StatusCondition =
     .paletteTag = TAG_MON_STATUS,
     .oam = &sOamData_StatusCondition,
     .anims = sSpriteAnimTable_StatusCondition,
+    .images = NULL,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCallbackDummy
 };
-static const u16 sMarkings_Pal[] = INCGFX_U16("graphics/summary_screen/markings.pal", ".gbapal");
+static const u16 sSummaryMarkingsPalette[] = INCBIN_U16("graphics/summary_screen/markings.gbapal");
+
+static const struct OamData sOamData_ExpHealthBars = {
+    .y = 0,
+    .affineMode = ST_OAM_AFFINE_OFF,
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .mosaic = FALSE,
+    .bpp = ST_OAM_4BPP,
+    .shape = SPRITE_SHAPE(8x8),
+    .x = 0,
+    .matrixNum = 0,
+    .size = SPRITE_SIZE(8x8),
+    .tileNum = 0,
+    .priority = 0,
+    .paletteNum = 0
+};
+
+static const union AnimCmd sSpriteAnim_ExpHealthBarDivisionEmpty[] =
+{
+    ANIMCMD_FRAME(0, 20),
+    ANIMCMD_JUMP(0),
+};
+
+static const union AnimCmd sSpriteAnim_ExpHealthBarDivision1[] =
+{
+    ANIMCMD_FRAME(1, 20),
+    ANIMCMD_JUMP(0),
+};
+
+static const union AnimCmd sSpriteAnim_ExpHealthBarDivision2[] =
+{
+    ANIMCMD_FRAME(2, 20),
+    ANIMCMD_JUMP(0),
+};
+
+static const union AnimCmd sSpriteAnim_ExpHealthBarDivision3[] =
+{
+    ANIMCMD_FRAME(3, 20),
+    ANIMCMD_JUMP(0),
+};
+
+static const union AnimCmd sSpriteAnim_ExpHealthBarDivision4[] =
+{
+    ANIMCMD_FRAME(4, 20),
+    ANIMCMD_JUMP(0),
+};
+
+static const union AnimCmd sSpriteAnim_ExpHealthBarDivision5[] =
+{
+    ANIMCMD_FRAME(5, 20),
+    ANIMCMD_JUMP(0),
+};
+
+static const union AnimCmd sSpriteAnim_ExpHealthBarDivision6[] =
+{
+    ANIMCMD_FRAME(6, 20),
+    ANIMCMD_JUMP(0),
+};
+
+static const union AnimCmd sSpriteAnim_ExpHealthBarDivision7[] =
+{
+    ANIMCMD_FRAME(7, 20),
+    ANIMCMD_JUMP(0),
+};
+
+static const union AnimCmd sSpriteAnim_ExpHealthBarDivisionFull[] =
+{
+    ANIMCMD_FRAME(8, 20),
+    ANIMCMD_JUMP(0),
+};
+
+static const union AnimCmd sSpriteAnim_ExpHealthBarNameLeft[] =
+{
+    ANIMCMD_FRAME(9, 20),
+    ANIMCMD_JUMP(0),
+};
+
+static const union AnimCmd sSpriteAnim_ExpHealthBarNameRight[] =
+{
+    ANIMCMD_FRAME(10, 20),
+    ANIMCMD_JUMP(0),
+};
+
+static const union AnimCmd sSpriteAnim_ExpHealthBarEnd[] =
+{
+    ANIMCMD_FRAME(11, 20),
+    ANIMCMD_JUMP(0),
+};
+
+static const union AnimCmd * const sSpriteAnimTable_ExpHealthBars[] =
+{
+    sSpriteAnim_ExpHealthBarDivisionEmpty,
+    sSpriteAnim_ExpHealthBarDivision1,
+    sSpriteAnim_ExpHealthBarDivision2,
+    sSpriteAnim_ExpHealthBarDivision3,
+    sSpriteAnim_ExpHealthBarDivision4,
+    sSpriteAnim_ExpHealthBarDivision5,
+    sSpriteAnim_ExpHealthBarDivision6,
+    sSpriteAnim_ExpHealthBarDivision7,
+    sSpriteAnim_ExpHealthBarDivisionFull,
+    sSpriteAnim_ExpHealthBarNameLeft,
+    sSpriteAnim_ExpHealthBarNameRight,
+    sSpriteAnim_ExpHealthBarEnd
+};
+
+static const u16 sHealthBarYellowPal[] = INCBIN_U16("graphics/summary_screen/hp_yellow.gbapal");
+static const u16 sHealthBarRedPal[] = INCBIN_U16("graphics/summary_screen/hp_red.gbapal");
+
+static const u16 * const sHealthBarPals[] =
+{
+    gSummaryScreenDppHpExpBarPalette,
+    sHealthBarYellowPal,
+    sHealthBarRedPal,
+};
+
+static const u32 * const sPageTilemaps[] =
+{
+    gSummaryScreenDppPageInfoTilemap,
+    gSummaryScreenDppPageMemoTilemap,
+    gSummaryScreenDppPageSkillsTilemap,
+    gSummaryScreenDppPageMovesTilemap,
+    //gSummaryScreenDppPageConditionTilemap,
+    gSummaryScreenDppPageContestMovesTilemap,
+    gSummaryScreenDppPageConditionTilemap
+};
+
+const u8 sText_Pokerus[] = _("I");
+const u8 sText_Fateful[] = _("F");
+const u8 sText_OTName[] = _("OT");
+const u8 sText_OTID[] = _("ID No.");
+const u8 sText_HP[] = _("HP");
+const u8 sText_PP[] = _("PP");
+#if CONFIG_DECAPITALIZE_TITLE_STRINGS
+const u8 sText_TitleInfo[] = _("Pokémon Info");
+const u8 sText_TitleMemo[] = _("Trainer Memo");
+const u8 sText_TitleSkills[] = _("Pokémon Stats");
+const u8 sText_TitleBattleMoves[] = _("Battle Moves");
+const u8 sText_TitleCondition[] = _("Condition");
+const u8 sText_TitleContestMoves[] = _("Contest Moves");
+const u8 sText_TitleRibbons[] = _("Ribbons");
+const u8 sText_TitleIVs[] = _("Pokémon IVs");
+const u8 sText_TitleEVs[] = _("Pokémon EVs");
+const u8 sText_TitlePage[] = _("{DPAD_LEFTRIGHT}Page");
+const u8 sText_TitlePageDetail[] = _("{DPAD_LEFTRIGHT}Page {A_BUTTON}Detail");
+const u8 sText_TitlePickSwitch[] = _("{DPAD_UPDOWN}Pick {A_BUTTON}Switch");
+const u8 sText_TitlePageIVs[] = _("{DPAD_LEFTRIGHT}Page {A_BUTTON}IVs");
+const u8 sText_TitlePageEVs[] = _("{DPAD_LEFTRIGHT}Page {A_BUTTON}EVs");
+const u8 sText_TitlePageStats[] = _("{DPAD_LEFTRIGHT}Page {A_BUTTON}Stats");
+#else
+const u8 sText_TitleInfo[] = _("POKéMON INFO");
+const u8 sText_TitleMemo[] = _("TRAINER MEMO");
+const u8 sText_TitleSkills[] = _("POKéMON STATS");
+const u8 sText_TitleBattleMoves[] = _("BATTLE MOVES");
+const u8 sText_TitleCondition[] = _("CONDITION");
+const u8 sText_TitleContestMoves[] = _("CONTEST MOVES");
+const u8 sText_TitleRibbons[] = _("RIBBONS");
+const u8 sText_TitleIVs[] = _("POKéMON IVS");
+const u8 sText_TitleEVs[] = _("POKéMON EVS");
+const u8 sText_TitlePage[] = _("{DPAD_LEFTRIGHT}PAGE");
+const u8 sText_TitlePageDetail[] = _("{DPAD_LEFTRIGHT}PAGE {A_BUTTON}DETAIL");
+const u8 sText_TitlePickSwitch[] = _("{DPAD_UPDOWN}PICK {A_BUTTON}SWITCH");
+const u8 sText_TitlePageIVs[] = _("{DPAD_LEFTRIGHT}PAGE {A_BUTTON}IVS");
+const u8 sText_TitlePageEVs[] = _("{DPAD_LEFTRIGHT}PAGE {A_BUTTON}EVS");
+const u8 sText_TitlePageStats[] = _("{DPAD_LEFTRIGHT}PAGE {A_BUTTON}STATS");
+#endif
+#if CONFIG_DECAPITALIZE_MENU_STRINGS
+const u8 sText_None[] = _("None");
+const u8 sText_Cancel[] = _("Cancel");
+const u8 sText_Power[] = _("Power");
+const u8 sText_Accuracy[] = _("Accuracy");
+const u8 sText_Appeal[] = _("Appeal");
+const u8 sText_Jam[] = _("Jam");
+const u8 sText_DexNo[] = _("Pokédex No.");
+const u8 sText_Species[] = _("Name");
+const u8 sText_Type[] = _("Type");
+const u8 sText_ExpPoints[] = _("Exp. Points");
+const u8 sText_ToNextLevel[] = _("To Next Lv.");
+const u8 sText_Attack[] = _("Attack");
+const u8 sText_Defense[] = _("Defense");
+const u8 sText_SpecialAttack[] = _("Sp. Atk");
+const u8 sText_SpecialDefense[] = _("Sp. Def");
+const u8 sText_Speed[] = _("Speed");
+const u8 sText_Ability[] = _("Ability");
+const u8 sText_Sheen[] = _("Sheen");
+const u8 sText_Cool[] = _("Cool");
+const u8 sText_Beauty[] = _("Beauty");
+const u8 sText_Cute[] = _("Cute");
+const u8 sText_Smart[] = _("Smart");
+const u8 sText_Tough[] = _("Tough");
+const u8 sText_HeldItem[] = _("Held Item");
+#else
+const u8 sText_None[] = _("NONE");
+const u8 sText_Cancel[] = _("CANCEL");
+const u8 sText_Power[] = _("POWER");
+const u8 sText_Accuracy[] = _("ACCURACY");
+const u8 sText_Appeal[] = _("APPEAL");
+const u8 sText_Jam[] = _("JAM");
+const u8 sText_DexNo[] = _("POKéDEX No.");
+const u8 sText_Species[] = _("NAME");
+const u8 sText_Type[] = _("TYPE");
+const u8 sText_ExpPoints[] = _("EXP. POINTS");
+const u8 sText_ToNextLevel[] = _("TO NEXT LV.");
+const u8 sText_Attack[] = _("ATTACK");
+const u8 sText_Defense[] = _("DEFENSE");
+const u8 sText_SpecialAttack[] = _("SP. ATK");
+const u8 sText_SpecialDefense[] = _("SP. DEF");
+const u8 sText_Speed[] = _("SPEED");
+const u8 sText_Ability[] = _("ABILITY");
+const u8 sText_Sheen[] = _("SHEEN");
+const u8 sText_Cool[] = _("COOL");
+const u8 sText_Beauty[] = _("BEAUTY");
+const u8 sText_Cute[] = _("CUTE");
+const u8 sText_Smart[] = _("SMART");
+const u8 sText_Tough[] = _("TOUGH");
+const u8 sText_HeldItem[] = _("HELD ITEM");
+#endif
+
+#if CONFIG_PHYSICAL_SPECIAL_SPLIT || CONFIG_SHOW_ICONS_FOR_OLD_SPLIT
+static const u16 ALIGNED(4) sSplitIcons_Pal[] = INCBIN_U16("graphics/summary_screen/split_icons.gbapal");
+static const u32 sSplitIcons_Gfx[] = INCBIN_U32("graphics/summary_screen/split_icons.4bpp.lz");
+
+static const struct OamData sOamData_SplitIcons =
+{
+    .size = SPRITE_SIZE(32x16),
+    .shape = SPRITE_SHAPE(32x16),
+    .priority = 0,
+};
+
+static const struct CompressedSpriteSheet sSpriteSheet_SplitIcons =
+{
+    .data = sSplitIcons_Gfx,
+    .size = 32*16*3/2,
+    .tag = TAG_SPLIT_ICONS,
+};
+
+static const struct SpritePalette sSpritePal_SplitIcons =
+{
+    .data = sSplitIcons_Pal,
+    .tag = TAG_SPLIT_ICONS
+};
+
+static const union AnimCmd sSpriteAnim_SplitIcon0[] =
+{
+    ANIMCMD_FRAME(0, 0),
+    ANIMCMD_END
+};
+
+static const union AnimCmd sSpriteAnim_SplitIcon1[] =
+{
+    ANIMCMD_FRAME(8, 0),
+    ANIMCMD_END
+};
+
+static const union AnimCmd sSpriteAnim_SplitIcon2[] =
+{
+    ANIMCMD_FRAME(16, 0),
+    ANIMCMD_END
+};
+
+static const union AnimCmd *const sSpriteAnimTable_SplitIcons[] =
+{
+    sSpriteAnim_SplitIcon0,
+    sSpriteAnim_SplitIcon1,
+    sSpriteAnim_SplitIcon2,
+};
+
+static const struct SpriteTemplate sSpriteTemplate_SplitIcons =
+{
+    .tileTag = TAG_SPLIT_ICONS,
+    .paletteTag = TAG_SPLIT_ICONS,
+    .oam = &sOamData_SplitIcons,
+    .anims = sSpriteAnimTable_SplitIcons,
+    .images = NULL,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCallbackDummy
+};
+
+static u8 ShowSplitIcon(u32 split)
+{
+    if (sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_SPLIT] == 0xFF)
+        sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_SPLIT] = CreateSprite(&sSpriteTemplate_SplitIcons, 58, 74, 0);
+
+    gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_SPLIT]].invisible = FALSE;
+    StartSpriteAnim(&gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_SPLIT]], split);
+    return sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_SPLIT];
+}
+
+static void DestroySplitIcon(void)
+{
+    if (sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_SPLIT] != 0xFF)
+        DestroySprite(&gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_SPLIT]]);
+    sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_SPLIT] = 0xFF;
+}
+#endif
+
+
+static const struct OamData sOamData_SummaryIcon =
+{
+    .y = 0,
+    .affineMode = ST_OAM_AFFINE_OFF,
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .mosaic = FALSE,
+    .bpp = ST_OAM_4BPP,
+    .shape = SPRITE_SHAPE(16x16),
+    .x = 0,
+    .matrixNum = 0,
+    .size = SPRITE_SIZE(16x16),
+    .tileNum = 0,
+    .priority = 0,
+    .paletteNum = 0,
+    .affineParam = 0,
+};
+
+static const u32 sSummaryShinyGfx[] =
+    INCBIN_U32("graphics/summary_screen/dpp/shiny.4bpp.lz");
+static const u16 sSummaryShinyPal[] =
+    INCBIN_U16("graphics/summary_screen/dpp/shiny.gbapal");
+
+static const u32 sSummaryNatureNegativeGfx[] =
+    INCBIN_U32("graphics/summary_screen/dpp/negative_nature.4bpp.lz");
+static const u16 sSummaryNatureNegativePal[] =
+    INCBIN_U16("graphics/summary_screen/dpp/negative_nature.gbapal");
+
+static const u32 sSummaryNaturePositiveGfx[] =
+    INCBIN_U32("graphics/summary_screen/dpp/positive_nature.4bpp.lz");
+static const u16 sSummaryNaturePositivePal[] =
+    INCBIN_U16("graphics/summary_screen/dpp/positive_nature.gbapal");
+
+#define SUMMARY_ICON_SPRITE(name, gfx, pal, spriteTag) \
+static const struct CompressedSpriteSheet sSummary##name##Sheet = \
+{ \
+    .data = gfx, \
+    .size = 16 * 16 / 2, \
+    .tag = spriteTag, \
+}; \
+static const struct SpritePalette sSummary##name##Palette = \
+{ \
+    .data = pal, \
+    .tag = spriteTag, \
+}; \
+static const struct SpriteTemplate sSpriteTemplate_Summary##name = \
+{ \
+    .tileTag = spriteTag, \
+    .paletteTag = spriteTag, \
+    .oam = &sOamData_SummaryIcon, \
+    .anims = gDummySpriteAnimTable, \
+    .images = NULL, \
+    .affineAnims = gDummySpriteAffineAnimTable, \
+    .callback = SpriteCallbackDummy, \
+}
+
+SUMMARY_ICON_SPRITE(Shiny, sSummaryShinyGfx, sSummaryShinyPal, TAG_SUMMARY_SHINY);
+SUMMARY_ICON_SPRITE(NatureNegative, sSummaryNatureNegativeGfx, sSummaryNatureNegativePal, TAG_SUMMARY_NATURE_NEGATIVE);
+SUMMARY_ICON_SPRITE(NaturePositive, sSummaryNaturePositiveGfx, sSummaryNaturePositivePal, TAG_SUMMARY_NATURE_POSITIVE);
+
+#undef SUMMARY_ICON_SPRITE
+
+static void ShowSummaryIcon(u8 arrayId, const struct SpriteTemplate *template, s16 x, s16 y)
+{
+    u8 spriteId = sMonSummaryScreen->spriteIds[arrayId];
+
+    if (spriteId == SPRITE_NONE)
+    {
+        spriteId = CreateSprite(template, x, y, 0);
+        if (spriteId >= MAX_SPRITES)
+            return;
+        sMonSummaryScreen->spriteIds[arrayId] = spriteId;
+    }
+
+    gSprites[spriteId].x = x;
+    gSprites[spriteId].y = y;
+    gSprites[spriteId].invisible = FALSE;
+}
+
+static void HideSummaryIcon(u8 arrayId)
+{
+    u8 spriteId = sMonSummaryScreen->spriteIds[arrayId];
+
+    if (spriteId != SPRITE_NONE)
+        gSprites[spriteId].invisible = TRUE;
+}
 
 // code
-static u8 ShowCategoryIcon(enum DamageCategory category)
-{
-    if (sMonSummaryScreen->categoryIconSpriteId == 0xFF)
-        sMonSummaryScreen->categoryIconSpriteId = CreateSprite(&gSpriteTemplate_CategoryIcons, 48, 128, 0);
-
-    gSprites[sMonSummaryScreen->categoryIconSpriteId].invisible = FALSE;
-    StartSpriteAnim(&gSprites[sMonSummaryScreen->categoryIconSpriteId], category);
-    return sMonSummaryScreen->categoryIconSpriteId;
-}
-
-static void DestroyCategoryIcon(void)
-{
-    if (sMonSummaryScreen->categoryIconSpriteId != 0xFF)
-        DestroySprite(&gSprites[sMonSummaryScreen->categoryIconSpriteId]);
-    sMonSummaryScreen->categoryIconSpriteId = 0xFF;
-}
-
-u32 GetAdjustedIvData(struct Pokemon *mon, u32 stat)
-{
-    if (P_SUMMARY_SCREEN_IV_HYPERTRAIN && GetMonData(mon, MON_DATA_HYPER_TRAINED_HP + stat))
-        return MAX_PER_STAT_IVS;
-    return GetMonData(mon, MON_DATA_HP_IV + stat);
-}
-
 void ShowPokemonSummaryScreen(u8 mode, void *mons, u8 monIndex, u8 maxMonIndex, void (*callback)(void))
 {
     sMonSummaryScreen = AllocZeroed(sizeof(*sMonSummaryScreen));
     sMonSummaryScreen->mode = mode;
-    if (monIndex == PC_MON_CHOSEN)
-    {
-        sMonSummaryScreen->monList.boxMons = GetBoxedMonPtr(gSpecialVar_MonBoxId, 0);
-        sMonSummaryScreen->curMonIndex = gSpecialVar_MonBoxPos;
-        sMonSummaryScreen->maxMonIndex = IN_BOX_COUNT - 1;
-    }
-    else
-    {
-        sMonSummaryScreen->monList.mons = mons;
-        sMonSummaryScreen->curMonIndex = monIndex;
-        sMonSummaryScreen->maxMonIndex = maxMonIndex;
-    }
+    sMonSummaryScreen->monList.mons = mons;
+    sMonSummaryScreen->curMonIndex = monIndex;
+    sMonSummaryScreen->maxMonIndex = maxMonIndex;
     sMonSummaryScreen->callback = callback;
-    if (gInitialSummaryScreenCallback == NULL)
-        gInitialSummaryScreenCallback = callback;
 
-    if (mode == SUMMARY_MODE_BOX || monIndex == PC_MON_CHOSEN)
+    if (mode == SUMMARY_MODE_BOX)
         sMonSummaryScreen->isBoxMon = TRUE;
     else
         sMonSummaryScreen->isBoxMon = FALSE;
 
-    u32 maxPageIndex = PSS_PAGE_COUNT - (C_HIDE_CONTEST_DATA) ? 2 : 1;
     switch (mode)
     {
     case SUMMARY_MODE_NORMAL:
     case SUMMARY_MODE_BOX:
-    case SUMMARY_MODE_BOX_CURSOR:
-    case SUMMARY_MODE_RELEARNER_BATTLE:
-    case SUMMARY_MODE_RELEARNER_CONTEST:
-        sMonSummaryScreen->minPageIndex = 0;
-        sMonSummaryScreen->maxPageIndex = maxPageIndex;
+        sMonSummaryScreen->trueMinPageIndex = PSS_PAGE_INFO;
+        sMonSummaryScreen->trueMaxPageIndex = PSS_PAGE_CONTEST_MOVES;
         break;
     case SUMMARY_MODE_LOCK_MOVES:
-        sMonSummaryScreen->minPageIndex = 0;
-        sMonSummaryScreen->maxPageIndex = maxPageIndex;
+        sMonSummaryScreen->trueMinPageIndex = PSS_PAGE_INFO;
+        sMonSummaryScreen->trueMaxPageIndex = PSS_PAGE_BATTLE_MOVES;
         sMonSummaryScreen->lockMovesFlag = TRUE;
         break;
-    case SUMMARY_MODE_SELECT_MOVE:
-        sMonSummaryScreen->minPageIndex = PSS_PAGE_BATTLE_MOVES;
-        sMonSummaryScreen->maxPageIndex = maxPageIndex;
+    case SUMMARY_MODE_SELECT_MOVE:    // Index limiters aren't actually used in this case, but we'll keep them for clarity
+        sMonSummaryScreen->trueMinPageIndex = PSS_PAGE_BATTLE_MOVES;
+        if (CONFIG_CAN_SWITCH_PAGES_WHILE_DETAILS_ARE_UP)
+            sMonSummaryScreen->trueMaxPageIndex = PSS_PAGE_CONTEST_MOVES;
+        else
+            sMonSummaryScreen->trueMaxPageIndex = PSS_PAGE_BATTLE_MOVES;
         sMonSummaryScreen->lockMonFlag = TRUE;
         break;
     }
 
-    if (mode == SUMMARY_MODE_RELEARNER_BATTLE)
-        sMonSummaryScreen->currPageIndex = PSS_PAGE_BATTLE_MOVES;
-    else if (mode == SUMMARY_MODE_RELEARNER_CONTEST)
-        sMonSummaryScreen->currPageIndex = PSS_PAGE_CONTEST_MOVES;
-    else
-        sMonSummaryScreen->currPageIndex = sMonSummaryScreen->minPageIndex;
-
-    sMonSummaryScreen->categoryIconSpriteId = 0xFF;
+    sMonSummaryScreen->minPageIndex = sMonSummaryScreen->trueMinPageIndex;
+    sMonSummaryScreen->maxPageIndex = sMonSummaryScreen->trueMaxPageIndex;
+    sMonSummaryScreen->currPageIndex = sMonSummaryScreen->minPageIndex;
+    sMonSummaryScreen->currStatIndex = 0;
+    sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_SPLIT] = 0xFF;
     SummaryScreen_SetAnimDelayTaskId(TASK_NONE);
 
     if (gMonSpritesGfxPtr == NULL)
         CreateMonSpritesGfxManager(MON_SPR_GFX_MANAGER_A, MON_SPR_GFX_MODE_NORMAL);
 
-    if (mode != SUMMARY_MODE_SELECT_MOVE && mode != SUMMARY_MODE_RELEARNER_BATTLE && mode != SUMMARY_MODE_RELEARNER_CONTEST)
-        gMoveRelearnerState = MOVE_RELEARNER_LEVEL_UP_MOVES;
-
     SetMainCallback2(CB2_InitSummaryScreen);
 }
 
-void ShowSelectMovePokemonSummaryScreen(struct Pokemon *mons, u8 monIndex, void (*callback)(void), u16 newMove)
+void ShowSelectMovePokemonSummaryScreen(struct Pokemon *mons, u8 monIndex, u8 maxMonIndex, void (*callback)(void), u16 newMove)
 {
-    ShowPokemonSummaryScreen(SUMMARY_MODE_SELECT_MOVE, mons, monIndex, gPartiesCount[B_TRAINER_PLAYER] - 1, callback);
+    ShowPokemonSummaryScreen(SUMMARY_MODE_SELECT_MOVE, mons, monIndex, maxMonIndex, callback);
     sMonSummaryScreen->newMove = newMove;
+}
+
+void ShowPokemonSummaryScreenHandleDeoxys(u8 mode, struct BoxPokemon *mons, u8 monIndex, u8 maxMonIndex, void (*callback)(void))
+{
+    ShowPokemonSummaryScreen(mode, mons, monIndex, maxMonIndex, callback);
+    sMonSummaryScreen->handleDeoxys = TRUE;
 }
 
 static void MainCB2(void)
@@ -1324,46 +1394,33 @@ static bool8 LoadGraphics(void)
         gMain.state++;
         break;
     case 8:
-        DrawPagination();
-        gMain.state++;
-        break;
-    case 9:
         CopyMonToSummaryStruct(&sMonSummaryScreen->currentMon);
         sMonSummaryScreen->switchCounter = 0;
         gMain.state++;
         break;
-    case 10:
+    case 9:
         if (ExtractMonDataToSummaryStruct(&sMonSummaryScreen->currentMon) != 0)
             gMain.state++;
         break;
-    case 11:
+    case 10:
         PrintMonInfo();
         gMain.state++;
         break;
-    case 12:
-        PrintPageNamesAndStats();
-        gMain.state++;
-        break;
-    case 13:
+    case 11:
         PrintPageSpecificText(sMonSummaryScreen->currPageIndex);
         gMain.state++;
         break;
-    case 14:
-        SetDefaultTilemaps();
-        gMain.state++;
-        break;
-    case 15:
-        UpdateMoveRelearnerState();
+    case 12:
         PutPageWindowTilemaps(sMonSummaryScreen->currPageIndex);
         gMain.state++;
         break;
-    case 16:
+    case 13:
         ResetSpriteIds();
         CreateMoveTypeIcons();
         sMonSummaryScreen->switchCounter = 0;
         gMain.state++;
         break;
-    case 17:
+    case 14:
         sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_MON] = LoadMonGfxAndSprite(&sMonSummaryScreen->currentMon, &sMonSummaryScreen->switchCounter);
         if (sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_MON] != SPRITE_NONE)
         {
@@ -1371,34 +1428,97 @@ static bool8 LoadGraphics(void)
             gMain.state++;
         }
         break;
-    case 18:
+    case 15:
         CreateMonMarkingsSprite(&sMonSummaryScreen->currentMon);
         gMain.state++;
         break;
-    case 19:
+    case 16:
         CreateCaughtBallSprite(&sMonSummaryScreen->currentMon);
         gMain.state++;
         break;
+    case 17:
+        CreateHeldItemSprite(&sMonSummaryScreen->currentMon);
+        gMain.state++;
+        break;
+    case 18:
+    #if CONFIG_MERRP_ICON_SYSTEM
+        AllocSpritePalette(TAG_MON_ICON);
+    #else
+        LoadMonIconPalette(sMonSummaryScreen->summary.species2);
+    #endif
+    #ifdef POKEMON_EXPANSION
+        sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_MON_ICON] = CreateMonIcon(sMonSummaryScreen->summary.species2, SpriteCB_MonIcon, 20, 47, 1, sMonSummaryScreen->summary.pid);
+    #else
+        sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_MON_ICON] = CreateMonIcon(sMonSummaryScreen->summary.species2, SpriteCB_MonIcon, 20, 47, 1, sMonSummaryScreen->summary.pid, TRUE);
+    #endif
+    #if CONFIG_MERRP_ICON_SYSTEM
+        SetMonIconPalette(&sMonSummaryScreen->currentMon, &gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_MON_ICON]], IndexOfSpritePaletteTag(TAG_MON_ICON));
+    #endif
+        gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_MON_ICON]].hFlip = !IsMonSpriteNotFlipped(sMonSummaryScreen->summary.species2);
+        SetSpriteInvisibility(SPRITE_ARR_ID_MON_ICON, TRUE);
+        gMain.state++;
+        break;
+    case 19:
+        CreateHealthBarSprites(TAG_HEALTH_BAR, TAG_HEALTH_BAR);
+        gMain.state++;
+        break;
     case 20:
+        CreateExpBarSprites(TAG_EXP_BAR, TAG_HEALTH_BAR);
+        gMain.state++;
+    case 21:
         CreateSetStatusSprite();
         gMain.state++;
         break;
-    case 21:
+    case 22:
         SetTypeIcons();
         gMain.state++;
         break;
-    case 22:
-        if (sMonSummaryScreen->mode != SUMMARY_MODE_SELECT_MOVE)
-            CreateTask(Task_HandleInput, 0);
-        else
-            CreateTask(Task_SetHandleReplaceMoveInput, 0);
-        gMain.state++;
-        break;
     case 23:
-        BlendPalettes(PALETTES_ALL, 16, 0);
+        if (sMonSummaryScreen->mode == SUMMARY_MODE_SELECT_MOVE)
+        {
+            SetSpriteInvisibility(SPRITE_ARR_ID_MON, TRUE);
+            SetSpriteInvisibility(SPRITE_ARR_ID_ITEM, TRUE);
+            SetSpriteInvisibility(SPRITE_ARR_ID_STATUS, TRUE);
+            StopPokemonAnimations();
+            sMonSummaryScreen->markingsSprite->x = 257;
+            sMonSummaryScreen->markingsSprite->y = 332;
+        }
         gMain.state++;
         break;
     case 24:
+        if (sMonSummaryScreen->mode != SUMMARY_MODE_SELECT_MOVE)
+        {
+            DecompressDataWithHeaderWram(sPageTilemaps[sMonSummaryScreen->currPageIndex], sMonSummaryScreen->bgTilemapBufferPage);
+            SetBgTilemapBuffer(2, sMonSummaryScreen->bgTilemapBufferPage);
+            ScheduleBgCopyTilemapToVram(2);
+            CreateTask(Task_HandleInput, 0);
+        }
+        else
+        {
+            DecompressDataWithHeaderWram(gSummaryScreenDppPageNewMoveTilemap, sMonSummaryScreen->bgTilemapBufferPage);
+            SetBgTilemapBuffer(2, sMonSummaryScreen->bgTilemapBufferPage);
+            ScheduleBgCopyTilemapToVram(2);
+            DoScheduledBgTilemapCopiesToVram();
+            PrintInfoBar(sMonSummaryScreen->currPageIndex, TRUE);
+            PrintNewMoveDetailsOrCancelText();
+            PutWindowTilemap(PSS_LABEL_PANE_RIGHT_BOTTOM);
+            if (sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES
+                || sMonSummaryScreen->currPageIndex == PSS_PAGE_CONTEST_MOVES)
+            {
+                PutWindowTilemap(PSS_LABEL_PANE_RIGHT_PP);
+                ScheduleBgCopyTilemapToVram(0);
+            }
+            PrintMoveDetails(sMonSummaryScreen->summary.moves[sMonSummaryScreen->firstMoveIndex]);
+            ChangeBgX(1, 0, 0);
+            CreateTask(Task_SetHandleReplaceMoveInput, 0);
+        }
+        gMain.state++;
+        break;
+    case 25:
+        BlendPalettes(PALETTES_ALL, 16, 0);
+        gMain.state++;
+        break;
+    case 26:
         BeginNormalPaletteFade(PALETTES_ALL, 0, 16, 0, RGB_BLACK);
         gPaletteFade.bufferTransferDisabled = 0;
         gMain.state++;
@@ -1415,12 +1535,11 @@ static void InitBGs(void)
 {
     ResetBgsAndClearDma3BusyFlags(0);
     InitBgsFromTemplates(0, sBgTemplates, ARRAY_COUNT(sBgTemplates));
-    SetBgTilemapBuffer(1, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_BATTLE_MOVES][0]);
-    SetBgTilemapBuffer(2, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_SKILLS][0]);
-    SetBgTilemapBuffer(3, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_INFO][0]);
+    SetBgTilemapBuffer(1, sMonSummaryScreen->moveDetailTilemapBuffer);
+    SetBgTilemapBuffer(3, sMonSummaryScreen->bgTilemapBufferBG);
     ResetAllBgsCoordinates();
+    ChangeBgX(1, 0x10000, 0);
     ScheduleBgCopyTilemapToVram(1);
-    ScheduleBgCopyTilemapToVram(2);
     ScheduleBgCopyTilemapToVram(3);
     SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_OBJ_ON | DISPCNT_OBJ_1D_MAP);
     SetGpuReg(REG_OFFSET_BLDCNT, 0);
@@ -1436,72 +1555,63 @@ static bool8 DecompressGraphics(void)
     {
     case 0:
         ResetTempTileDataBuffers();
-        DecompressAndCopyTileDataToVram(1, &gSummaryScreen_Gfx, 0, 0, 0);
+        DecompressAndCopyTileDataToVram(1, &gSummaryScreenDppTiles, 0, 0, 0);
         sMonSummaryScreen->switchCounter++;
         break;
     case 1:
         if (FreeTempTileDataBuffersIfPossible() != 1)
         {
-            DecompressDataWithHeaderWram(gSummaryPage_Info_Tilemap, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_INFO][0]);
+            DecompressDataWithHeaderWram(gSummaryScreenDppBackgroundTilemap, sMonSummaryScreen->bgTilemapBufferBG);
             sMonSummaryScreen->switchCounter++;
         }
         break;
     case 2:
-        DecompressDataWithHeaderWram(gSummaryPage_InfoEgg_Tilemap, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_INFO][1]);
+        DecompressDataWithHeaderWram(gSummaryScreenDppPageMoveDetailsTilemap, sMonSummaryScreen->moveDetailTilemapBuffer);
         sMonSummaryScreen->switchCounter++;
         break;
     case 3:
-        DecompressDataWithHeaderWram(gSummaryPage_Skills_Tilemap, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_SKILLS][1]);
+        LoadPalette(gSummaryScreenDppPalette, 0, 0x100);
+        LoadPalette(&gPPTextPalette, 0x81, 0x1E);
         sMonSummaryScreen->switchCounter++;
         break;
     case 4:
-        DecompressDataWithHeaderWram(gSummaryPage_BattleMoves_Tilemap, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_BATTLE_MOVES][1]);
-        sMonSummaryScreen->switchCounter++;
-        break;
-    case 5:
-        DecompressDataWithHeaderWram(gSummaryPage_ContestMoves_Tilemap, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_CONTEST_MOVES][1]);
-        sMonSummaryScreen->switchCounter++;
-        break;
-    case 6:
-        LoadPalette(gSummaryScreen_Pal, BG_PLTT_ID(0), 8 * PLTT_SIZE_4BPP);
-        LoadPalette(&gPPTextPalette, BG_PLTT_ID(8) + 1, PLTT_SIZEOF(16 - 1));
-        sMonSummaryScreen->switchCounter++;
-        break;
-    case 7:
         LoadCompressedSpriteSheet(&gSpriteSheet_MoveTypes);
         sMonSummaryScreen->switchCounter++;
         break;
-    case 8:
+    case 5:
         LoadCompressedSpriteSheet(&sMoveSelectorSpriteSheet);
         sMonSummaryScreen->switchCounter++;
         break;
-    case 9:
+    case 6:
         LoadCompressedSpriteSheet(&sStatusIconsSpriteSheet);
         sMonSummaryScreen->switchCounter++;
         break;
-    case 10:
+    case 7:
         LoadSpritePalette(&sStatusIconsSpritePalette);
         sMonSummaryScreen->switchCounter++;
         break;
-    case 11:
-        LoadSpritePalette(&sMoveSelectorSpritePal);
+    case 8:
+        LoadPalette(gMoveTypes_Pal, 0x1D0, 0x60);
         sMonSummaryScreen->switchCounter++;
         break;
-    case 12:
-        LoadPalette(gMoveTypes_Pal, OBJ_PLTT_ID(13), 3 * PLTT_SIZE_4BPP);
-        LoadCompressedSpriteSheet(&gSpriteSheet_CategoryIcons);
-        LoadSpritePalette(&gSpritePal_CategoryIcons);
+    case 9:
+    #if CONFIG_PHYSICAL_SPECIAL_SPLIT || CONFIG_SHOW_ICONS_FOR_OLD_SPLIT
+        LoadCompressedSpriteSheet(&sSpriteSheet_SplitIcons);
+        LoadSpritePalette(&sSpritePal_SplitIcons);
+    #endif
+        sMonSummaryScreen->switchCounter++;
+        break;
+    case 10:
+        LoadCompressedSpriteSheet(&sSummaryShinySheet);
+        LoadSpritePalette(&sSummaryShinyPalette);
+        LoadCompressedSpriteSheet(&sSummaryNatureNegativeSheet);
+        LoadSpritePalette(&sSummaryNatureNegativePalette);
+        LoadCompressedSpriteSheet(&sSummaryNaturePositiveSheet);
+        LoadSpritePalette(&sSummaryNaturePositivePalette);
         sMonSummaryScreen->switchCounter = 0;
         return TRUE;
     }
     return FALSE;
-}
-
-static struct BoxPokemon *GetCurrentBoxmon(void)
-{
-    if (sMonSummaryScreen->isBoxMon)
-        return &sMonSummaryScreen->monList.boxMons[sMonSummaryScreen->curMonIndex];
-    return &sMonSummaryScreen->monList.mons[sMonSummaryScreen->curMonIndex].box;
 }
 
 static void CopyMonToSummaryStruct(struct Pokemon *mon)
@@ -1550,7 +1660,28 @@ static bool8 ExtractMonDataToSummaryStruct(struct Pokemon *mon)
         sum->ppBonuses = GetMonData(mon, MON_DATA_PP_BONUSES);
         break;
     case 2:
-        ExtractMonSkillStatsData(mon, sum);
+        if (sMonSummaryScreen->monList.mons == gParties[B_TRAINER_PLAYER] || sMonSummaryScreen->mode == SUMMARY_MODE_BOX || sMonSummaryScreen->handleDeoxys == TRUE)
+        {
+            sum->nature = GetNature(mon);
+            sum->currentHP = GetMonData(mon, MON_DATA_HP);
+            sum->maxHP = GetMonData(mon, MON_DATA_MAX_HP);
+            sum->atk = GetMonData(mon, MON_DATA_ATK);
+            sum->def = GetMonData(mon, MON_DATA_DEF);
+            sum->spatk = GetMonData(mon, MON_DATA_SPATK);
+            sum->spdef = GetMonData(mon, MON_DATA_SPDEF);
+            sum->speed = GetMonData(mon, MON_DATA_SPEED);
+        }
+        else
+        {
+            sum->nature = GetNature(mon);
+            sum->currentHP = GetMonData(mon, MON_DATA_HP);
+            sum->maxHP = GetMonData(mon, MON_DATA_MAX_HP);
+            sum->atk = GetMonData(mon, MON_DATA_ATK);
+            sum->def = GetMonData(mon, MON_DATA_DEF);
+            sum->spatk = GetMonData(mon, MON_DATA_SPATK);
+            sum->spdef = GetMonData(mon, MON_DATA_SPDEF);
+            sum->speed = GetMonData(mon, MON_DATA_SPEED);
+        }
         break;
     case 3:
         GetMonData(mon, MON_DATA_OT_NAME, sum->OTName);
@@ -1563,71 +1694,48 @@ static bool8 ExtractMonDataToSummaryStruct(struct Pokemon *mon)
         sum->metGame = GetMonData(mon, MON_DATA_MET_GAME);
         sum->friendship = GetMonData(mon, MON_DATA_FRIENDSHIP);
         break;
+    case 4:
+        sum->sheen = GetMonData(mon, MON_DATA_SHEEN);
+        sum->cool = GetMonData(mon, MON_DATA_COOL);
+        sum->beauty = GetMonData(mon, MON_DATA_BEAUTY);
+        sum->cute = GetMonData(mon, MON_DATA_CUTE);
+        sum->smart = GetMonData(mon, MON_DATA_SMART);
+        sum->tough = GetMonData(mon, MON_DATA_TOUGH);
+        break;
+    case 5:
+        sum->hpIV = GetMonData(mon, MON_DATA_HP_IV);
+        sum->atkIV = GetMonData(mon, MON_DATA_ATK_IV);
+        sum->defIV = GetMonData(mon, MON_DATA_DEF_IV);
+        sum->spatkIV = GetMonData(mon, MON_DATA_SPATK_IV);
+        sum->spdefIV = GetMonData(mon, MON_DATA_SPDEF_IV);
+        sum->speedIV = GetMonData(mon, MON_DATA_SPEED_IV);
+        break;
+    case 6:
+        sum->hpEV = GetMonData(mon, MON_DATA_HP_EV);
+        sum->atkEV = GetMonData(mon, MON_DATA_ATK_EV);
+        sum->defEV = GetMonData(mon, MON_DATA_DEF_EV);
+        sum->spatkEV = GetMonData(mon, MON_DATA_SPATK_EV);
+        sum->spdefEV = GetMonData(mon, MON_DATA_SPDEF_EV);
+        sum->speedEV = GetMonData(mon, MON_DATA_SPEED_EV);
+        break;
     default:
         sum->ribbonCount = GetMonData(mon, MON_DATA_RIBBON_COUNT);
-        sum->teraType = GetMonData(mon, MON_DATA_TERA_TYPE);
-        sum->isShiny = GetMonData(mon, MON_DATA_IS_SHINY);
+        sum->fatefulEncounter = GetMonData(mon, MON_DATA_MODERN_FATEFUL_ENCOUNTER);
+        if (sum->isEgg)
+        {
+            sMonSummaryScreen->minPageIndex = PSS_PAGE_MEMO;
+            sMonSummaryScreen->maxPageIndex = PSS_PAGE_MEMO;
+            sMonSummaryScreen->currPageIndex = PSS_PAGE_MEMO;
+        }
+        else
+        {
+            sMonSummaryScreen->minPageIndex = sMonSummaryScreen->trueMinPageIndex;
+            sMonSummaryScreen->maxPageIndex = sMonSummaryScreen->trueMaxPageIndex;
+        }
         return TRUE;
     }
     sMonSummaryScreen->switchCounter++;
     return FALSE;
-}
-
-static void SetDefaultTilemaps(void)
-{
-    if ((sMonSummaryScreen->currPageIndex != PSS_PAGE_BATTLE_MOVES && sMonSummaryScreen->currPageIndex != PSS_PAGE_CONTEST_MOVES)
-        || sMonSummaryScreen->mode == SUMMARY_MODE_RELEARNER_BATTLE
-        || sMonSummaryScreen->mode == SUMMARY_MODE_RELEARNER_CONTEST)
-    {
-        PositionPowerAccSlidingWindow(0, 0xFF);
-        PositionAppealJamSlidingWindow(0, 0xFF, 0);
-    }
-    else
-    {
-        DrawContestMoveHearts(sMonSummaryScreen->summary.moves[sMonSummaryScreen->firstMoveIndex]);
-        TilemapFiveMovesDisplay(sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_BATTLE_MOVES][0], 3, FALSE);
-        TilemapFiveMovesDisplay(sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_CONTEST_MOVES][0], 1, FALSE);
-        SetBgTilemapBuffer(1, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_CONTEST_MOVES][0]);
-        SetBgTilemapBuffer(2, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_BATTLE_MOVES][0]);
-        ChangeBgX(2, 0x10000, BG_COORD_ADD);
-        ClearWindowTilemap(PSS_LABEL_WINDOW_PORTRAIT_SPECIES);
-        ClearWindowTilemap(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATUS);
-    }
-
-    // these blocks handle preparing the gfx to return straight to the respective move info screens
-    if (sMonSummaryScreen->mode == SUMMARY_MODE_RELEARNER_BATTLE)
-    {
-        SetBgTilemapBuffer(1, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_SKILLS][0]);
-        SetBgTilemapBuffer(2, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_BATTLE_MOVES][0]);
-        SetBgAttribute(1, BG_ATTR_PRIORITY, 2);
-        SetBgAttribute(2, BG_ATTR_PRIORITY, 1);
-        ChangeBgX(1, 0x10000, BG_COORD_ADD);
-        ChangeBgX(2, 0x10000, BG_COORD_ADD);
-        ShowBg(1);
-        ShowBg(2);
-    }
-    else if (sMonSummaryScreen->mode == SUMMARY_MODE_RELEARNER_CONTEST)
-    {
-        sMonSummaryScreen->bgDisplayOrder = 1;
-        SetBgTilemapBuffer(1, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_CONTEST_MOVES][0]);
-        SetBgTilemapBuffer(2, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_BATTLE_MOVES][0]);
-        SetBgAttribute(1, BG_ATTR_PRIORITY, 1);
-        SetBgAttribute(2, BG_ATTR_PRIORITY, 2);
-        ChangeBgX(1, 0x10000, BG_COORD_ADD);
-        ChangeBgX(2, 0x10000, BG_COORD_ADD);
-        ShowBg(1);
-        ShowBg(2);
-    }
-
-    if (sMonSummaryScreen->summary.ailment == AILMENT_NONE)
-        PositionStatusSlidingWindow(0, 0xFF);
-    else if ((sMonSummaryScreen->currPageIndex != PSS_PAGE_BATTLE_MOVES && sMonSummaryScreen->currPageIndex != PSS_PAGE_CONTEST_MOVES)
-            || sMonSummaryScreen->mode == SUMMARY_MODE_RELEARNER_BATTLE
-            || sMonSummaryScreen->mode == SUMMARY_MODE_RELEARNER_CONTEST)
-        PutWindowTilemap(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATUS);
-
-    LimitEggSummaryPageDisplay();
-    DrawPokerusCuredSymbol(&sMonSummaryScreen->currentMon);
 }
 
 static void FreeSummaryScreen(void)
@@ -1646,11 +1754,11 @@ static void CloseSummaryScreen(u8 taskId)
 {
     if (MenuHelpers_ShouldWaitForLinkRecv() != TRUE && !gPaletteFade.active)
     {
-        if (sMonSummaryScreen->callback == gInitialSummaryScreenCallback)
-            gInitialSummaryScreenCallback = NULL;
         SetMainCallback2(sMonSummaryScreen->callback);
         gLastViewedMonIndex = sMonSummaryScreen->curMonIndex;
         SummaryScreen_DestroyAnimDelayTask();
+        DestroyHealthBarSprites();
+        DestroyExpBarSprites();
         ResetSpriteData();
         FreeAllSpritePalettes();
         StopCryAndClearCrySongs();
@@ -1662,82 +1770,12 @@ static void CloseSummaryScreen(u8 taskId)
     }
 }
 
-// Update skills page tilemap
-static void ChangeStatLabel(s16 mode)
-{
-    if (!P_SUMMARY_SCREEN_IV_EV_TILESET)
-        return;
-
-    u32 statsBlock = 169;
-    u32 ivsBlock = 221;
-    u32 evsBlock = 218;
-
-    u32 statsCoordX = 44;
-    u32 statsCoordY = 102;
-
-    u32 statsLength = 3;
-    u32 ivEvLength = 2;
-
-    ClearStatLabel(statsLength, statsCoordX, statsCoordY);
-
-    switch (mode)
-    {
-    case SUMMARY_SKILLS_MODE_STATS:
-        WriteToStatsTilemapBuffer(statsLength, statsBlock, statsCoordX, statsCoordY);
-        break;
-    case SUMMARY_SKILLS_MODE_IVS:
-        WriteToStatsTilemapBuffer(ivEvLength, ivsBlock, statsCoordX, statsCoordY);
-        break;
-    case SUMMARY_SKILLS_MODE_EVS:
-        WriteToStatsTilemapBuffer(ivEvLength, evsBlock, statsCoordX, statsCoordY);
-        break;
-    }
-    CopyBgTilemapBufferToVram(1);
-}
-
-static void WriteToStatsTilemapBuffer(u32 length, u32 block, u32 statsCoordX, u32 statsCoordY)
-{
-    u32 i;
-
-    for (i = 0; i <= length; i++)
-        FillBgTilemapBufferRect(1, block + i, statsCoordX + i, statsCoordY, 1, 1, 2);
-}
-
-static void ClearStatLabel(u32 length, u32 statsCoordX, u32 statsCoordY)
-{
-    u32 blankStatsBlock = 1241;
-
-    u32 i;
-    u32 blankOffset = 3;
-
-    for (i = 0; i <= length; i++)
-        FillBgTilemapBufferRect(1, blankStatsBlock, statsCoordX + blankOffset + i, statsCoordY, 1, 1, 2);
-}
-
-static void HandleMoveRelearnerInput(u8 taskId)
-{
-    if (JOY_NEW(START_BUTTON))
-    {
-        sMonSummaryScreen->callback = CB2_InitLearnMove;
-        gRelearnMode = sMonSummaryScreen->currPageIndex;
-        if (sMonSummaryScreen->isBoxMon)
-        {
-            gSpecialVar_0x8004 = PC_MON_CHOSEN;
-            gSpecialVar_MonBoxPos = sMonSummaryScreen->curMonIndex;
-            gSpecialVar_MonBoxId = StorageGetCurrentBox();
-        }
-        else
-        {
-            gSpecialVar_0x8004 = sMonSummaryScreen->curMonIndex;
-        }
-        StopPokemonAnimations();
-        PlaySE(SE_SELECT);
-        BeginCloseSummaryScreen(taskId);
-    }
-}
-
 static void Task_HandleInput(u8 taskId)
 {
+    s16 *data = gTasks[taskId].data;
+
+    data[0] = 0;
+
     if (MenuHelpers_ShouldWaitForLinkRecv() != TRUE && !gPaletteFade.active)
     {
         if (JOY_NEW(DPAD_UP))
@@ -1748,52 +1786,25 @@ static void Task_HandleInput(u8 taskId)
         {
             ChangeSummaryPokemon(taskId, 1);
         }
-        else if (JOY_NEW(DPAD_LEFT))
+        else if ((JOY_NEW(DPAD_LEFT)) || GetLRKeysPressed() == MENU_L_PRESSED)
         {
             ChangePage(taskId, -1);
         }
-        else if (JOY_NEW(DPAD_RIGHT))
+        else if ((JOY_NEW(DPAD_RIGHT)) || GetLRKeysPressed() == MENU_R_PRESSED)
         {
             ChangePage(taskId, 1);
         }
         else if (JOY_NEW(A_BUTTON))
         {
-            if (sMonSummaryScreen->currPageIndex != PSS_PAGE_SKILLS)
+            if (sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES || sMonSummaryScreen->currPageIndex == PSS_PAGE_CONTEST_MOVES)
             {
-                if (sMonSummaryScreen->currPageIndex == PSS_PAGE_INFO)
-                {
-                    if (ShouldShowRename())
-                    {
-                        if (sMonSummaryScreen->isBoxMon)
-                        {
-                            gSpecialVar_0x8004 = PC_MON_CHOSEN;
-                            gSpecialVar_MonBoxPos = sMonSummaryScreen->curMonIndex;
-                            gSpecialVar_MonBoxId = StorageGetCurrentBox();
-                        }
-                        else
-                        {
-                            gSpecialVar_0x8004 = sMonSummaryScreen->curMonIndex;
-                        }
-                        sMonSummaryScreen->callback = CB2_PssChangePokemonNickname;
-                    }
-
-                    StopPokemonAnimations();
-                    PlaySE(SE_SELECT);
-                    BeginCloseSummaryScreen(taskId);
-                }
-                else if (IS_MOVE_PAGE(sMonSummaryScreen->currPageIndex))
-                {
-                    PlaySE(SE_SELECT);
-                    SwitchToMoveSelection(taskId);
-                }
+                PlaySE(SE_SELECT);
+                SwitchToMoveSelection(taskId);
             }
-            if (sMonSummaryScreen->currPageIndex == PSS_PAGE_SKILLS)
+            else if (sMonSummaryScreen->currPageIndex == PSS_PAGE_SKILLS && FlagGet(FLAG_SYS_GAME_CLEAR))
             {
-                if (ShouldShowIvEvPrompt())
-                {
-                    ShowMonSkillsInfo(taskId, IncrementSkillsStatsMode(sMonSummaryScreen->skillsPageMode));
-                    PlaySE(SE_SELECT);
-                }
+                PlaySE(SE_SELECT);
+                SetTaskFuncWithFollowupFunc(taskId, ChangeStatTask, gTasks[taskId].func);
             }
         }
         else if (JOY_NEW(B_BUTTON))
@@ -1802,155 +1813,45 @@ static void Task_HandleInput(u8 taskId)
             PlaySE(SE_SELECT);
             BeginCloseSummaryScreen(taskId);
         }
-        else if (DEBUG_POKEMON_SPRITE_VISUALIZER && JOY_NEW(SELECT_BUTTON) && !gMain.inBattle)
-        {
-            sMonSummaryScreen->callback = CB2_Pokemon_Sprite_Visualizer;
-            StopPokemonAnimations();
-            PlaySE(SE_SELECT);
-            CloseSummaryScreen(taskId);
-        }
-        else if (ShouldShowMoveRelearner() && IS_MOVE_PAGE(sMonSummaryScreen->currPageIndex))
-        {
-            HandleMoveRelearnerInput(taskId);
-        }
     }
 }
 
-static u8 IncrementSkillsStatsMode(u8 mode)
+static void ChangeStatTask(u8 taskId)
 {
-    switch (mode)
+    s16 *data = gTasks[taskId].data;
+
+    switch (data[0])
     {
-    case SUMMARY_SKILLS_MODE_STATS:
-        if (P_SUMMARY_SCREEN_EV_ONLY)
-        {
-            sMonSummaryScreen->skillsPageMode = SUMMARY_SKILLS_MODE_EVS;
-            return SUMMARY_SKILLS_MODE_EVS;
-        }
-        else
-        {
-            sMonSummaryScreen->skillsPageMode = SUMMARY_SKILLS_MODE_IVS;
-            return SUMMARY_SKILLS_MODE_IVS;
-        }
-
-    case SUMMARY_SKILLS_MODE_IVS:
-        if (P_SUMMARY_SCREEN_IV_ONLY)
-        {
-            sMonSummaryScreen->skillsPageMode = SUMMARY_SKILLS_MODE_STATS;
-            return SUMMARY_SKILLS_MODE_STATS;
-        }
-        else
-        {
-            sMonSummaryScreen->skillsPageMode = SUMMARY_SKILLS_MODE_EVS;
-            return SUMMARY_SKILLS_MODE_EVS;
-        }
-    case SUMMARY_SKILLS_MODE_EVS:
-    default:
-        sMonSummaryScreen->skillsPageMode = SUMMARY_SKILLS_MODE_STATS;
-        return SUMMARY_SKILLS_MODE_STATS;
-    }
-
-}
-
-static void ShowMonSkillsInfo(u8 taskId, s16 mode)
-{
-    struct PokeSummary *sum = &sMonSummaryScreen->summary;
-    struct Pokemon *mon = &sMonSummaryScreen->currentMon;
-
-    FillWindowPixelBuffer(sMonSummaryScreen->windowIds[PSS_DATA_WINDOW_SKILLS_STATS_LEFT], 0);
-    FillWindowPixelBuffer(sMonSummaryScreen->windowIds[PSS_DATA_WINDOW_SKILLS_STATS_RIGHT], 0);
-
-    if (sMonSummaryScreen->currPageIndex == PSS_PAGE_SKILLS)
-    {
-        ChangeStatLabel(mode);
-        ShowUtilityPrompt(mode);
-    }
-
-    if (mode == SUMMARY_SKILLS_MODE_STATS)
-    {
-        ExtractMonSkillStatsData(mon, sum);
-        BufferLeftColumnStats();
-    }
-    else if (mode == SUMMARY_SKILLS_MODE_IVS)
-    {
-        ExtractMonSkillIvData(mon, sum);
-        BufferLeftColumnIvEvStats();
-    }
-    else if (mode == SUMMARY_SKILLS_MODE_EVS)
-    {
-        ExtractMonSkillEvData(mon, sum);
-        BufferLeftColumnIvEvStats();
-    }
-
-    PrintLeftColumnStats();
-    BufferRightColumnStats();
-    PrintRightColumnStats();
-    gTasks[taskId].func = Task_HandleInput;
-}
-
-void ExtractMonSkillStatsData(struct Pokemon *mon, struct PokeSummary *sum)
-{
-    sum->nature = GetNature(mon);
-    sum->mintNature = GetMonData(mon, MON_DATA_HIDDEN_NATURE);
-    sum->currentHP = GetMonData(mon, MON_DATA_HP);
-    sum->maxHP = GetMonData(mon, MON_DATA_MAX_HP);
-    sum->atk = GetMonData(mon, MON_DATA_ATK);
-    sum->def = GetMonData(mon, MON_DATA_DEF);
-    sum->spatk = GetMonData(mon, MON_DATA_SPATK);
-    sum->spdef = GetMonData(mon, MON_DATA_SPDEF);
-    sum->speed = GetMonData(mon, MON_DATA_SPEED);
-}
-
-void ExtractMonSkillIvData(struct Pokemon *mon, struct PokeSummary *sum)
-{
-    sum->currentHP = GetAdjustedIvData(mon, STAT_HP);
-    sum->atk = GetAdjustedIvData(mon, STAT_ATK);
-    sum->def =  GetAdjustedIvData(mon, STAT_DEF);
-    sum->spatk = GetAdjustedIvData(mon, STAT_SPATK);
-    sum->spdef = GetAdjustedIvData(mon, STAT_SPDEF);
-    sum->speed = GetAdjustedIvData(mon, STAT_SPEED);
-}
-
-void ExtractMonSkillEvData(struct Pokemon *mon, struct PokeSummary *sum)
-{
-    sum->currentHP = GetMonData(mon, MON_DATA_HP_EV);
-    sum->atk = GetMonData(mon, MON_DATA_ATK_EV);
-    sum->def = GetMonData(mon, MON_DATA_DEF_EV);
-    sum->spatk = GetMonData(mon, MON_DATA_SPATK_EV);
-    sum->spdef = GetMonData(mon, MON_DATA_SPDEF_EV);
-    sum->speed = GetMonData(mon, MON_DATA_SPEED_EV);
-}
-
-bool32 HasAnyRelearnableMoves(enum MoveRelearnerStates state)
-{
-    return CanBoxMonRelearnMoves(GetCurrentBoxmon(), state);
-}
-
-static void UpdateMoveRelearnerState(void)
-{
-    u32 state;
-    sMonSummaryScreen->hasRelearnableMoves = FALSE;
-    for (u32 i = 0; i < MOVE_RELEARNER_COUNT; i++)
-    {
-        state = (gMoveRelearnerState + i) % MOVE_RELEARNER_COUNT;
-        if (HasAnyRelearnableMoves(state))
-        {
-            sMonSummaryScreen->hasRelearnableMoves = TRUE;
-            gMoveRelearnerState = state;
+        case 0:
+            sMonSummaryScreen->currStatIndex = (sMonSummaryScreen->currStatIndex + 1) % 3;
+            ClearWindowTilemap(PSS_LABEL_PANE_RIGHT);
+            ScheduleBgCopyTilemapToVram(0);
+            data[0]++;
             break;
-        }
+        case 1:
+            PrintInfoBar(PSS_PAGE_SKILLS, FALSE);
+            PrintSkillsPage();
+            data[0]++;
+            break;
+        case 2:
+            data[0] = 0;
+            SwitchTaskToFollowupFunc(taskId);
+            break;
     }
-    UpdateRelearnPrompt();
 }
 
 static void ChangeSummaryPokemon(u8 taskId, s8 delta)
 {
     s8 monId;
 
+    if (sMonSummaryScreen->maxMonIndex == 0)
+        return;
+
     if (!sMonSummaryScreen->lockMonFlag)
     {
         if (sMonSummaryScreen->isBoxMon == TRUE)
         {
-            if (sMonSummaryScreen->currPageIndex != PSS_PAGE_INFO)
+            if (sMonSummaryScreen->currPageIndex != PSS_PAGE_MEMO)
             {
                 if (delta == 1)
                     delta = 0;
@@ -1966,7 +1867,7 @@ static void ChangeSummaryPokemon(u8 taskId, s8 delta)
             }
             monId = AdvanceStorageMonIndex(sMonSummaryScreen->monList.boxMons, sMonSummaryScreen->curMonIndex, sMonSummaryScreen->maxMonIndex, delta);
         }
-        else if (IsMultiBattle() == TRUE && !AreMultiPartiesFullTeams())
+        else if (IsMultiBattle() == TRUE)
         {
             monId = AdvanceMultiBattleMonIndex(delta);
         }
@@ -1977,14 +1878,10 @@ static void ChangeSummaryPokemon(u8 taskId, s8 delta)
 
         if (monId != -1)
         {
+            HideSummaryIcon(SPRITE_ARR_ID_SHINY);
             PlaySE(SE_SELECT);
             if (sMonSummaryScreen->summary.ailment != AILMENT_NONE)
-            {
                 SetSpriteInvisibility(SPRITE_ARR_ID_STATUS, TRUE);
-                ClearWindowTilemap(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATUS);
-                ScheduleBgCopyTilemapToVram(0);
-                PositionStatusSlidingWindow(0, 2);
-            }
             sMonSummaryScreen->curMonIndex = monId;
             gTasks[taskId].data[0] = 0;
             gTasks[taskId].func = Task_ChangeSummaryMon;
@@ -2009,63 +1906,76 @@ static void Task_ChangeSummaryMon(u8 taskId)
         DestroySpriteAndFreeResources(&gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_BALL]]);
         break;
     case 3:
+        if (GetMonData(&sMonSummaryScreen->currentMon, MON_DATA_HELD_ITEM))
+            DestroySpriteAndFreeResources(&gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_ITEM]]);
+        break;
+    case 4:
+        FreeAndDestroyMonIconSprite(&gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_MON_ICON]]);
+        break;
+    case 5:
         CopyMonToSummaryStruct(&sMonSummaryScreen->currentMon);
         sMonSummaryScreen->switchCounter = 0;
         break;
-    case 4:
+    case 6:
         if (ExtractMonDataToSummaryStruct(&sMonSummaryScreen->currentMon) == FALSE)
             return;
-
-        if (P_SUMMARY_SCREEN_RENAME && sMonSummaryScreen->currPageIndex == PSS_PAGE_INFO)
-            ShowUtilityPrompt(SUMMARY_MODE_NORMAL);
-
-        if (ShouldShowIvEvPrompt() && sMonSummaryScreen->currPageIndex == PSS_PAGE_SKILLS)
-        {
-            sMonSummaryScreen->skillsPageMode = SUMMARY_SKILLS_MODE_STATS;
-            ChangeStatLabel(SUMMARY_SKILLS_MODE_STATS);
-        }
-
-        if (P_SUMMARY_SCREEN_MOVE_RELEARNER && IS_MOVE_PAGE(sMonSummaryScreen->currPageIndex))
-        {
-            gMoveRelearnerState = MOVE_RELEARNER_LEVEL_UP_MOVES;
-            UpdateMoveRelearnerState();
-        }
-        break;
-    case 5:
-        RemoveAndCreateMonMarkingsSprite(&sMonSummaryScreen->currentMon);
-        break;
-    case 6:
-        CreateCaughtBallSprite(&sMonSummaryScreen->currentMon);
         break;
     case 7:
-        if (sMonSummaryScreen->summary.ailment != AILMENT_NONE)
-            PositionStatusSlidingWindow(10, -2);
-        DrawPokerusCuredSymbol(&sMonSummaryScreen->currentMon);
-        data[1] = 0;
+        RemoveAndCreateMonMarkingsSprite(&sMonSummaryScreen->currentMon);
         break;
     case 8:
+        CreateCaughtBallSprite(&sMonSummaryScreen->currentMon);
+        break;
+    case 9:
+        CreateHeldItemSprite(&sMonSummaryScreen->currentMon);
+        break;
+    case 10:
+    #if !CONFIG_MERRP_ICON_SYSTEM
+        FreeMonIconPalettes();
+        LoadMonIconPalette(sMonSummaryScreen->summary.species2);
+    #endif
+    #ifdef POKEMON_EXPANSION
+        sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_MON_ICON] = CreateMonIcon(sMonSummaryScreen->summary.species2, SpriteCB_MonIcon, 20, 47, 1, sMonSummaryScreen->summary.pid);
+    #else
+        sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_MON_ICON] = CreateMonIcon(sMonSummaryScreen->summary.species2, SpriteCB_MonIcon, 20, 47, 1, sMonSummaryScreen->summary.pid, TRUE);
+    #endif
+    #if CONFIG_MERRP_ICON_SYSTEM
+        SetMonIconPalette(&sMonSummaryScreen->currentMon, &gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_MON_ICON]], IndexOfSpritePaletteTag(TAG_MON_ICON));
+    #endif
+        gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_MON_ICON]].hFlip = !IsMonSpriteNotFlipped(sMonSummaryScreen->summary.species2);
+        SetSpriteInvisibility(SPRITE_ARR_ID_MON_ICON, TRUE);
+        break;
+    case 11:
+        CreateSetStatusSprite();
+        data[1] = 0;
+        break;
+    case 12:
         sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_MON] = LoadMonGfxAndSprite(&sMonSummaryScreen->currentMon, &data[1]);
         if (sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_MON] == SPRITE_NONE)
             return;
         gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_MON]].data[2] = 1;
-        TryDrawExperienceProgressBar();
         data[1] = 0;
         break;
-    case 9:
+    case 13:
+        ConfigureHealthBarSprites();
+        break;
+    case 14:
+        ConfigureExpBarSprites();
+        break;
+    case 15:
         SetTypeIcons();
         break;
-    case 10:
+    case 16:
         PrintMonInfo();
         break;
-    case 11:
+    case 17:
         PrintPageSpecificText(sMonSummaryScreen->currPageIndex);
-        LimitEggSummaryPageDisplay();
         break;
-    case 12:
+    case 18:
         gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_MON]].data[2] = 0;
         break;
     default:
-        if (!MenuHelpers_ShouldWaitForLinkRecv() && !FuncIsActiveTask(Task_SlideStatusWindow))
+        if (MenuHelpers_ShouldWaitForLinkRecv() == 0)
         {
             data[0] = 0;
             gTasks[taskId].func = Task_HandleInput;
@@ -2079,12 +1989,12 @@ static s8 AdvanceMonIndex(s8 delta)
 {
     struct Pokemon *mon = sMonSummaryScreen->monList.mons;
 
-    if (sMonSummaryScreen->currPageIndex == PSS_PAGE_INFO)
+    if (sMonSummaryScreen->currPageIndex == PSS_PAGE_MEMO)
     {
         if (delta == -1 && sMonSummaryScreen->curMonIndex == 0)
-            return -1;
+            return sMonSummaryScreen->maxMonIndex;
         else if (delta == 1 && sMonSummaryScreen->curMonIndex >= sMonSummaryScreen->maxMonIndex)
-            return -1;
+            return 0;
         else
             return sMonSummaryScreen->curMonIndex + delta;
     }
@@ -2095,8 +2005,10 @@ static s8 AdvanceMonIndex(s8 delta)
         do
         {
             index += delta;
-            if (index < 0 || index > sMonSummaryScreen->maxMonIndex)
-                return -1;
+            if (index < 0)
+                index = sMonSummaryScreen->maxMonIndex;
+            else if (index > sMonSummaryScreen->maxMonIndex)
+                index = 0;
         } while (GetMonData(&mon[index], MON_DATA_IS_EGG));
         return index;
     }
@@ -2122,8 +2034,10 @@ static s8 AdvanceMultiBattleMonIndex(s8 delta)
         const s8 *order = sMultiBattleOrder;
 
         arrId += delta;
-        if (arrId < 0 || arrId >= PARTY_SIZE)
-            return -1;
+        if (arrId < 0)
+            arrId = PARTY_SIZE;
+        else if (arrId >= PARTY_SIZE)
+            arrId = 0;
         index = order[arrId];
         if (IsValidToViewInMulti(&mons[index]) == TRUE)
             return index;
@@ -2142,188 +2056,128 @@ static bool8 IsValidToViewInMulti(struct Pokemon *mon)
 
 static void ChangePage(u8 taskId, s8 delta)
 {
-    struct PokeSummary *summary = &sMonSummaryScreen->summary;
     s16 *data = gTasks[taskId].data;
-    u32 currPageIndex;
 
-    if (summary->isEgg)
+    if (sMonSummaryScreen->minPageIndex == sMonSummaryScreen->maxPageIndex)
         return;
     else if (delta == -1 && sMonSummaryScreen->currPageIndex == sMonSummaryScreen->minPageIndex)
-        return;
+        sMonSummaryScreen->currPageIndex = sMonSummaryScreen->maxPageIndex;
     else if (delta == 1 && sMonSummaryScreen->currPageIndex == sMonSummaryScreen->maxPageIndex)
-        return;
+        sMonSummaryScreen->currPageIndex = sMonSummaryScreen->minPageIndex;
+    else
+        sMonSummaryScreen->currPageIndex += delta;
 
+    if (sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES)
+        DecompressDataWithHeaderWram(gSummaryScreenDppPageMoveDetailsTilemap, sMonSummaryScreen->moveDetailTilemapBuffer);
+    else
+        DecompressDataWithHeaderWram(gSummaryScreenDppPageContestMoveDetailsTilemap, sMonSummaryScreen->moveDetailTilemapBuffer);
+
+    DecompressDataWithHeaderWram(sPageTilemaps[sMonSummaryScreen->currPageIndex], sMonSummaryScreen->bgTilemapBufferPage);
     PlaySE(SE_SELECT);
-    ClearPageWindowTilemaps(sMonSummaryScreen->currPageIndex);
-    currPageIndex = sMonSummaryScreen->currPageIndex += delta;
+    ClearWindowTilemap(PSS_LABEL_PANE_RIGHT);
+    ScheduleBgCopyTilemapToVram(0);
     data[0] = 0;
-    if (delta == 1)
-        SetTaskFuncWithFollowupFunc(taskId, PssScrollRight, gTasks[taskId].func);
-    else
-        SetTaskFuncWithFollowupFunc(taskId, PssScrollLeft, gTasks[taskId].func);
-    CreateTextPrinterTask(currPageIndex);
-    HidePageSpecificSprites();
-
-    if (currPageIndex == PSS_PAGE_SKILLS
-        || (currPageIndex + delta) == PSS_PAGE_SKILLS)
-    {
-        struct Pokemon *mon = &sMonSummaryScreen->currentMon;
-
-        if (sMonSummaryScreen->skillsPageMode != SUMMARY_SKILLS_MODE_STATS)
-            sMonSummaryScreen->skillsPageMode = SUMMARY_SKILLS_MODE_STATS;
-
-        ShowUtilityPrompt(sMonSummaryScreen->skillsPageMode);
-        ExtractMonSkillStatsData(mon, summary);
-        BufferLeftColumnStats();
-        BufferRightColumnStats();
-    }
-    else
-    {
-        ShowUtilityPrompt(SUMMARY_MODE_NORMAL);
-    }
+    SetTaskFuncWithFollowupFunc(taskId, ChangePageTask, gTasks[taskId].func);
 }
 
-static void PssScrollRight(u8 taskId) // Scroll right
+static void ChangePageTask(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
-    if (data[0] == 0)
+
+    switch (data[0])
     {
-        if (sMonSummaryScreen->bgDisplayOrder == 0)
-        {
-            data[1] = 1;
-            SetBgAttribute(1, BG_ATTR_PRIORITY, 1);
-            SetBgAttribute(2, BG_ATTR_PRIORITY, 2);
-            ScheduleBgCopyTilemapToVram(1);
-        }
-        else
-        {
-            data[1] = 2;
-            SetBgAttribute(2, BG_ATTR_PRIORITY, 1);
-            SetBgAttribute(1, BG_ATTR_PRIORITY, 2);
+        case 0:
+            HidePageSpecificSprites();
+            data[0]++;
+            break;
+        case 1:
+            SetBgTilemapBuffer(2, sMonSummaryScreen->bgTilemapBufferPage);
             ScheduleBgCopyTilemapToVram(2);
-        }
-        ChangeBgX(data[1], 0, BG_COORD_SET);
-        SetBgTilemapBuffer(data[1], sMonSummaryScreen->bgTilemapBuffers[sMonSummaryScreen->currPageIndex][0]);
-        ShowBg(1);
-        ShowBg(2);
+            data[0]++;
+            break;
+        case 2:
+            SetHealthBarSprites();
+            SetExpBarSprites();
+            SetTypeIcons();
+            data[0]++;
+            break;
+        case 3:
+            PrintPageSpecificText(sMonSummaryScreen->currPageIndex);
+            data[0]++;
+            break;
+        case 4:
+            SetBgTilemapBuffer(1, sMonSummaryScreen->moveDetailTilemapBuffer);
+            ScheduleBgCopyTilemapToVram(1);
+            data[0]++;
+            break;
+        case 5:
+            data[0] = 0;
+            SwitchTaskToFollowupFunc(taskId);
+            break;
     }
-    ChangeBgX(data[1], 0x2000, BG_COORD_ADD);
-    data[0] += 32;
-    if (data[0] > 0xFF)
-        gTasks[taskId].func = PssScrollRightEnd;
-}
-
-static void PssScrollRightEnd(u8 taskId) // display right
-{
-    s16 *data = gTasks[taskId].data;
-    sMonSummaryScreen->bgDisplayOrder ^= 1;
-    data[1] = 0;
-    data[0] = 0;
-    DrawPagination();
-    PutPageWindowTilemaps(sMonSummaryScreen->currPageIndex);
-    SetTypeIcons();
-    TryDrawExperienceProgressBar();
-    SwitchTaskToFollowupFunc(taskId);
-}
-
-static void PssScrollLeft(u8 taskId) // Scroll left
-{
-    s16 *data = gTasks[taskId].data;
-    // to fix a specific lag in writing to the stat label
-    if (sMonSummaryScreen->currPageIndex == PSS_PAGE_SKILLS)
-        ChangeStatLabel(SUMMARY_SKILLS_MODE_STATS);
-    if (data[0] == 0)
-    {
-        if (sMonSummaryScreen->bgDisplayOrder == 0)
-            data[1] = 2;
-        else
-            data[1] = 1;
-        ChangeBgX(data[1], 0x10000, BG_COORD_SET);
-    }
-    ChangeBgX(data[1], 0x2000, BG_COORD_SUB);
-    data[0] += 32;
-    if (data[0] > 0xFF)
-        gTasks[taskId].func = PssScrollLeftEnd;
-}
-
-static void PssScrollLeftEnd(u8 taskId) // display left
-{
-    s16 *data = gTasks[taskId].data;
-    if (sMonSummaryScreen->bgDisplayOrder == 0)
-    {
-        SetBgAttribute(1, BG_ATTR_PRIORITY, 1);
-        SetBgAttribute(2, BG_ATTR_PRIORITY, 2);
-        ScheduleBgCopyTilemapToVram(2);
-    }
-    else
-    {
-        SetBgAttribute(2, BG_ATTR_PRIORITY, 1);
-        SetBgAttribute(1, BG_ATTR_PRIORITY, 2);
-        ScheduleBgCopyTilemapToVram(1);
-    }
-    if (sMonSummaryScreen->currPageIndex > 1)
-    {
-        SetBgTilemapBuffer(data[1], sMonSummaryScreen->bgTilemapBuffers[sMonSummaryScreen->currPageIndex - 1][0]);
-        ChangeBgX(data[1], 0x10000, BG_COORD_SET);
-    }
-    ShowBg(1);
-    ShowBg(2);
-    sMonSummaryScreen->bgDisplayOrder ^= 1;
-    data[1] = 0;
-    data[0] = 0;
-    DrawPagination();
-    PutPageWindowTilemaps(sMonSummaryScreen->currPageIndex);
-    SetTypeIcons();
-    TryDrawExperienceProgressBar();
-    SwitchTaskToFollowupFunc(taskId);
-}
-
-static void TryDrawExperienceProgressBar(void)
-{
-    if (sMonSummaryScreen->currPageIndex == PSS_PAGE_SKILLS)
-        DrawExperienceProgressBar(&sMonSummaryScreen->currentMon);
 }
 
 static void SwitchToMoveSelection(u8 taskId)
 {
-    enum Move move;
+    s16 *data = gTasks[taskId].data;
 
     sMonSummaryScreen->firstMoveIndex = 0;
-    move = sMonSummaryScreen->summary.moves[sMonSummaryScreen->firstMoveIndex];
-    ClearWindowTilemap(PSS_LABEL_WINDOW_PORTRAIT_SPECIES);
-    if (!gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_STATUS]].invisible)
-        ClearWindowTilemap(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATUS);
-    PositionPowerAccSlidingWindow(9, -3);
-    PositionAppealJamSlidingWindow(9, -3, move);
-    if (!sMonSummaryScreen->lockMovesFlag)
-    {
-        if (ShouldShowMoveRelearner())
-            ClearWindowTilemap(PSS_LABEL_WINDOW_PROMPT_RELEARN);
+    data[1] = sMonSummaryScreen->summary.moves[sMonSummaryScreen->firstMoveIndex];
 
-        ShowUtilityPrompt(SUMMARY_MODE_SELECT_MOVE);
-    }
-    else
-    {
-        ShowUtilityPrompt(SUMMARY_MODE_NORMAL);
-    }
-
-    TilemapFiveMovesDisplay(sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_BATTLE_MOVES][0], 3, FALSE);
-    TilemapFiveMovesDisplay(sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_CONTEST_MOVES][0], 1, FALSE);
-    PrintMoveDetails(move);
-    PrintNewMoveDetailsOrCancelText();
-    SetNewMoveTypeIcon();
-    ScheduleBgCopyTilemapToVram(0);
-    ScheduleBgCopyTilemapToVram(1);
-    ScheduleBgCopyTilemapToVram(2);
-    CreateMoveSelectorSprites(SPRITE_ARR_ID_MOVE_SELECTOR1);
     gTasks[taskId].func = Task_HandleInput_MoveSelect;
+    SetTaskFuncWithFollowupFunc(taskId, Task_SwitchToMoveDetails, gTasks[taskId].func);
+}
+
+static void Task_SwitchToMoveDetails(u8 taskId)
+{
+    s16 *data = gTasks[taskId].data;
+
+    switch (data[0])
+    {
+        case 0:
+            HideSummaryIcon(SPRITE_ARR_ID_SHINY);
+            DestroySpriteAndFreeResources(&gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_MON]]);
+            SetSpriteInvisibility(SPRITE_ARR_ID_ITEM, TRUE);
+            SetSpriteInvisibility(SPRITE_ARR_ID_STATUS, TRUE);
+            StopPokemonAnimations();
+            sMonSummaryScreen->markingsSprite->x = 257;
+            sMonSummaryScreen->markingsSprite->y = 332;
+            ClearWindowTilemap(PSS_LABEL_PANE_LEFT_MOVE);
+            ScheduleBgCopyTilemapToVram(0);
+            data[0]++;
+            break;
+        case 1:
+            PrintNewMoveDetailsOrCancelText();
+            PutWindowTilemap(PSS_LABEL_PANE_RIGHT_BOTTOM);
+            if (sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES
+                || sMonSummaryScreen->currPageIndex == PSS_PAGE_CONTEST_MOVES)
+            {
+                PutWindowTilemap(PSS_LABEL_PANE_RIGHT_PP);
+                ScheduleBgCopyTilemapToVram(0);
+            }
+            SetNewMoveTypeIcon();
+            PrintInfoBar(sMonSummaryScreen->currPageIndex, TRUE);
+            CreateMoveSelectorSprites(SPRITE_ARR_ID_MOVE_SELECTOR1);
+            data[0]++;
+            break;
+        case 2:
+            ChangeBgX(1, 0, 0);
+            PrintMoveDetails(data[1]);
+            PutWindowTilemap(PSS_LABEL_PANE_LEFT_MOVE);
+            data[0]++;
+            break;
+        case 3:
+            data[0] = 0;
+            SwitchTaskToFollowupFunc(taskId);
+            break;
+    }
 }
 
 static void Task_HandleInput_MoveSelect(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
 
-    if (MenuHelpers_ShouldWaitForLinkRecv() != TRUE)
+    if (MenuHelpers_ShouldWaitForLinkRecv() != 1)
     {
         if (JOY_NEW(DPAD_UP))
         {
@@ -2335,19 +2189,32 @@ static void Task_HandleInput_MoveSelect(u8 taskId)
             data[0] = 4;
             ChangeSelectedMove(data, 1, &sMonSummaryScreen->firstMoveIndex);
         }
+        else if (CONFIG_CAN_SWITCH_PAGES_WHILE_DETAILS_ARE_UP && (JOY_NEW(DPAD_LEFT) || GetLRKeysPressed() == MENU_L_PRESSED || JOY_NEW(DPAD_RIGHT) || GetLRKeysPressed() == MENU_R_PRESSED))
+        {
+            if (sMonSummaryScreen->maxPageIndex > PSS_PAGE_BATTLE_MOVES)
+            {
+                if (sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES)
+                    sMonSummaryScreen->currPageIndex = PSS_PAGE_CONTEST_MOVES;
+                else
+                    sMonSummaryScreen->currPageIndex = PSS_PAGE_BATTLE_MOVES;
+
+                DecompressDataWithHeaderWram(sPageTilemaps[sMonSummaryScreen->currPageIndex], sMonSummaryScreen->bgTilemapBufferPage);
+                PlaySE(SE_SELECT);
+                data[0] = 0;
+                gTasks[taskId].func = Task_SwitchPageInMoveSelect;
+            }
+        }
         else if (JOY_NEW(A_BUTTON))
         {
             if (sMonSummaryScreen->lockMovesFlag == TRUE
-                || (sMonSummaryScreen->newMove == MOVE_NONE && sMonSummaryScreen->firstMoveIndex == MAX_MON_MOVES))
+             || (sMonSummaryScreen->newMove == MOVE_NONE && sMonSummaryScreen->firstMoveIndex == MAX_MON_MOVES))
             {
                 PlaySE(SE_SELECT);
-                ShowUtilityPrompt(SUMMARY_MODE_NORMAL);
                 CloseMoveSelectMode(taskId);
             }
             else if (HasMoreThanOneMove() == TRUE)
             {
                 PlaySE(SE_SELECT);
-                ShowUtilityPrompt(SUMMARY_MODE_SELECT_MOVE);
                 SwitchToMovePositionSwitchMode(taskId);
             }
             else
@@ -2360,6 +2227,76 @@ static void Task_HandleInput_MoveSelect(u8 taskId)
             PlaySE(SE_SELECT);
             CloseMoveSelectMode(taskId);
         }
+    }
+}
+ void Task_SwitchPageInMoveSelect(u8 taskId)
+{
+    s16 *data = gTasks[taskId].data;
+
+    switch (data[0])
+    {
+        case 0:
+            ClearWindowTilemap(PSS_LABEL_PANE_RIGHT);
+            ClearWindowTilemap(PSS_LABEL_PANE_LEFT_MOVE);
+            #if CONFIG_PHYSICAL_SPECIAL_SPLIT || CONFIG_SHOW_ICONS_FOR_OLD_SPLIT
+            DestroySplitIcon();
+            #endif
+            ScheduleBgCopyTilemapToVram(0);
+            data[0]++;
+            break;
+        case 1:
+            if (sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES)
+            {
+                if (sMonSummaryScreen->newMove != MOVE_NONE)
+                    DecompressDataWithHeaderWram(gSummaryScreenDppPageNewMoveTilemap, sMonSummaryScreen->bgTilemapBufferPage);
+                else
+                    DecompressDataWithHeaderWram(gSummaryScreenDppPageMovesTilemap, sMonSummaryScreen->bgTilemapBufferPage);
+                DecompressDataWithHeaderWram(gSummaryScreenDppPageMoveDetailsTilemap, sMonSummaryScreen->moveDetailTilemapBuffer);
+            }
+            else
+            {
+                if (sMonSummaryScreen->newMove != MOVE_NONE)
+                    DecompressDataWithHeaderWram(gSummaryScreenDppPageContestNewMoveTilemap, sMonSummaryScreen->bgTilemapBufferPage);
+                else
+                    DecompressDataWithHeaderWram(gSummaryScreenDppPageContestMovesTilemap, sMonSummaryScreen->bgTilemapBufferPage);
+                DecompressDataWithHeaderWram(gSummaryScreenDppPageContestMoveDetailsTilemap, sMonSummaryScreen->moveDetailTilemapBuffer);
+            }
+            SetBgTilemapBuffer(2, sMonSummaryScreen->bgTilemapBufferPage);
+            SetBgTilemapBuffer(1, sMonSummaryScreen->moveDetailTilemapBuffer);
+            ScheduleBgCopyTilemapToVram(1);
+            ScheduleBgCopyTilemapToVram(2);
+            data[0]++;
+            break;
+        case 2:
+            if (sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES)
+                PrintBattleMoves();
+            else
+                PrintContestMoves();
+            data[0]++;
+            break;
+        case 3:
+            PrintNewMoveDetailsOrCancelText();
+            PutWindowTilemap(PSS_LABEL_PANE_RIGHT_BOTTOM);
+            if (sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES
+                || sMonSummaryScreen->currPageIndex == PSS_PAGE_CONTEST_MOVES)
+            {
+                PutWindowTilemap(PSS_LABEL_PANE_RIGHT_PP);
+                ScheduleBgCopyTilemapToVram(0);
+            }
+            SetTypeIcons();
+            PrintInfoBar(sMonSummaryScreen->currPageIndex, TRUE);
+            data[0]++;
+            break;
+        case 4:
+            if (sMonSummaryScreen->firstMoveIndex != MAX_MON_MOVES)
+                PrintMoveDetails(sMonSummaryScreen->summary.moves[sMonSummaryScreen->firstMoveIndex]);
+            PutWindowTilemap(PSS_LABEL_PANE_LEFT_MOVE);
+            data[0]++;
+            break;
+        case 5:
+            data[0] = 0;
+            gTasks[taskId].func = Task_HandleInput_MoveSelect;
+            break;
     }
 }
 
@@ -2377,7 +2314,7 @@ static bool8 HasMoreThanOneMove(void)
 static void ChangeSelectedMove(s16 *taskData, s8 direction, u8 *moveIndexPtr)
 {
     s8 i, newMoveIndex;
-    enum Move move;
+    u16 move;
 
     PlaySE(SE_SELECT);
     newMoveIndex = *moveIndexPtr;
@@ -2398,30 +2335,19 @@ static void ChangeSelectedMove(s16 *taskData, s8 direction, u8 *moveIndexPtr)
         if (move != 0)
             break;
     }
-    DrawContestMoveHearts(move);
     ScheduleBgCopyTilemapToVram(1);
     ScheduleBgCopyTilemapToVram(2);
     PrintMoveDetails(move);
-    if ((*moveIndexPtr == MAX_MON_MOVES && sMonSummaryScreen->newMove == MOVE_NONE)
-        || taskData[1] == 1)
-    {
-        ClearWindowTilemap(PSS_LABEL_WINDOW_PORTRAIT_SPECIES);
-        if (!gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_STATUS]].invisible)
-            ClearWindowTilemap(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATUS);
+
+    if ((*moveIndexPtr == MAX_MON_MOVES && sMonSummaryScreen->newMove == MOVE_NONE) || taskData[1] == 1)
         ScheduleBgCopyTilemapToVram(0);
-        PositionPowerAccSlidingWindow(9, -3);
-        PositionAppealJamSlidingWindow(9, -3, move);
-    }
-    if (*moveIndexPtr != MAX_MON_MOVES
-        && newMoveIndex == MAX_MON_MOVES
-        && sMonSummaryScreen->newMove == MOVE_NONE)
+
+    if (*moveIndexPtr != MAX_MON_MOVES && newMoveIndex == MAX_MON_MOVES && sMonSummaryScreen->newMove == MOVE_NONE)
     {
-        ClearWindowTilemap(PSS_LABEL_WINDOW_MOVES_POWER_ACC);
-        ClearWindowTilemap(PSS_LABEL_WINDOW_MOVES_APPEAL_JAM);
-        DestroyCategoryIcon();
+        #if CONFIG_PHYSICAL_SPECIAL_SPLIT || CONFIG_SHOW_ICONS_FOR_OLD_SPLIT
+        DestroySplitIcon();
+        #endif
         ScheduleBgCopyTilemapToVram(0);
-        PositionPowerAccSlidingWindow(0, 3);
-        PositionAppealJamSlidingWindow(0, 3, 0);
     }
 
     *moveIndexPtr = newMoveIndex;
@@ -2434,27 +2360,65 @@ static void ChangeSelectedMove(s16 *taskData, s8 direction, u8 *moveIndexPtr)
 
 static void CloseMoveSelectMode(u8 taskId)
 {
-    DestroyMoveSelectorSprites(SPRITE_ARR_ID_MOVE_SELECTOR1);
-    if (ShouldShowMoveRelearner())
-        PutWindowTilemap(PSS_LABEL_WINDOW_PROMPT_RELEARN);
+    s16 *data = gTasks[taskId].data;
+    data[0] = 0;
 
-    ShowUtilityPrompt(SUMMARY_MODE_NORMAL);
-    PrintMoveDetails(0);
-    TilemapFiveMovesDisplay(sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_BATTLE_MOVES][0], 3, TRUE);
-    TilemapFiveMovesDisplay(sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_CONTEST_MOVES][0], 1, TRUE);
-    AddAndFillMoveNamesWindow(); // This function seems to have no effect.
-    if (sMonSummaryScreen->firstMoveIndex != MAX_MON_MOVES)
-    {
-        ClearWindowTilemap(PSS_LABEL_WINDOW_MOVES_POWER_ACC);
-        ClearWindowTilemap(PSS_LABEL_WINDOW_MOVES_APPEAL_JAM);
-        DestroyCategoryIcon();
-        PositionPowerAccSlidingWindow(0, 3);
-        PositionAppealJamSlidingWindow(0, 3, 0);
-    }
-    ScheduleBgCopyTilemapToVram(0);
-    ScheduleBgCopyTilemapToVram(1);
-    ScheduleBgCopyTilemapToVram(2);
     gTasks[taskId].func = Task_HandleInput;
+    SetTaskFuncWithFollowupFunc(taskId, Task_SwitchFromMoveDetails, gTasks[taskId].func);
+}
+
+static void Task_SwitchFromMoveDetails(u8 taskId)
+{
+    s16 *data = gTasks[taskId].data;
+
+    switch (data[0])
+    {
+        case 0:
+            DestroyMoveSelectorSprites(SPRITE_ARR_ID_MOVE_SELECTOR1);
+            PrintMoveDetails(0);
+            SetSpriteInvisibility(SPRITE_ARR_ID_TYPE, TRUE);
+            SetSpriteInvisibility(SPRITE_ARR_ID_TYPE + 1, TRUE);
+            SetSpriteInvisibility(SPRITE_ARR_ID_MON_ICON, TRUE);
+            #if CONFIG_PHYSICAL_SPECIAL_SPLIT || CONFIG_SHOW_ICONS_FOR_OLD_SPLIT
+            DestroySplitIcon();
+            #endif
+            data[0]++;
+            break;
+        case 1:
+            ChangeBgX(1, 0x10000, 0);
+            data[1] = 0;
+            data[0]++;
+            break;
+        case 2:
+            sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_MON] = LoadMonGfxAndSprite(&sMonSummaryScreen->currentMon, &data[1]);
+            gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_MON]].callback = SpriteCallbackDummy;
+            if (sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_MON] != SPRITE_NONE)
+                data[0]++;
+            break;
+        case 3:
+            PutWindowTilemap(PSS_LABEL_PANE_LEFT_TOP);
+            PutWindowTilemap(PSS_LABEL_PANE_LEFT_BOTTOM);
+            PutWindowTilemap(PSS_LABEL_PANE_RIGHT);
+
+            if (GetMonData(&sMonSummaryScreen->currentMon, MON_DATA_HELD_ITEM))
+                SetSpriteInvisibility(SPRITE_ARR_ID_ITEM, FALSE);
+
+            CreateSetStatusSprite();
+            sMonSummaryScreen->markingsSprite->x = 24;
+            sMonSummaryScreen->markingsSprite->y = 132;
+            PrintInfoBar(sMonSummaryScreen->currPageIndex, FALSE);
+            if (IsMonShiny(&sMonSummaryScreen->currentMon))
+                ShowSummaryIcon(SPRITE_ARR_ID_SHINY, &sSpriteTemplate_SummaryShiny, 72, 56);
+            data[0]++;
+            break;
+        case 4:
+            ScheduleBgCopyTilemapToVram(0);
+            ScheduleBgCopyTilemapToVram(1);
+            ScheduleBgCopyTilemapToVram(2);
+            data[0] = 0;
+            SwitchTaskToFollowupFunc(taskId);
+            break;
+    }
 }
 
 static void SwitchToMovePositionSwitchMode(u8 taskId)
@@ -2497,7 +2461,7 @@ static void Task_HandleInput_MovePositionSwitch(u8 taskId)
 
 static void ExitMovePositionSwitchMode(u8 taskId, bool8 swapMoves)
 {
-    enum Move move;
+    u16 move;
 
     PlaySE(SE_SELECT);
     SetMainMoveSelectorColor(0);
@@ -2523,7 +2487,6 @@ static void ExitMovePositionSwitchMode(u8 taskId, bool8 swapMoves)
 
     move = sMonSummaryScreen->summary.moves[sMonSummaryScreen->firstMoveIndex];
     PrintMoveDetails(move);
-    DrawContestMoveHearts(move);
     ScheduleBgCopyTilemapToVram(1);
     ScheduleBgCopyTilemapToVram(2);
     gTasks[taskId].func = Task_HandleInput_MoveSelect;
@@ -2531,10 +2494,10 @@ static void ExitMovePositionSwitchMode(u8 taskId, bool8 swapMoves)
 
 static void SwapMonMoves(struct Pokemon *mon, u8 moveIndex1, u8 moveIndex2)
 {
-    struct PokeSummary *summary = &sMonSummaryScreen->summary;
+    struct PokeSummary* summary = &sMonSummaryScreen->summary;
 
-    enum Move move1 = summary->moves[moveIndex1];
-    enum Move move2 = summary->moves[moveIndex2];
+    u16 move1 = summary->moves[moveIndex1];
+    u16 move2 = summary->moves[moveIndex2];
     u8 move1pp = summary->pp[moveIndex1];
     u8 move2pp = summary->pp[moveIndex2];
     u8 ppBonuses = summary->ppBonuses;
@@ -2566,10 +2529,10 @@ static void SwapMonMoves(struct Pokemon *mon, u8 moveIndex1, u8 moveIndex2)
 
 static void SwapBoxMonMoves(struct BoxPokemon *mon, u8 moveIndex1, u8 moveIndex2)
 {
-    struct PokeSummary *summary = &sMonSummaryScreen->summary;
+    struct PokeSummary* summary = &sMonSummaryScreen->summary;
 
-    enum Move move1 = summary->moves[moveIndex1];
-    enum Move move2 = summary->moves[moveIndex2];
+    u16 move1 = summary->moves[moveIndex1];
+    u16 move2 = summary->moves[moveIndex2];
     u8 move1pp = summary->pp[moveIndex1];
     u8 move2pp = summary->pp[moveIndex2];
     u8 ppBonuses = summary->ppBonuses;
@@ -2624,13 +2587,20 @@ static void Task_HandleReplaceMoveInput(u8 taskId)
                 data[0] = 4;
                 ChangeSelectedMove(data, 1, &sMonSummaryScreen->firstMoveIndex);
             }
-            else if (JOY_NEW(DPAD_LEFT) || GetLRKeysPressed() == MENU_L_PRESSED)
+            else if (CONFIG_CAN_SWITCH_PAGES_WHILE_DETAILS_ARE_UP && (JOY_NEW(DPAD_LEFT) || GetLRKeysPressed() == MENU_L_PRESSED || JOY_NEW(DPAD_RIGHT) || GetLRKeysPressed() == MENU_R_PRESSED))
             {
-                ChangePage(taskId, -1);
-            }
-            else if (JOY_NEW(DPAD_RIGHT) || GetLRKeysPressed() == MENU_R_PRESSED)
-            {
-                ChangePage(taskId, 1);
+                if (sMonSummaryScreen->maxPageIndex > PSS_PAGE_BATTLE_MOVES)
+                {
+                    if (sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES)
+                        sMonSummaryScreen->currPageIndex = PSS_PAGE_CONTEST_MOVES;
+                    else
+                        sMonSummaryScreen->currPageIndex = PSS_PAGE_BATTLE_MOVES;
+
+                    DecompressDataWithHeaderWram(sPageTilemaps[sMonSummaryScreen->currPageIndex], sMonSummaryScreen->bgTilemapBufferPage);
+                    PlaySE(SE_SELECT);
+                    data[0] = 0;
+                    gTasks[taskId].func = Task_SwitchPageInReplaceMove;
+                }
             }
             else if (JOY_NEW(A_BUTTON))
             {
@@ -2640,13 +2610,13 @@ static void Task_HandleReplaceMoveInput(u8 taskId)
                     PlaySE(SE_SELECT);
                     sMoveSlotToReplace = sMonSummaryScreen->firstMoveIndex;
                     gSpecialVar_0x8005 = sMoveSlotToReplace;
-                    gSpecialVar_Result = TRUE;
                     BeginCloseSummaryScreen(taskId);
                 }
                 else
                 {
                     PlaySE(SE_FAILURE);
                     ShowCantForgetHMsWindow(taskId);
+                    gTasks[taskId].func = Task_ConfirmHMCantForget;
                 }
             }
             else if (JOY_NEW(B_BUTTON))
@@ -2655,487 +2625,146 @@ static void Task_HandleReplaceMoveInput(u8 taskId)
                 PlaySE(SE_SELECT);
                 sMoveSlotToReplace = MAX_MON_MOVES;
                 gSpecialVar_0x8005 = MAX_MON_MOVES;
-                gSpecialVar_Result = FALSE;
                 BeginCloseSummaryScreen(taskId);
             }
         }
     }
 }
 
+static void Task_SwitchPageInReplaceMove(u8 taskId)
+{
+    s16 *data = gTasks[taskId].data;
+
+    switch (data[0])
+    {
+        case 0:
+            ClearWindowTilemap(PSS_LABEL_PANE_RIGHT);
+            ClearWindowTilemap(PSS_LABEL_PANE_LEFT_MOVE);
+            #if CONFIG_PHYSICAL_SPECIAL_SPLIT || CONFIG_SHOW_ICONS_FOR_OLD_SPLIT
+            DestroySplitIcon();
+            #endif
+            ScheduleBgCopyTilemapToVram(0);
+            data[0]++;
+            break;
+        case 1:
+            if (sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES)
+            {
+                if (sMonSummaryScreen->newMove != MOVE_NONE)
+                    DecompressDataWithHeaderWram(gSummaryScreenDppPageNewMoveTilemap, sMonSummaryScreen->bgTilemapBufferPage);
+                else
+                    DecompressDataWithHeaderWram(gSummaryScreenDppPageMovesTilemap, sMonSummaryScreen->bgTilemapBufferPage);
+                DecompressDataWithHeaderWram(gSummaryScreenDppPageMoveDetailsTilemap, sMonSummaryScreen->moveDetailTilemapBuffer);
+            }
+            else
+            {
+                if (sMonSummaryScreen->newMove != MOVE_NONE)
+                    DecompressDataWithHeaderWram(gSummaryScreenDppPageContestNewMoveTilemap, sMonSummaryScreen->bgTilemapBufferPage);
+                else
+                    DecompressDataWithHeaderWram(gSummaryScreenDppPageContestMovesTilemap, sMonSummaryScreen->bgTilemapBufferPage);
+                DecompressDataWithHeaderWram(gSummaryScreenDppPageContestMoveDetailsTilemap, sMonSummaryScreen->moveDetailTilemapBuffer);
+            }
+            SetBgTilemapBuffer(2, sMonSummaryScreen->bgTilemapBufferPage);
+            SetBgTilemapBuffer(1, sMonSummaryScreen->moveDetailTilemapBuffer);
+            ScheduleBgCopyTilemapToVram(1);
+            ScheduleBgCopyTilemapToVram(2);
+            data[0]++;
+            break;
+        case 2:
+            if (sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES)
+                PrintBattleMoves();
+            else
+                PrintContestMoves();
+            data[0]++;
+            break;
+        case 3:
+            PrintNewMoveDetailsOrCancelText();
+            PutWindowTilemap(PSS_LABEL_PANE_RIGHT_BOTTOM);
+            if (sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES
+                || sMonSummaryScreen->currPageIndex == PSS_PAGE_CONTEST_MOVES)
+            {
+                PutWindowTilemap(PSS_LABEL_PANE_RIGHT_PP);
+                ScheduleBgCopyTilemapToVram(0);
+            }
+            SetTypeIcons();
+            PrintInfoBar(sMonSummaryScreen->currPageIndex, TRUE);
+            data[0]++;
+            break;
+        case 4:
+            if (sMonSummaryScreen->firstMoveIndex == MAX_MON_MOVES)
+                PrintMoveDetails(sMonSummaryScreen->newMove);
+            else
+                PrintMoveDetails(sMonSummaryScreen->summary.moves[sMonSummaryScreen->firstMoveIndex]);
+            PutWindowTilemap(PSS_LABEL_PANE_LEFT_MOVE);
+            data[0]++;
+            break;
+        case 5:
+            data[0] = 0;
+            gTasks[taskId].func = Task_HandleReplaceMoveInput;
+            break;
+    }
+}
+
+static void Task_ConfirmHMCantForget(u8 taskId)
+{
+    s16* data = gTasks[taskId].data;
+
+    if (MenuHelpers_ShouldWaitForLinkRecv() != TRUE && gPaletteFade.active != TRUE && JOY_NEW(A_BUTTON))
+    {
+        data[0] = 4;
+        ChangeSelectedMove(data, 0, &sMonSummaryScreen->firstMoveIndex);
+        gTasks[taskId].func = Task_HandleReplaceMoveInput;
+    }
+}
+
 static bool8 CanReplaceMove(void)
 {
-    if (sMonSummaryScreen->firstMoveIndex == MAX_MON_MOVES
+    if (CONFIG_CAN_FORGET_HM_MOVES)
+        return TRUE;
+    else if (sMonSummaryScreen->firstMoveIndex == MAX_MON_MOVES
         || sMonSummaryScreen->newMove == MOVE_NONE
-        || !CannotForgetMove(sMonSummaryScreen->summary.moves[sMonSummaryScreen->firstMoveIndex]))
+        || IsMoveHM(sMonSummaryScreen->summary.moves[sMonSummaryScreen->firstMoveIndex]) != TRUE)
         return TRUE;
     else
         return FALSE;
 }
 
-static void ShowCantForgetHMsWindow(u8 taskId)
+static void PrintTextOnWindow(u8 windowId, const u8 *string, u8 x, u8 y, u8 lineSpacing, u8 colorId)
 {
-    ClearWindowTilemap(PSS_LABEL_WINDOW_MOVES_POWER_ACC);
-    ClearWindowTilemap(PSS_LABEL_WINDOW_MOVES_APPEAL_JAM);
-    gSprites[sMonSummaryScreen->categoryIconSpriteId].invisible = TRUE;
-    ScheduleBgCopyTilemapToVram(0);
-    PositionPowerAccSlidingWindow(0, 3);
-    PositionAppealJamSlidingWindow(0, 3, 0);
-    PrintHMMovesCantBeForgotten();
-    gTasks[taskId].func = Task_HandleInputCantForgetHMsMoves;
+    AddTextPrinterParameterized4(windowId, 1, x, y, 0, lineSpacing, sTextColors[colorId], 0, string);
 }
 
-// This redraws the power/accuracy window when the player scrolls out of the "HM Moves can't be forgotten" message
-static void Task_HandleInputCantForgetHMsMoves(u8 taskId)
+static void PrintTextOnWindowSigned(u8 windowId, const u8 *string, u8 x, s8 y, u8 lineSpacing, u8 colorId)
 {
-    s16 *data = gTasks[taskId].data;
-    enum Move move;
-    if (FuncIsActiveTask(Task_SlidePowerAccWindow) != 1)
+    AddTextPrinterParameterized4(windowId, 1, x, (y < 0 ? 0 : y), 0, lineSpacing, sTextColors[colorId], 0, string);
+}
+
+static void ShowCantForgetHMsWindow(u8 taskId)
+{
+    if (sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES)
     {
-        if (JOY_NEW(DPAD_UP))
-        {
-            data[1] = 1;
-            data[0] = 4;
-            ChangeSelectedMove(&data[0], -1, &sMonSummaryScreen->firstMoveIndex);
-            data[1] = 0;
-            gTasks[taskId].func = Task_HandleReplaceMoveInput;
-        }
-        else if (JOY_NEW(DPAD_DOWN))
-        {
-            data[1] = 1;
-            data[0] = 4;
-            ChangeSelectedMove(&data[0], 1, &sMonSummaryScreen->firstMoveIndex);
-            data[1] = 0;
-            gTasks[taskId].func = Task_HandleReplaceMoveInput;
-        }
-        else if (JOY_NEW(DPAD_LEFT) || GetLRKeysPressed() == MENU_L_PRESSED)
-        {
-            if (sMonSummaryScreen->currPageIndex != PSS_PAGE_BATTLE_MOVES)
-            {
-                ClearWindowTilemap(PSS_LABEL_WINDOW_PORTRAIT_SPECIES);
-                if (!gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_STATUS]].invisible)
-                    ClearWindowTilemap(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATUS);
-                move = sMonSummaryScreen->summary.moves[sMonSummaryScreen->firstMoveIndex];
-                gTasks[taskId].func = Task_HandleReplaceMoveInput;
-                ChangePage(taskId, -1);
-                PositionPowerAccSlidingWindow(9, -2);
-                PositionAppealJamSlidingWindow(9, -2, move);
-            }
-        }
-        else if (JOY_NEW(DPAD_RIGHT) || GetLRKeysPressed() == MENU_R_PRESSED)
-        {
-            if (sMonSummaryScreen->currPageIndex != PSS_PAGE_CONTEST_MOVES)
-            {
-                ClearWindowTilemap(PSS_LABEL_WINDOW_PORTRAIT_SPECIES);
-                if (!gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_STATUS]].invisible)
-                    ClearWindowTilemap(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATUS);
-                move = sMonSummaryScreen->summary.moves[sMonSummaryScreen->firstMoveIndex];
-                gTasks[taskId].func = Task_HandleReplaceMoveInput;
-                ChangePage(taskId, 1);
-                PositionPowerAccSlidingWindow(9, -2);
-                PositionAppealJamSlidingWindow(9, -2, move);
-            }
-        }
-        else if (JOY_NEW(A_BUTTON | B_BUTTON))
-        {
-            ClearWindowTilemap(PSS_LABEL_WINDOW_PORTRAIT_SPECIES);
-            if (!gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_STATUS]].invisible)
-                ClearWindowTilemap(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATUS);
-            move = sMonSummaryScreen->summary.moves[sMonSummaryScreen->firstMoveIndex];
-            PrintMoveDetails(move);
-            ScheduleBgCopyTilemapToVram(0);
-            PositionPowerAccSlidingWindow(9, -3);
-            PositionAppealJamSlidingWindow(9, -3, move);
-            gTasks[taskId].func = Task_HandleReplaceMoveInput;
-        }
+        FillWindowPixelBuffer(PSS_LABEL_PANE_LEFT_MOVE, PIXEL_FILL(0));
+        PrintTextOnWindow(PSS_LABEL_PANE_LEFT_MOVE, sText_Power, 8, POWER_AND_ACCURACY_Y, 0, 1);
+        PrintTextOnWindow(PSS_LABEL_PANE_LEFT_MOVE, sText_Accuracy, 8, POWER_AND_ACCURACY_Y_2, 0, 1);
     }
+    else
+    {
+        FillBgTilemapBufferRect(1, TILE_EMPTY_HEART, 9, 8, 4, 4, 3);
+        PrintTextOnWindow(PSS_LABEL_PANE_LEFT_MOVE, sText_Appeal, 8, POWER_AND_ACCURACY_Y, 0, 1);
+        PrintTextOnWindow(PSS_LABEL_PANE_LEFT_MOVE, sText_Jam, 8, POWER_AND_ACCURACY_Y_2, 0, 1);
+        CopyBgTilemapBufferToVram(1);
+    }
+
+    #if CONFIG_PHYSICAL_SPECIAL_SPLIT || CONFIG_SHOW_ICONS_FOR_OLD_SPLIT
+    gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_SPLIT]].invisible = TRUE;
+    #endif
+
+    PrintTextOnWindow(PSS_LABEL_PANE_LEFT_MOVE, gText_HMMovesCantBeForgotten2, 2, 64, 0, 0);
+    PutWindowTilemap(PSS_LABEL_PANE_LEFT_MOVE);
 }
 
 u8 GetMoveSlotToReplace(void)
 {
     return sMoveSlotToReplace;
-}
-
-static void DrawPagination(void) // Updates the pagination dots at the top of the summary screen
-{
-    u16 *tilemap = Alloc(8 * PSS_PAGE_COUNT);
-    u8 i;
-
-    for (i = 0; i < PSS_PAGE_COUNT; i++)
-    {
-        u8 j = i * 2;
-
-        if (i < sMonSummaryScreen->minPageIndex)
-        {
-            tilemap[j + 0] = 0x40;
-            tilemap[j + 1] = 0x40;
-            tilemap[j + 2 * PSS_PAGE_COUNT] = 0x50;
-            tilemap[j + 2 * PSS_PAGE_COUNT + 1] = 0x50;
-        }
-        else if (i > sMonSummaryScreen->maxPageIndex)
-        {
-            tilemap[j + 0] = 0x4A;
-            tilemap[j + 1] = 0x4A;
-            tilemap[j + 2 * PSS_PAGE_COUNT] = 0x5A;
-            tilemap[j + 2 * PSS_PAGE_COUNT + 1] = 0x5A;
-        }
-        else if (i < sMonSummaryScreen->currPageIndex)
-        {
-            tilemap[j + 0] = 0x46;
-            tilemap[j + 1] = 0x47;
-            tilemap[j + 2 * PSS_PAGE_COUNT] = 0x56;
-            tilemap[j + 2 * PSS_PAGE_COUNT + 1] = 0x57;
-        }
-        else if (i == sMonSummaryScreen->currPageIndex)
-        {
-            if (i != sMonSummaryScreen->maxPageIndex)
-            {
-                tilemap[j + 0] = 0x41;
-                tilemap[j + 1] = 0x42;
-                tilemap[j + 2 * PSS_PAGE_COUNT] = 0x51;
-                tilemap[j + 2 * PSS_PAGE_COUNT + 1] = 0x52;
-            }
-            else
-            {
-                tilemap[j + 0] = 0x4B;
-                tilemap[j + 1] = 0x4C;
-                tilemap[j + 2 * PSS_PAGE_COUNT] = 0x5B;
-                tilemap[j + 2 * PSS_PAGE_COUNT + 1] = 0x5C;
-            }
-        }
-        else if (i != sMonSummaryScreen->maxPageIndex)
-        {
-            tilemap[j + 0] = 0x43;
-            tilemap[j + 1] = 0x44;
-            tilemap[j + 2 * PSS_PAGE_COUNT] = 0x53;
-            tilemap[j + 2 * PSS_PAGE_COUNT + 1] = 0x54;
-        }
-        else
-        {
-            tilemap[j + 0] = 0x48;
-            tilemap[j + 1] = 0x49;
-            tilemap[j + 2 * PSS_PAGE_COUNT] = 0x58;
-            tilemap[j + 2 * PSS_PAGE_COUNT + 1] = 0x59;
-        }
-    }
-    CopyToBgTilemapBufferRect_ChangePalette(3, tilemap, 11, 0, PSS_PAGE_COUNT * 2, 2, 16);
-    ScheduleBgCopyTilemapToVram(3);
-    Free(tilemap);
-}
-
-static void CopyNColumnsToTilemap(const struct SlidingWindow *slidingWindow, u16 *tilemapDest, u8 visibleColumns, bool8 isOpeningToTheLeft)
-{
-    u16 i;
-    u16 *alloced = Alloc(slidingWindow->width * 2 * slidingWindow->height);
-    CpuFill16(slidingWindow->defaultTile, alloced, slidingWindow->width * 2 * slidingWindow->height);
-    if (slidingWindow->width != visibleColumns)
-    {
-        if (!isOpeningToTheLeft)
-        {
-            for (i = 0; i < slidingWindow->height; i++)
-                CpuCopy16(&slidingWindow->gfx[visibleColumns + slidingWindow->width * i], &alloced[slidingWindow->width * i], (slidingWindow->width - visibleColumns) * 2);
-        }
-        else
-        {
-            for (i = 0; i < slidingWindow->height; i++)
-                CpuCopy16(&slidingWindow->gfx[slidingWindow->width * i], &alloced[visibleColumns + slidingWindow->width * i], (slidingWindow->width - visibleColumns) * 2);
-        }
-    }
-
-    for (i = 0; i < slidingWindow->height; i++)
-        CpuCopy16(&alloced[slidingWindow->width * i], &tilemapDest[(slidingWindow->top + i) * 32 + slidingWindow->left], slidingWindow->width * 2);
-
-    Free(alloced);
-}
-
-#define tScrollingSpeed data[0]
-#define tVisibleColumns data[1]
-#define tMove           data[2]
-
-static void PositionPowerAccSlidingWindow(u16 visibleColumns, s16 speed)
-{
-    if (speed > sPowerAccSlidingWindow.width)
-        speed = sPowerAccSlidingWindow.width;
-    if (speed == 0 || speed == sPowerAccSlidingWindow.width)
-    {
-        CopyNColumnsToTilemap(&sPowerAccSlidingWindow, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_BATTLE_MOVES][0], speed, TRUE);
-    }
-    else
-    {
-        u8 taskId = FindTaskIdByFunc(Task_SlidePowerAccWindow);
-        if (taskId == TASK_NONE)
-            taskId = CreateTask(Task_SlidePowerAccWindow, 8);
-        gTasks[taskId].tScrollingSpeed = speed;
-        gTasks[taskId].tVisibleColumns = visibleColumns;
-    }
-}
-
-static void Task_SlidePowerAccWindow(u8 taskId)
-{
-    s16 *data = gTasks[taskId].data;
-    tVisibleColumns += tScrollingSpeed;
-    if (tVisibleColumns < 0)
-    {
-        tVisibleColumns = 0;
-    }
-    else if (tVisibleColumns > sPowerAccSlidingWindow.width)
-    {
-        tVisibleColumns = sPowerAccSlidingWindow.width;
-    }
-    CopyNColumnsToTilemap(&sPowerAccSlidingWindow, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_BATTLE_MOVES][0], tVisibleColumns, TRUE);
-    if (tVisibleColumns <= 0 || tVisibleColumns >= sPowerAccSlidingWindow.width)
-    {
-        if (tScrollingSpeed < 0)
-        {
-            if (sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES)
-                PutWindowTilemap(PSS_LABEL_WINDOW_MOVES_POWER_ACC);
-        }
-        else
-        {
-            if (!gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_STATUS]].invisible)
-                PutWindowTilemap(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATUS);
-            PutWindowTilemap(PSS_LABEL_WINDOW_PORTRAIT_SPECIES);
-        }
-        ScheduleBgCopyTilemapToVram(0);
-        DestroyTask(taskId);
-    }
-    ScheduleBgCopyTilemapToVram(1);
-    ScheduleBgCopyTilemapToVram(2);
-}
-
-static void PositionAppealJamSlidingWindow(u16 visibleColumns, s16 speed, enum Move move)
-{
-    if (speed > sAppealJamSlidingWindow.width)
-        speed = sAppealJamSlidingWindow.width;
-
-    if (speed == 0 || speed == sAppealJamSlidingWindow.width)
-    {
-        CopyNColumnsToTilemap(&sAppealJamSlidingWindow, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_CONTEST_MOVES][0], speed, TRUE);
-    }
-    else
-    {
-        u8 taskId = FindTaskIdByFunc(Task_SlideAppealJamWindow);
-        if (taskId == TASK_NONE)
-            taskId = CreateTask(Task_SlideAppealJamWindow, 8);
-        gTasks[taskId].tScrollingSpeed = speed;
-        gTasks[taskId].tVisibleColumns = visibleColumns;
-        gTasks[taskId].tMove = move;
-    }
-}
-
-static void Task_SlideAppealJamWindow(u8 taskId)
-{
-    s16 *data = gTasks[taskId].data;
-    tVisibleColumns += tScrollingSpeed;
-    if (tVisibleColumns < 0)
-    {
-        tVisibleColumns = 0;
-    }
-    else if (tVisibleColumns > sAppealJamSlidingWindow.width)
-    {
-        tVisibleColumns = sAppealJamSlidingWindow.width;
-    }
-    CopyNColumnsToTilemap(&sAppealJamSlidingWindow, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_CONTEST_MOVES][0], tVisibleColumns, TRUE);
-    if (tVisibleColumns <= 0 || tVisibleColumns >= sAppealJamSlidingWindow.width)
-    {
-        if (tScrollingSpeed < 0)
-        {
-            if (sMonSummaryScreen->currPageIndex == PSS_PAGE_CONTEST_MOVES && FuncIsActiveTask(PssScrollRight) == 0)
-                PutWindowTilemap(PSS_LABEL_WINDOW_MOVES_APPEAL_JAM);
-            DrawContestMoveHearts(tMove);
-        }
-        else
-        {
-            if (!gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_STATUS]].invisible)
-            {
-                PutWindowTilemap(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATUS);
-            }
-            PutWindowTilemap(PSS_LABEL_WINDOW_PORTRAIT_SPECIES);
-        }
-        ScheduleBgCopyTilemapToVram(0);
-        DestroyTask(taskId);
-    }
-    ScheduleBgCopyTilemapToVram(1);
-    ScheduleBgCopyTilemapToVram(2);
-}
-
-static void PositionStatusSlidingWindow(u16 visibleColumns, s16 speed)
-{
-    if (speed > sStatusSlidingWindow1.width)
-        speed = sStatusSlidingWindow1.width;
-    if (speed == 0 || speed == sStatusSlidingWindow1.width)
-    {
-        CopyNColumnsToTilemap(&sStatusSlidingWindow1, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_INFO][0], speed, FALSE);
-        CopyNColumnsToTilemap(&sStatusSlidingWindow2, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_INFO][0], speed, FALSE);
-    }
-    else
-    {
-        u8 taskId = CreateTask(Task_SlideStatusWindow, 8);
-        gTasks[taskId].tScrollingSpeed = speed;
-        gTasks[taskId].tVisibleColumns = visibleColumns;
-    }
-}
-
-static void Task_SlideStatusWindow(u8 taskId)
-{
-    s16 *data = gTasks[taskId].data;
-    tVisibleColumns += tScrollingSpeed;
-    if (tVisibleColumns < 0)
-        tVisibleColumns = 0;
-    else if (tVisibleColumns > sStatusSlidingWindow1.width)
-        tVisibleColumns = sStatusSlidingWindow1.width;
-    CopyNColumnsToTilemap(&sStatusSlidingWindow1, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_INFO][0], tVisibleColumns, FALSE);
-    CopyNColumnsToTilemap(&sStatusSlidingWindow2, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_INFO][0], tVisibleColumns, FALSE);
-    ScheduleBgCopyTilemapToVram(3);
-    if (tVisibleColumns <= 0 || tVisibleColumns >= sStatusSlidingWindow1.width)
-    {
-        if (tScrollingSpeed < 0)
-        {
-            CreateSetStatusSprite();
-            PutWindowTilemap(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATUS);
-            ScheduleBgCopyTilemapToVram(0);
-        }
-        DestroyTask(taskId);
-    }
-}
-
-#undef tScrollingSpeed
-#undef tVisibleColumns
-#undef tMove
-
-// Toggles the "Cancel" window that appears when selecting a move
-static void TilemapFiveMovesDisplay(u16 *dst, u16 palette, bool8 remove)
-{
-    u16 i, id;
-
-    palette *= 0x1000;
-    id = 0x56A;
-    if (!remove)
-    {
-        for (i = 0; i < 20; i++)
-        {
-            dst[id + i] = gSummaryScreen_MoveEffect_Cancel_Tilemap[i] + palette;
-            dst[id + i + 0x20] = gSummaryScreen_MoveEffect_Cancel_Tilemap[i] + palette;
-            dst[id + i + 0x40] = gSummaryScreen_MoveEffect_Cancel_Tilemap[i + 20] + palette;
-        }
-    }
-    else // Remove
-    {
-        for (i = 0; i < 20; i++)
-        {
-            dst[id + i] = gSummaryScreen_MoveEffect_Cancel_Tilemap[i + 20] + palette;
-            dst[id + i + 0x20] = gSummaryScreen_MoveEffect_Cancel_Tilemap[i + 40] + palette;
-            dst[id + i + 0x40] = gSummaryScreen_MoveEffect_Cancel_Tilemap[i + 40] + palette;
-        }
-    }
-}
-
-static void DrawPokerusCuredSymbol(struct Pokemon *mon) // This checks if the mon has been cured of pokerus
-{
-    if (ShouldPokemonShowCuredPokerus(mon))
-    {
-        sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_INFO][0][0x223] = 0x2C;
-        sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_INFO][1][0x223] = 0x2C;
-    }
-    else
-    {
-        sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_INFO][0][0x223] = 0x81A;
-        sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_INFO][1][0x223] = 0x81A;
-    }
-    ScheduleBgCopyTilemapToVram(3);
-}
-
-static void SetMonPicBackgroundPalette(bool8 isMonShiny)
-{
-    if (!isMonShiny)
-        SetBgTilemapPalette(3, 1, 4, 8, 8, 0);
-    else
-        SetBgTilemapPalette(3, 1, 4, 8, 8, 5);
-    ScheduleBgCopyTilemapToVram(3);
-}
-
-static void DrawExperienceProgressBar(struct Pokemon *unused)
-{
-    s64 numExpProgressBarTicks;
-    struct PokeSummary *summary = &sMonSummaryScreen->summary;
-    u16 *dst;
-    u8 i;
-
-    if (summary->level < MAX_LEVEL)
-    {
-        u32 expBetweenLevels = gExperienceTables[gSpeciesInfo[summary->species].growthRate][summary->level + 1] - gExperienceTables[gSpeciesInfo[summary->species].growthRate][summary->level];
-        u32 expSinceLastLevel = summary->exp - gExperienceTables[gSpeciesInfo[summary->species].growthRate][summary->level];
-
-        // Calculate the number of 1-pixel "ticks" to illuminate in the experience progress bar.
-        // There are 8 tiles that make up the bar, and each tile has 8 "ticks". Hence, the numerator
-        // is multiplied by 64.
-        numExpProgressBarTicks = expSinceLastLevel * 64 / expBetweenLevels;
-        if (numExpProgressBarTicks == 0 && expSinceLastLevel != 0)
-            numExpProgressBarTicks = 1;
-    }
-    else
-    {
-        numExpProgressBarTicks = 0;
-    }
-
-    dst = &sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_SKILLS][1][0x255];
-    for (i = 0; i < 8; i++)
-    {
-        if (numExpProgressBarTicks > 7)
-            dst[i] = 0x206A;
-        else
-            dst[i] = 0x2062 + (numExpProgressBarTicks % 8);
-        numExpProgressBarTicks -= 8;
-        if (numExpProgressBarTicks < 0)
-            numExpProgressBarTicks = 0;
-    }
-
-    if (GetBgTilemapBuffer(1) == sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_SKILLS][0])
-        ScheduleBgCopyTilemapToVram(1);
-    else
-        ScheduleBgCopyTilemapToVram(2);
-}
-
-static void DrawContestMoveHearts(enum Move move)
-{
-    u16 *tilemap = sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_CONTEST_MOVES][1];
-    u8 i;
-
-    if (move != MOVE_NONE)
-    {
-        // Draw appeal hearts
-        u8 effectValue = gContestEffects[GetMoveContestEffect(move)].appeal;
-        if (effectValue != 0xFF)
-            effectValue /= 10;
-
-        for (i = 0; i < MAX_CONTEST_MOVE_HEARTS; i++)
-        {
-            if (effectValue != 0xFF && i < effectValue)
-                tilemap[(i / 4 * 32) + (i & 3) + 0x1E6] = TILE_FILLED_APPEAL_HEART;
-            else
-                tilemap[(i / 4 * 32) + (i & 3) + 0x1E6] = TILE_EMPTY_APPEAL_HEART;
-        }
-
-        // Draw jam hearts
-        effectValue = gContestEffects[GetMoveContestEffect(move)].jam;
-        if (effectValue != 0xFF)
-            effectValue /= 10;
-
-        for (i = 0; i < MAX_CONTEST_MOVE_HEARTS; i++)
-        {
-            if (effectValue != 0xFF && i < effectValue)
-                tilemap[(i / 4 * 32) + (i & 3) + 0x226] = TILE_FILLED_JAM_HEART;
-            else
-                tilemap[(i / 4 * 32) + (i & 3) + 0x226] = TILE_EMPTY_JAM_HEART;
-        }
-    }
-}
-
-static void LimitEggSummaryPageDisplay(void) // If the Pokémon is an egg, limit the number of pages displayed to 1
-{
-    if (sMonSummaryScreen->summary.isEgg)
-        ChangeBgX(3, 0x10000, BG_COORD_SET);
-    else
-        ChangeBgX(3, 0, BG_COORD_SET);
 }
 
 static void ResetWindows(void)
@@ -3150,209 +2779,99 @@ static void ResetWindows(void)
         sMonSummaryScreen->windowIds[i] = WINDOW_NONE;
 }
 
-static void PrintTextOnWindowWithFont(u8 windowId, const u8 *string, u8 x, u8 y, u8 lineSpacing, u8 colorId, u32 fontId)
-{
-    AddTextPrinterParameterized4(windowId, fontId, x, y, 0, lineSpacing, sTextColors[colorId], 0, string);
-}
-
-static void PrintTextOnWindow(u8 windowId, const u8 *string, u8 x, u8 y, u8 lineSpacing, u8 colorId)
-{
-    PrintTextOnWindowWithFont(windowId, string, x, y, lineSpacing, colorId, FONT_NORMAL);
-}
-
-static void PrintTextOnWindowToFitPx(u8 windowId, const u8 *string, u8 x, u8 y, u8 lineSpacing, u8 colorId, u32 width)
-{
-    u32 fontId = GetFontIdToFit(string, FONT_NORMAL, 0, width);
-    PrintTextOnWindowWithFont(windowId, string, x, y, lineSpacing, colorId, fontId);
-}
-
-static void PrintTextOnWindowToFit(u8 windowId, const u8 *string, u8 x, u8 y, u8 lineSpacing, u8 colorId)
-{
-    PrintTextOnWindowToFitPx(windowId, string, x, y, lineSpacing, colorId, WindowWidthPx(windowId));
-}
-
 static void PrintMonInfo(void)
 {
-    FillWindowPixelBuffer(PSS_LABEL_WINDOW_PORTRAIT_DEX_NUMBER, PIXEL_FILL(0));
-    FillWindowPixelBuffer(PSS_LABEL_WINDOW_PORTRAIT_NICKNAME, PIXEL_FILL(0));
-    FillWindowPixelBuffer(PSS_LABEL_WINDOW_PORTRAIT_SPECIES, PIXEL_FILL(0));
+    FillWindowPixelBuffer(PSS_LABEL_PANE_LEFT_TOP, PIXEL_FILL(0));
+    FillWindowPixelBuffer(PSS_LABEL_PANE_LEFT_BOTTOM, PIXEL_FILL(0));
+
     if (!sMonSummaryScreen->summary.isEgg)
         PrintNotEggInfo();
     else
         PrintEggInfo();
+    PutWindowTilemap(PSS_LABEL_PANE_LEFT_TOP);
+    PutWindowTilemap(PSS_LABEL_PANE_LEFT_BOTTOM);
     ScheduleBgCopyTilemapToVram(0);
 }
 
 static void PrintNotEggInfo(void)
 {
+    u8 x;
     struct Pokemon *mon = &sMonSummaryScreen->currentMon;
     struct PokeSummary *summary = &sMonSummaryScreen->summary;
-    u16 dexNum = SpeciesToPokedexNum(summary->species);
 
-    if (dexNum != 0xFFFF)
-    {
-        u8 digitCount = (NATIONAL_DEX_COUNT > 999 && IsNationalPokedexEnabled()) ? 4 : 3;
-        StringCopy(gStringVar1, &gText_NumberClear01[0]);
-        ConvertIntToDecimalStringN(gStringVar2, dexNum, STR_CONV_MODE_LEADING_ZEROS, digitCount);
-        StringAppend(gStringVar1, gStringVar2);
-        if (!IsMonShiny(mon))
-        {
-            PrintTextOnWindow(PSS_LABEL_WINDOW_PORTRAIT_DEX_NUMBER, gStringVar1, 0, 1, 0, 1);
-            SetMonPicBackgroundPalette(FALSE);
-        }
-        else
-        {
-            PrintTextOnWindow(PSS_LABEL_WINDOW_PORTRAIT_DEX_NUMBER, gStringVar1, 0, 1, 0, 7);
-            SetMonPicBackgroundPalette(TRUE);
-        }
-        PutWindowTilemap(PSS_LABEL_WINDOW_PORTRAIT_DEX_NUMBER);
-    }
-    else
-    {
-        ClearWindowTilemap(PSS_LABEL_WINDOW_PORTRAIT_DEX_NUMBER);
-        if (!IsMonShiny(mon))
-            SetMonPicBackgroundPalette(FALSE);
-        else
-            SetMonPicBackgroundPalette(TRUE);
-    }
+    GetMonNickname(mon, gStringVar1);
+    PrintTextOnWindow(PSS_LABEL_PANE_LEFT_TOP, gStringVar1, 20, 2, 0, 1);
     StringCopy(gStringVar1, gText_LevelSymbol);
     ConvertIntToDecimalStringN(gStringVar2, summary->level, STR_CONV_MODE_LEFT_ALIGN, 3);
     StringAppend(gStringVar1, gStringVar2);
-    PrintTextOnWindow(PSS_LABEL_WINDOW_PORTRAIT_SPECIES, gStringVar1, 24, 17, 0, 1);
-    GetMonNickname(mon, gStringVar1);
-    PrintTextOnWindowToFitPx(PSS_LABEL_WINDOW_PORTRAIT_NICKNAME, gStringVar1, 0, 1, 0, 1, WindowWidthPx(PSS_LABEL_WINDOW_PORTRAIT_NICKNAME) - 9);
-    PrintTextOnWindow(PSS_LABEL_WINDOW_PORTRAIT_SPECIES, gText_Slash, 0, 1, 0, 1);
-    PrintTextOnWindowToFitPx(PSS_LABEL_WINDOW_PORTRAIT_SPECIES, GetSpeciesName(summary->species2), 6, 1, 0, 1, WindowWidthPx(PSS_LABEL_WINDOW_PORTRAIT_SPECIES) - 9);
-    PrintGenderSymbol(mon, summary->species2);
-    PutWindowTilemap(PSS_LABEL_WINDOW_PORTRAIT_NICKNAME);
-    PutWindowTilemap(PSS_LABEL_WINDOW_PORTRAIT_SPECIES);
-}
+    PrintTextOnWindow(PSS_LABEL_PANE_LEFT_TOP, gStringVar1, 6, 18, 0, 0);
 
-static void PrintEggInfo(void)
-{
-    GetMonNickname(&sMonSummaryScreen->currentMon, gStringVar1);
-    PrintTextOnWindow(PSS_LABEL_WINDOW_PORTRAIT_NICKNAME, gStringVar1, 0, 1, 0, 1);
-    PutWindowTilemap(PSS_LABEL_WINDOW_PORTRAIT_NICKNAME);
-    ClearWindowTilemap(PSS_LABEL_WINDOW_PORTRAIT_DEX_NUMBER);
-    ClearWindowTilemap(PSS_LABEL_WINDOW_PORTRAIT_SPECIES);
-}
-
-static void PrintGenderSymbol(struct Pokemon *mon, enum Species species)
-{
-    if (species != SPECIES_NIDORAN_M && species != SPECIES_NIDORAN_F)
+    if (summary->species2 != SPECIES_NIDORAN_M && summary->species2 != SPECIES_NIDORAN_F)
     {
         switch (GetMonGender(mon))
         {
         case MON_MALE:
-            PrintTextOnWindow(PSS_LABEL_WINDOW_PORTRAIT_SPECIES, gText_MaleSymbol, 57, 17, 0, 3);
+            PrintTextOnWindow(PSS_LABEL_PANE_LEFT_TOP, gText_MaleSymbol, 73, 19, 0, PSS_COLOR_MALE_GENDER_SYMBOL);
             break;
         case MON_FEMALE:
-            PrintTextOnWindow(PSS_LABEL_WINDOW_PORTRAIT_SPECIES, gText_FemaleSymbol, 57, 17, 0, 4);
+            PrintTextOnWindow(PSS_LABEL_PANE_LEFT_TOP, gText_FemaleSymbol, 73, 19, 0, PSS_COLOR_FEMALE_GENDER_SYMBOL);
             break;
         }
     }
-}
+    HideSummaryIcon(SPRITE_ARR_ID_SHINY);
+    if (IsMonShiny(mon))
+        ShowSummaryIcon(SPRITE_ARR_ID_SHINY, &sSpriteTemplate_SummaryShiny, 72, 56);
+    #if CONFIG_FATEFUL_ENCOUNTER_MARK
+    if (summary->fatefulEncounter)
+        PrintTextOnWindow(PSS_LABEL_PANE_LEFT_TOP, sText_Fateful, 43, 18, 0, PSS_COLOR_FATEFUL_TRIANGLE);
+    if (!CheckMonPokerus(mon) && CheckMonHasHadPokerus(mon))
+        PrintTextOnWindow(PSS_LABEL_PANE_LEFT_TOP, sText_Pokerus, 34, 18, 0, PSS_COLOR_POKERUS_CURED);
+    #else
+    if (!CheckMonPokerus(mon) && CheckMonHasHadPokerus(mon))
+        PrintTextOnWindow(PSS_LABEL_PANE_LEFT_TOP, sText_Pokerus, 43, 18, 0, PSS_COLOR_POKERUS_CURED);
+    #endif
 
-static void PrintAOrBButtonIcon(u8 windowId, bool8 bButton, u32 x)
-{
-    const u8 *button;
-    if (!bButton)
-        button = sButtons_Gfx[0];
+    if (sMonSummaryScreen->summary.item == ITEM_NONE)
+        StringCopy(gStringVar1, sText_None);
     else
-        button = sButtons_Gfx[1];
+        CopyItemName(sMonSummaryScreen->summary.item, gStringVar1);
 
-    BlitBitmapToWindow(windowId, button, x, 0, 16, 16);
+    #if CONFIG_ITEM_NAME_TEXT_ALIGN == TEXT_ALIGN_LEFT
+    x = 3;
+    #elif CONFIG_ITEM_NAME_TEXT_ALIGN == TEXT_ALIGN_RIGHT
+    x = GetStringRightAlignXOffset(0, gStringVar1, 83) - 1;
+    #else
+    x = GetStringCenterAlignXOffset(0, gStringVar1, 83);
+    #endif
+    AddTextPrinterParameterized4(PSS_LABEL_PANE_LEFT_BOTTOM, 0, 3, 7, 0, 0, sTextColors[PSS_COLOR_WHITE_BLACK_SHADOW], 0, sText_HeldItem);
+    AddTextPrinterParameterized4(PSS_LABEL_PANE_LEFT_BOTTOM, 0, x, 19, 0, 0, sTextColors[PSS_COLOR_BLACK_GRAY_SHADOW], 0, gStringVar1);
 }
 
-static void PrintPageNamesAndStats(void)
+static void PrintEggInfo(void)
 {
-    int statsXPos;
+    u8 x;
 
-    PrintTextOnWindow(PSS_LABEL_WINDOW_POKEMON_INFO_TITLE, gText_PkmnInfo, 2, 1, 0, 1);
-    PrintTextOnWindow(PSS_LABEL_WINDOW_POKEMON_SKILLS_TITLE, gText_PkmnSkills, 2, 1, 0, 1);
-    PrintTextOnWindow(PSS_LABEL_WINDOW_BATTLE_MOVES_TITLE, gText_BattleMoves, 2, 1, 0, 1);
-    PrintTextOnWindow(PSS_LABEL_WINDOW_CONTEST_MOVES_TITLE, gText_ContestMoves, 2, 1, 0, 1);
+    GetMonNickname(&sMonSummaryScreen->currentMon, gStringVar1);
+    PrintTextOnWindow(PSS_LABEL_PANE_LEFT_TOP, gStringVar1, 20, 2, 0, 1);
+    if (sMonSummaryScreen->summary.item == ITEM_NONE)
+        StringCopy(gStringVar1, sText_None);
+    else
+        CopyItemName(sMonSummaryScreen->summary.item, gStringVar1);
 
-    ShowUtilityPrompt(SUMMARY_MODE_NORMAL);
-
-    PrintTextOnWindow(PSS_LABEL_WINDOW_POKEMON_INFO_RENTAL, gText_RentalPkmn, 0, 1, 0, 1);
-    PrintTextOnWindow(PSS_LABEL_WINDOW_POKEMON_INFO_TYPE, gText_TypeSlash, 0, 1, 0, 0);
-    statsXPos = 6 + GetStringCenterAlignXOffset(FONT_NORMAL, gText_HP4, 42);
-    PrintTextOnWindow(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATS_LEFT, gText_HP4, statsXPos, 1, 0, 1);
-    statsXPos = 6 + GetStringCenterAlignXOffset(FONT_NORMAL, gText_Attack3, 42);
-    PrintTextOnWindow(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATS_LEFT, gText_Attack3, statsXPos, 17, 0, 1);
-    statsXPos = 6 + GetStringCenterAlignXOffset(FONT_NORMAL, gText_Defense3, 42);
-    PrintTextOnWindow(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATS_LEFT, gText_Defense3, statsXPos, 33, 0, 1);
-    statsXPos = 2 + GetStringCenterAlignXOffset(FONT_NORMAL, gText_SpAtk4, 36);
-    PrintTextOnWindow(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATS_RIGHT, gText_SpAtk4, statsXPos, 1, 0, 1);
-    statsXPos = 2 + GetStringCenterAlignXOffset(FONT_NORMAL, gText_SpDef4, 36);
-    PrintTextOnWindow(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATS_RIGHT, gText_SpDef4, statsXPos, 17, 0, 1);
-    statsXPos = 2 + GetStringCenterAlignXOffset(FONT_NORMAL, gText_Speed2, 36);
-    PrintTextOnWindow(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATS_RIGHT, gText_Speed2, statsXPos, 33, 0, 1);
-    PrintTextOnWindow(PSS_LABEL_WINDOW_POKEMON_SKILLS_EXP, gText_ExpPoints, 6, 1, 0, 1);
-    PrintTextOnWindow(PSS_LABEL_WINDOW_POKEMON_SKILLS_EXP, gText_NextLv, 6, 17, 0, 1);
-    PrintTextOnWindow(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATUS, gText_Status, 2, 1, 0, 1);
-    PrintTextOnWindow(PSS_LABEL_WINDOW_MOVES_POWER_ACC, gText_Power, 0, 1, 0, 1);
-    PrintTextOnWindow(PSS_LABEL_WINDOW_MOVES_POWER_ACC, gText_Accuracy2, 0, 17, 0, 1);
-    PrintTextOnWindow(PSS_LABEL_WINDOW_MOVES_APPEAL_JAM, gText_Appeal, 0, 1, 0, 1);
-    PrintTextOnWindow(PSS_LABEL_WINDOW_MOVES_APPEAL_JAM, gText_Jam, 0, 17, 0, 1);
+    #if CONFIG_ITEM_NAME_TEXT_ALIGN == TEXT_ALIGN_LEFT
+    x = 3;
+    #elif CONFIG_ITEM_NAME_TEXT_ALIGN == TEXT_ALIGN_RIGHT
+    x = GetStringRightAlignXOffset(0, gStringVar1, 83) - 1;
+    #else
+    x = GetStringCenterAlignXOffset(0, gStringVar1, 83);
+    #endif
+    AddTextPrinterParameterized4(PSS_LABEL_PANE_LEFT_BOTTOM, 0, 3, 7, 0, 0, sTextColors[PSS_COLOR_WHITE_BLACK_SHADOW], 0, sText_HeldItem);
+    AddTextPrinterParameterized4(PSS_LABEL_PANE_LEFT_BOTTOM, 0, x, 19, 0, 0, sTextColors[PSS_COLOR_BLACK_GRAY_SHADOW], 0, gStringVar1);
 }
 
 static void PutPageWindowTilemaps(u8 page)
 {
     u8 i;
-
-    ClearWindowTilemap(PSS_LABEL_WINDOW_POKEMON_INFO_TITLE);
-    ClearWindowTilemap(PSS_LABEL_WINDOW_POKEMON_SKILLS_TITLE);
-    ClearWindowTilemap(PSS_LABEL_WINDOW_BATTLE_MOVES_TITLE);
-    ClearWindowTilemap(PSS_LABEL_WINDOW_CONTEST_MOVES_TITLE);
-
-    switch (page)
-    {
-    case PSS_PAGE_INFO:
-        PutWindowTilemap(PSS_LABEL_WINDOW_POKEMON_INFO_TITLE);
-        PutWindowTilemap(PSS_LABEL_WINDOW_PROMPT_UTILITY);
-        if (InBattleFactory() == TRUE || InSlateportBattleTent() == TRUE)
-            PutWindowTilemap(PSS_LABEL_WINDOW_POKEMON_INFO_RENTAL);
-        PutWindowTilemap(PSS_LABEL_WINDOW_POKEMON_INFO_TYPE);
-        break;
-    case PSS_PAGE_SKILLS:
-        PutWindowTilemap(PSS_LABEL_WINDOW_POKEMON_SKILLS_TITLE);
-        PutWindowTilemap(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATS_LEFT);
-        PutWindowTilemap(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATS_RIGHT);
-        PutWindowTilemap(PSS_LABEL_WINDOW_POKEMON_SKILLS_EXP);
-        if (ShouldShowIvEvPrompt())
-            PutWindowTilemap(PSS_LABEL_WINDOW_PROMPT_UTILITY);
-        break;
-    case PSS_PAGE_BATTLE_MOVES:
-        PutWindowTilemap(PSS_LABEL_WINDOW_BATTLE_MOVES_TITLE);
-        PutWindowTilemap(PSS_LABEL_WINDOW_PROMPT_UTILITY);
-        if (sMonSummaryScreen->mode == SUMMARY_MODE_SELECT_MOVE)
-        {
-            if (sMonSummaryScreen->newMove != MOVE_NONE || sMonSummaryScreen->firstMoveIndex != MAX_MON_MOVES)
-                PutWindowTilemap(PSS_LABEL_WINDOW_MOVES_POWER_ACC);
-        }
-        else
-        {
-            if (ShouldShowMoveRelearner())
-                PutWindowTilemap(PSS_LABEL_WINDOW_PROMPT_RELEARN);
-        }
-        break;
-    case PSS_PAGE_CONTEST_MOVES:
-        PutWindowTilemap(PSS_LABEL_WINDOW_CONTEST_MOVES_TITLE);
-        PutWindowTilemap(PSS_LABEL_WINDOW_PROMPT_UTILITY);
-        if (sMonSummaryScreen->mode == SUMMARY_MODE_SELECT_MOVE)
-        {
-            if (sMonSummaryScreen->newMove != MOVE_NONE || sMonSummaryScreen->firstMoveIndex != MAX_MON_MOVES)
-                PutWindowTilemap(PSS_LABEL_WINDOW_MOVES_APPEAL_JAM);
-        }
-        else
-        {
-            if (ShouldShowMoveRelearner())
-                PutWindowTilemap(PSS_LABEL_WINDOW_PROMPT_RELEARN);
-        }
-        break;
-    }
 
     for (i = 0; i < ARRAY_COUNT(sMonSummaryScreen->windowIds); i++)
         PutWindowTilemap(sMonSummaryScreen->windowIds[i]);
@@ -3360,191 +2879,175 @@ static void PutPageWindowTilemaps(u8 page)
     ScheduleBgCopyTilemapToVram(0);
 }
 
-static void ClearPageWindowTilemaps(u8 page)
-{
-    u8 i;
 
-    switch (page)
-    {
-    case PSS_PAGE_INFO:
-        ClearWindowTilemap(PSS_LABEL_WINDOW_PROMPT_UTILITY);
-        if (InBattleFactory() == TRUE || InSlateportBattleTent() == TRUE)
-            ClearWindowTilemap(PSS_LABEL_WINDOW_POKEMON_INFO_RENTAL);
-        ClearWindowTilemap(PSS_LABEL_WINDOW_POKEMON_INFO_TYPE);
-        ClearWindowTilemap(PSS_LABEL_WINDOW_PROMPT_RELEARN);
-        break;
-    case PSS_PAGE_SKILLS:
-        ClearWindowTilemap(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATS_LEFT);
-        ClearWindowTilemap(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATS_RIGHT);
-        ClearWindowTilemap(PSS_LABEL_WINDOW_POKEMON_SKILLS_EXP);
-        if (ShouldShowIvEvPrompt())
-            ClearWindowTilemap(PSS_LABEL_WINDOW_PROMPT_UTILITY);
-        ClearWindowTilemap(PSS_LABEL_WINDOW_PROMPT_RELEARN);
-        break;
-    case PSS_PAGE_BATTLE_MOVES:
-        if (sMonSummaryScreen->mode == SUMMARY_MODE_SELECT_MOVE)
-        {
-            if (sMonSummaryScreen->newMove != MOVE_NONE || sMonSummaryScreen->firstMoveIndex != MAX_MON_MOVES)
-            {
-                ClearWindowTilemap(PSS_LABEL_WINDOW_MOVES_POWER_ACC);
-                gSprites[sMonSummaryScreen->categoryIconSpriteId].invisible = TRUE;
-            }
-        }
 
-        ClearWindowTilemap(PSS_LABEL_WINDOW_PROMPT_RELEARN);
-        break;
-    case PSS_PAGE_CONTEST_MOVES:
-        if (sMonSummaryScreen->mode == SUMMARY_MODE_SELECT_MOVE)
-        {
-            if (sMonSummaryScreen->newMove != MOVE_NONE || sMonSummaryScreen->firstMoveIndex != MAX_MON_MOVES)
-                ClearWindowTilemap(PSS_LABEL_WINDOW_MOVES_APPEAL_JAM);
-        }
 
-        ClearWindowTilemap(PSS_LABEL_WINDOW_PROMPT_RELEARN);
-        break;
-    }
-
-    for (i = 0; i < ARRAY_COUNT(sMonSummaryScreen->windowIds); i++)
-        RemoveWindowByIndex(i);
-
-    ScheduleBgCopyTilemapToVram(0);
-}
-
-static u8 AddWindowFromTemplateList(const struct WindowTemplate *template, u8 templateId)
-{
-    u8 *windowIdPtr = &sMonSummaryScreen->windowIds[templateId];
-    if (*windowIdPtr == WINDOW_NONE)
-    {
-        *windowIdPtr = AddWindow(&template[templateId]);
-        FillWindowPixelBuffer(*windowIdPtr, PIXEL_FILL(0));
-    }
-    return *windowIdPtr;
-}
-
-static void RemoveWindowByIndex(u8 windowIndex)
-{
-    u8 *windowIdPtr = &sMonSummaryScreen->windowIds[windowIndex];
-    if (*windowIdPtr != WINDOW_NONE)
-    {
-        ClearWindowTilemap(*windowIdPtr);
-        RemoveWindow(*windowIdPtr);
-        *windowIdPtr = WINDOW_NONE;
-    }
-}
 
 static void PrintPageSpecificText(u8 pageIndex)
 {
-    u16 i;
-    for (i = 0; i < ARRAY_COUNT(sMonSummaryScreen->windowIds); i++)
-    {
-        if (sMonSummaryScreen->windowIds[i] != WINDOW_NONE)
-            FillWindowPixelBuffer(sMonSummaryScreen->windowIds[i], PIXEL_FILL(0));
-    }
+
+    PrintInfoBar(pageIndex, FALSE);
     sTextPrinterFunctions[pageIndex]();
 }
 
-static void CreateTextPrinterTask(u8 pageIndex)
+static void SetTypeSpritePosAndPal(u8 typeId, u8 x, u8 y, u8 spriteArrayId)
 {
-    CreateTask(sTextPrinterTasks[pageIndex], 16);
+    struct Sprite *sprite = &gSprites[sMonSummaryScreen->spriteIds[spriteArrayId]];
+    StartSpriteAnim(sprite, typeId);
+    sprite->oam.paletteNum = sMoveTypeToOamPaletteNum[typeId];
+    sprite->x = x + 16;
+    sprite->y = y + 8;
+    SetSpriteInvisibility(spriteArrayId, FALSE);
 }
 
-static void PrintInfoPageText(void)
+
+// Platinum Sinnoh Pokédex order, stored as National Dex numbers.
+static const u16 sPlatinumSinnohDexNationalNumbers[210] =
 {
-    if (sMonSummaryScreen->summary.isEgg)
+    387, 388, 389, 390, 391, 392, 393, 394, 395, 396,
+    397, 398, 399, 400, 401, 402, 403, 404, 405, 63,
+    64, 65, 129, 130, 406, 315, 407, 41, 42, 169,
+    74, 75, 76, 95, 208, 408, 409, 410, 411, 66,
+    67, 68, 54, 55, 412, 413, 414, 265, 266, 267,
+    268, 269, 415, 416, 417, 418, 419, 420, 421, 422,
+    423, 214, 190, 424, 425, 426, 427, 428, 92, 93,
+    94, 200, 429, 198, 430, 431, 432, 118, 119, 339,
+    340, 433, 358, 434, 435, 307, 308, 436, 437, 77,
+    78, 438, 185, 439, 122, 440, 113, 242, 173, 35,
+    36, 441, 172, 25, 26, 163, 164, 442, 443, 444,
+    445, 446, 143, 201, 447, 448, 194, 195, 278, 279,
+    203, 449, 450, 298, 183, 184, 451, 452, 453, 454,
+    455, 223, 224, 456, 457, 72, 73, 349, 350, 458,
+    226, 459, 460, 215, 461, 480, 481, 482, 483, 484,
+    490, 479, 207, 472, 299, 476, 280, 281, 282, 475,
+    108, 463, 133, 134, 135, 136, 196, 197, 470, 471,
+    333, 334, 175, 176, 468, 228, 229, 81, 82, 462,
+    114, 465, 193, 469, 357, 111, 112, 464, 355, 356,
+    477, 137, 233, 474, 123, 212, 239, 125, 466, 240,
+    126, 467, 220, 221, 473, 361, 362, 478, 359, 487
+};
+
+static u16 GetPlatinumSinnohDexNum(enum Species species)
+{
+    u16 nationalDexNum;
+    u16 i;
+
+    if (species == SPECIES_NONE || species > NUM_SPECIES || !IsSpeciesEnabled(species))
+        return 0xFFFF;
+
+    nationalDexNum = gSpeciesInfo[species].natDexNum;
+    if (nationalDexNum == NATIONAL_DEX_NONE)
+        return 0xFFFF;
+
+    // Show National Dex numbers after the National Pokédex is unlocked.
+    if (IsNationalPokedexEnabled())
+        return nationalDexNum;
+
+    // Otherwise, use Platinum's regional Sinnoh Pokédex.
+    for (i = 0; i < ARRAY_COUNT(sPlatinumSinnohDexNationalNumbers); i++)
     {
-        PrintEggOTName();
-        PrintEggOTID();
-        PrintEggState();
-        PrintEggMemo();
+        if (sPlatinumSinnohDexNationalNumbers[i] == nationalDexNum)
+            return i + 1;
+    }
+
+    return 0xFFFF;
+}
+
+static void PrintInfoPage(void)
+{
+    u8 x;
+    s64 numExpProgressBarTicks;
+    struct PokeSummary *summary = &sMonSummaryScreen->summary;
+    u16 dexNum = GetPlatinumSinnohDexNum(summary->species);
+
+    FillWindowPixelBuffer(PSS_LABEL_PANE_RIGHT, PIXEL_FILL(0));
+
+    PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, sText_DexNo, 8, 16, 0, PSS_COLOR_WHITE_BLACK_SHADOW);
+    if (dexNum == 0xFFFF)
+        StringCopy(gStringVar1, gText_FiveMarks);
+    else if (IsNationalPokedexEnabled() && dexNum >= 1000)
+        ConvertIntToDecimalStringN(gStringVar1, dexNum, STR_CONV_MODE_LEADING_ZEROS, 4);
+    else
+        ConvertIntToDecimalStringN(gStringVar1, dexNum, STR_CONV_MODE_LEADING_ZEROS, 3);
+    x = GetStringCenterAlignXOffset(1, gStringVar1, 72) + 76;
+    PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, gStringVar1, x, 16, 0, PSS_COLOR_BLACK_GRAY_SHADOW);
+
+    PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, sText_Species, 8, 32, 0, PSS_COLOR_WHITE_BLACK_SHADOW);
+    StringCopy(gStringVar1, GetSpeciesName(summary->species2));
+    x = GetStringCenterAlignXOffset(1, gStringVar1, 72) + 76;
+    PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, gStringVar1, x, 32, 0, PSS_COLOR_BLACK_GRAY_SHADOW);
+
+    PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, sText_Type, 8, 48, 0, PSS_COLOR_WHITE_BLACK_SHADOW);
+
+    PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, sText_OTName, 8, 64, 0, PSS_COLOR_WHITE_BLACK_SHADOW);
+    StringCopy(gStringVar1, summary->OTName);
+    x = GetStringCenterAlignXOffset(1, gStringVar1, 72) + 76;
+    if (summary->OTGender == MALE)
+        PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, gStringVar1, x, 64, 0, PSS_COLOR_MALE_GENDER_SYMBOL);
+    else
+        PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, gStringVar1, x, 64, 0, PSS_COLOR_FEMALE_GENDER_SYMBOL);
+
+    PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, sText_OTID, 8, 80, 0, PSS_COLOR_WHITE_BLACK_SHADOW);
+    ConvertIntToDecimalStringN(gStringVar1, (u16)summary->OTID, STR_CONV_MODE_LEADING_ZEROS, 5);
+    x = GetStringCenterAlignXOffset(1, gStringVar1, 72) + 76;
+    PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, gStringVar1, x, 80, 0, PSS_COLOR_BLACK_GRAY_SHADOW);
+
+    PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, sText_ExpPoints, 8, 100, 0, PSS_COLOR_WHITE_BLACK_SHADOW);
+    ConvertIntToDecimalStringN(gStringVar1, summary->exp, STR_CONV_MODE_RIGHT_ALIGN, 7);
+    x = GetStringRightAlignXOffset(1, gStringVar1, 42) + 91;
+    PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, gStringVar1, x, 100, 0, PSS_COLOR_BLACK_GRAY_SHADOW);
+
+    PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, sText_ToNextLevel, 8, 116, 0, PSS_COLOR_WHITE_BLACK_SHADOW);
+    if (summary->level < MAX_LEVEL)
+        ConvertIntToDecimalStringN(gStringVar1, gExperienceTables[gSpeciesInfo[summary->species].growthRate][summary->level + 1] - summary->exp, STR_CONV_MODE_RIGHT_ALIGN, 6);
+    else
+        ConvertIntToDecimalStringN(gStringVar1, 0, STR_CONV_MODE_RIGHT_ALIGN, 6);
+    x = GetStringRightAlignXOffset(1, gStringVar1, 42) + 91;
+    PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, gStringVar1, x, 116, 0, PSS_COLOR_BLACK_GRAY_SHADOW);
+
+    if (summary->level < MAX_LEVEL)
+    {
+        u32 expBetweenLevels = gExperienceTables[gSpeciesInfo[summary->species].growthRate][summary->level + 1] - gExperienceTables[gSpeciesInfo[summary->species].growthRate][summary->level];
+        u32 expSinceLastLevel = summary->exp - gExperienceTables[gSpeciesInfo[summary->species].growthRate][summary->level];
+
+        // Calculate the number of 1-pixel "ticks" to illuminate in the experience progress bar.
+        // There are 8 tiles that make up the bar, and each tile has 8 "ticks". Hence, the numerator
+        // is multiplied by 64.
+        numExpProgressBarTicks = expSinceLastLevel * 64 / expBetweenLevels;
+        if (numExpProgressBarTicks == 0 && expSinceLastLevel != 0)
+            numExpProgressBarTicks = 1;
     }
     else
-    {
-        PrintMonOTName();
-        PrintMonOTID();
-        PrintMonAbilityName();
-        PrintMonAbilityDescription();
+        numExpProgressBarTicks = 0;
+    ScheduleBgCopyTilemapToVram(0);
+    PutWindowTilemap(PSS_LABEL_PANE_RIGHT);
+}
+
+static void PrintMemoPage(void)
+{
+    FillWindowPixelBuffer(PSS_LABEL_PANE_RIGHT, PIXEL_FILL(0));
+
+    if (sMonSummaryScreen->summary.isEgg)
+        BufferEggMemo();
+    else
         BufferMonTrainerMemo();
-        PrintMonTrainerMemo();
-    }
-}
+    PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, gStringVar4, 8, 16, 0, 0);
 
-static void Task_PrintInfoPage(u8 taskId)
-{
-    s16 *data = gTasks[taskId].data;
-    switch (data[0])
-    {
-    case 1:
-        PrintMonOTName();
-        break;
-    case 2:
-        PrintMonOTID();
-        break;
-    case 3:
-        PrintMonAbilityName();
-        break;
-    case 4:
-        PrintMonAbilityDescription();
-        break;
-    case 5:
-        BufferMonTrainerMemo();
-        break;
-    case 6:
-        PrintMonTrainerMemo();
-        break;
-    case 7:
-        DestroyTask(taskId);
-        return;
-    }
-    data[0]++;
-}
-
-static void PrintMonOTName(void)
-{
-    int x, windowId;
-    if (InBattleFactory() != TRUE && InSlateportBattleTent() != TRUE)
-    {
-        windowId = AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ORIGINAL_TRAINER);
-        PrintTextOnWindow(windowId, gText_OTSlash, 0, 1, 0, 1);
-        x = GetStringWidth(FONT_NORMAL, gText_OTSlash, 0);
-        if (sMonSummaryScreen->summary.OTGender == 0)
-            PrintTextOnWindow(windowId, sMonSummaryScreen->summary.OTName, x, 1, 0, 5);
-        else
-            PrintTextOnWindow(windowId, sMonSummaryScreen->summary.OTName, x, 1, 0, 6);
-    }
-}
-
-static void PrintMonOTID(void)
-{
-    int xPos;
-    if (InBattleFactory() != TRUE && InSlateportBattleTent() != TRUE)
-    {
-        ConvertIntToDecimalStringN(StringCopy(gStringVar1, gText_IDNumber2), (u16)sMonSummaryScreen->summary.OTID, STR_CONV_MODE_LEADING_ZEROS, 5);
-        xPos = GetStringRightAlignXOffset(FONT_NORMAL, gStringVar1, 56);
-        PrintTextOnWindow(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ID), gStringVar1, xPos, 1, 0, 1);
-    }
-}
-
-static void PrintMonAbilityName(void)
-{
-    enum Ability ability = GetAbilityBySpecies(sMonSummaryScreen->summary.species, sMonSummaryScreen->summary.abilityNum);
-    PrintTextOnWindow(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY), gAbilitiesInfo[ability].name, 0, 1, 0, 1);
-}
-
-static void PrintMonAbilityDescription(void)
-{
-    enum Ability ability = GetAbilityBySpecies(sMonSummaryScreen->summary.species, sMonSummaryScreen->summary.abilityNum);
-    PrintTextOnWindowToFit(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY), gAbilitiesInfo[ability].description, 0, 17, 0, 0);
+    ScheduleBgCopyTilemapToVram(0);
+    PutWindowTilemap(PSS_LABEL_PANE_RIGHT);
 }
 
 static void BufferMonTrainerMemo(void)
 {
     struct PokeSummary *sum = &sMonSummaryScreen->summary;
+    struct Pokemon *mon = &sMonSummaryScreen->currentMon;
     const u8 *text;
 
     DynamicPlaceholderTextUtil_Reset();
     DynamicPlaceholderTextUtil_SetPlaceholderPtr(0, sMemoNatureTextColor);
     DynamicPlaceholderTextUtil_SetPlaceholderPtr(1, sMemoMiscTextColor);
     BufferNatureString();
+    BufferCharacteristicString();
 
     if (InBattleFactory() == TRUE || InSlateportBattleTent() == TRUE || IsInGamePartnerMon() == TRUE)
     {
@@ -3556,31 +3059,104 @@ static void BufferMonTrainerMemo(void)
         u8 *metLocationString = Alloc(32);
         GetMetLevelString(metLevelString);
 
-        if (sum->metLocation < MAPSEC_NONE)
-        {
-            GetMapNameHandleAquaHideout(metLocationString, sum->metLocation);
-            DynamicPlaceholderTextUtil_SetPlaceholderPtr(4, metLocationString);
-        }
+        #if CONFIG_EXPANDED_MET_LOCATIONS
+        DynamicPlaceholderTextUtil_SetPlaceholderPtr(5, gRegionStringPointers[WhatRegionWasMonCaughtIn(mon)]);
 
-        if (DoesMonOTMatchOwner() == TRUE)
+        if (sum->metLocation == MAPSEC_AQUA_HIDEOUT_OLD && sum->metGame == VERSION_SAPPHIRE)
         {
-            if (sum->metLevel == 0)
-                text = (sum->metLocation >= MAPSEC_NONE) ? gText_XNatureHatchedSomewhereAt : gText_XNatureHatchedAtYZ;
-            else
-                text = (sum->metLocation >= MAPSEC_NONE) ? gText_XNatureMetSomewhereAt : gText_XNatureMetAtYZ;
+            GetMapNameGeneric(metLocationString, MAPSEC_AQUA_HIDEOUT);
         }
-        else if (sum->metLocation == METLOC_FATEFUL_ENCOUNTER)
+        else if (sum->metLocation == MAPSEC_AQUA_HIDEOUT_OLD && sum->metGame == VERSION_RUBY)
         {
-            text = gText_XNatureFatefulEncounter;
+            GetMapNameGeneric(metLocationString, MAPSEC_MAGMA_HIDEOUT);
         }
-        else if (sum->metLocation != METLOC_IN_GAME_TRADE && DidMonComeFromGBAGames())
+        else if (sum->metLocation == MAPSEC_BATTLE_FRONTIER && (sum->metGame == VERSION_SAPPHIRE || sum->metGame == VERSION_RUBY))
         {
-            text = (sum->metLocation >= MAPSEC_NONE) ? gText_XNatureObtainedInTrade : gText_XNatureProbablyMetAt;
+            StringCopy(metLocationString, gMapName_BattleTower);
+        }
+        else if (sum->metLocation == MAPSEC_ROUTE_130 && DidMonComeFromRSE() && (sum->species == SPECIES_WYNAUT || sum->species == SPECIES_WOBBUFFET) && sum->metLevel > 0)
+        {
+            GetMapNameHoennKanto(metLocationString, MAPSEC_MIRAGE_ISLAND);
         }
         else
         {
-            text = gText_XNatureObtainedInTrade;
+            GetMapNameHoennKanto(metLocationString, sum->metLocation);
         }
+
+        if (sum->metLevel == 0 && sum->species != SPECIES_JIRACHI)
+        {
+            DynamicPlaceholderTextUtil_SetPlaceholderPtr(4, metLocationString);
+            #if CONFIG_TRUST_OUTSIDERS
+            text = gText_TrainerMemo_Hatched;
+            #else
+            if (DoesMonOTMatchOwner())
+                text = gText_TrainerMemo_Hatched;
+            else
+                text = gText_TrainerMemo_HatchedUntrusted;
+            #endif
+        }
+        else if (sum->metLocation == METLOC_FATEFUL_ENCOUNTER)
+        {
+            DynamicPlaceholderTextUtil_SetPlaceholderPtr(4, metLocationString);
+            text = gText_TrainerMemo_Fateful;
+        }
+        else if (sum->metLocation != METLOC_IN_GAME_TRADE)
+        {
+            DynamicPlaceholderTextUtil_SetPlaceholderPtr(4, metLocationString);
+            #if CONFIG_TRUST_OUTSIDERS
+            text = gText_TrainerMemo_Standard;
+            #else
+            if (DoesMonOTMatchOwner())
+                text = gText_TrainerMemo_Standard;
+            else
+                text = gText_TrainerMemo_Untrusted;
+            #endif
+        }
+        else
+        {
+            text = gText_TrainerMemo_Trade;
+        }
+        #else
+        DynamicPlaceholderTextUtil_SetPlaceholderPtr(5, sRegionString_Unknown);
+        GetMapNameHandleAquaHideout(metLocationString, sum->metLocation);
+
+        if (!DidMonComeFromGBAGames())
+            StringCopy(metLocationString, sMapName_Unknown);
+
+        if (sum->metLevel == 0 && sum->species != SPECIES_JIRACHI)
+        {
+            DynamicPlaceholderTextUtil_SetPlaceholderPtr(4, metLocationString);
+            #if CONFIG_TRUST_OUTSIDERS
+            text = gText_TrainerMemo_Hatched;
+            #else
+            if (DoesMonOTMatchOwner())
+                text = gText_TrainerMemo_Hatched;
+            else
+                text = gText_TrainerMemo_HatchedUntrusted;
+            #endif
+        }
+        else if (sum->metLocation == METLOC_FATEFUL_ENCOUNTER)
+        {
+            DynamicPlaceholderTextUtil_SetPlaceholderPtr(4, metLocationString);
+            text = gText_TrainerMemo_Fateful;
+        }
+        else if (sum->metLocation != METLOC_IN_GAME_TRADE)
+        {
+            DynamicPlaceholderTextUtil_SetPlaceholderPtr(4, metLocationString);
+            #if CONFIG_TRUST_OUTSIDERS
+            text = gText_TrainerMemo_Standard;
+            #else
+            if (DoesMonOTMatchOwner())
+                text = gText_TrainerMemo_Standard;
+            else
+                text = gText_TrainerMemo_Untrusted;
+            #endif
+        }
+        else
+        {
+            text = gText_TrainerMemo_Trade;
+        }
+        #endif
 
         DynamicPlaceholderTextUtil_ExpandPlaceholders(gStringVar4, text);
         Free(metLevelString);
@@ -3588,16 +3164,63 @@ static void BufferMonTrainerMemo(void)
     }
 }
 
-static void PrintMonTrainerMemo(void)
-{
-    PrintTextOnWindow(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_MEMO), gStringVar4, 0, 1, 0, 0);
-}
-
 static void BufferNatureString(void)
 {
     struct PokemonSummaryScreenData *sumStruct = sMonSummaryScreen;
-    DynamicPlaceholderTextUtil_SetPlaceholderPtr(2, gNaturesInfo[sumStruct->summary.nature].name);
-    DynamicPlaceholderTextUtil_SetPlaceholderPtr(5, gText_EmptyString5);
+    DynamicPlaceholderTextUtil_SetPlaceholderPtr(2, gNatureNamePointers[sumStruct->summary.nature]);
+}
+
+static void BufferCharacteristicString(void)
+{
+    struct PokeSummary *sum = &sMonSummaryScreen->summary;
+    struct Pokemon *mon = &sMonSummaryScreen->currentMon;
+    u8 index, highestIV = 0, highestValue, i, j;
+    u8 iv[6];
+    u8 ties[6] = { 0, 0, 0, 0, 0, 0 };
+
+    iv[0] = GetMonData(mon, MON_DATA_HP_IV);
+    iv[1] = GetMonData(mon, MON_DATA_ATK_IV);
+    iv[2] = GetMonData(mon, MON_DATA_DEF_IV);
+    iv[3] = GetMonData(mon, MON_DATA_SPEED_IV);
+    iv[4] = GetMonData(mon, MON_DATA_SPATK_IV);
+    iv[5] = GetMonData(mon, MON_DATA_SPDEF_IV);
+    index = sum->pid % 6;
+
+    highestValue = iv[0];
+
+    for (i = 0; i < 6; i++)
+    {
+        if (iv[i] > highestValue)
+        {
+            highestValue = iv[i];
+            ties[0] = i + 1;
+            for (j = 1; j < 6; j++)
+                ties[j] = 0;
+        }
+        else if (iv[i] == highestValue)
+        {
+            for (j = 0; j < 6; j++)
+            {
+                if (ties[j] == 0)
+                {
+                    ties[j] = i + 1;
+                    break;
+                }
+            }
+        }
+    }
+
+    for (i = 0; i < 6; i++)
+    {
+        if (ties[(index + i) % 6] != 0)
+        {
+            highestIV = ties[(index + i) % 6] - 1;
+            break;
+        }
+    }
+
+    DynamicPlaceholderTextUtil_SetPlaceholderPtr(6, gCharacteristicPointers[(highestValue % 5) * 6 + highestIV]);
+    DynamicPlaceholderTextUtil_SetPlaceholderPtr(7, gNatureFlavorPointers[sum->nature]);
 }
 
 static void GetMetLevelString(u8 *output)
@@ -3609,6 +3232,7 @@ static void GetMetLevelString(u8 *output)
     DynamicPlaceholderTextUtil_SetPlaceholderPtr(3, output);
 }
 
+#if !CONFIG_TRUST_OUTSIDERS
 static bool8 DoesMonOTMatchOwner(void)
 {
     struct PokeSummary *sum = &sMonSummaryScreen->summary;
@@ -3634,34 +3258,37 @@ static bool8 DoesMonOTMatchOwner(void)
     else
         return TRUE;
 }
+#endif
 
+#if !CONFIG_EXPANDED_MET_LOCATIONS
 static bool8 DidMonComeFromGBAGames(void)
 {
     struct PokeSummary *sum = &sMonSummaryScreen->summary;
-    if (sum->metGame > 0 && sum->metGame <= VERSION_LEAF_GREEN)
+    if (sum->metGame >= VERSION_SAPPHIRE && sum->metGame <= VERSION_LEAF_GREEN)
+        return TRUE;
+    return FALSE;
+}
+#endif
+
+static bool8 DidMonComeFromRSE(void)
+{
+    struct PokeSummary *sum = &sMonSummaryScreen->summary;
+    if (sum->metGame >= VERSION_SAPPHIRE && sum->metGame <= VERSION_EMERALD)
         return TRUE;
     return FALSE;
 }
 
-bool8 DidMonComeFromRSE(void)
+static bool8 DidMonComeFromFRLG(void)
 {
     struct PokeSummary *sum = &sMonSummaryScreen->summary;
-    if (sum->metGame > 0 && sum->metGame <= VERSION_EMERALD)
+    if (sum->metGame == VERSION_FIRE_RED || sum->metGame == VERSION_LEAF_GREEN)
         return TRUE;
     return FALSE;
 }
 
 static bool8 IsInGamePartnerMon(void)
 {
-    if (gPartyMenu.layout == PARTY_LAYOUT_MULTI_FULL)
-    {
-        return FALSE;
-    }
-    else if (gPartyMenu.layout == PARTY_LAYOUT_MULTI_FULL_PARTNER)
-    {
-        return TRUE;
-    }
-    else if ((gBattleTypeFlags & BATTLE_TYPE_INGAME_PARTNER) && gMain.inBattle)
+    if ((gBattleTypeFlags & BATTLE_TYPE_INGAME_PARTNER) && gMain.inBattle)
     {
         if (sMonSummaryScreen->curMonIndex == 1 || sMonSummaryScreen->curMonIndex == 4 || sMonSummaryScreen->curMonIndex == 5)
             return TRUE;
@@ -3669,24 +3296,7 @@ static bool8 IsInGamePartnerMon(void)
     return FALSE;
 }
 
-static void PrintEggOTName(void)
-{
-    u32 windowId = AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ORIGINAL_TRAINER);
-    u32 width = GetStringWidth(FONT_NORMAL, gText_OTSlash, 0);
-    PrintTextOnWindow(windowId, gText_OTSlash, 0, 1, 0, 1);
-    PrintTextOnWindow(windowId, gText_FiveMarks, width, 1, 0, 1);
-}
-
-static void PrintEggOTID(void)
-{
-    int x;
-    StringCopy(gStringVar1, gText_IDNumber2);
-    StringAppend(gStringVar1, gText_FiveMarks);
-    x = GetStringRightAlignXOffset(FONT_NORMAL, gStringVar1, 56);
-    PrintTextOnWindow(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ID), gStringVar1, x, 1, 0, 1);
-}
-
-static void PrintEggState(void)
+static void BufferEggState(void)
 {
     const u8 *text;
     struct PokeSummary *sum = &sMonSummaryScreen->summary;
@@ -3702,499 +3312,547 @@ static void PrintEggState(void)
     else
         text = gText_EggWillTakeALongTime;
 
-    PrintTextOnWindow(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY), text, 0, 1, 0, 0);
+    DynamicPlaceholderTextUtil_SetPlaceholderPtr(2, text);
 }
 
-static void PrintEggMemo(void)
+static void BufferEggMemo(void)
 {
     const u8 *text;
     struct PokeSummary *sum = &sMonSummaryScreen->summary;
 
+    DynamicPlaceholderTextUtil_SetPlaceholderPtr(0, sMemoNatureTextColor);
+    DynamicPlaceholderTextUtil_SetPlaceholderPtr(1, sMemoMiscTextColor);
+    BufferEggState();
+
+    #if CONFIG_EXPANDED_MET_LOCATIONS
     if (sMonSummaryScreen->summary.sanity != 1)
     {
         if (sum->metLocation == METLOC_FATEFUL_ENCOUNTER)
-            text = gText_PeculiarEggNicePlace;
-        else if (DidMonComeFromGBAGames() == FALSE || DoesMonOTMatchOwner() == FALSE)
-            text = gText_PeculiarEggTrade;
+        {
+            u8 boxOT[17] = _("AZUSA");
+            if (!StringCompareWithoutExtCtrlCodes(boxOT, sum->OTName) && sum->OTID == 0)
+                text = gText_TrainerMemo_EggFromBrigette;
+            else
+                text = gText_TrainerMemo_EggFateful;
+        }
+        #if CONFIG_TRUST_OUTSIDERS == FALSE
+        else if (!DoesMonOTMatchOwner())
+        {
+            text = gText_TrainerMemo_EggTraded;
+        }
+        #endif
         else if (sum->metLocation == METLOC_SPECIAL_EGG)
-            text = (DidMonComeFromRSE() == TRUE) ? gText_EggFromHotSprings : gText_EggFromTraveler;
+        {
+            if (DidMonComeFromRSE())
+                text = gText_TrainerMemo_EggFromHotSprings;
+            else
+                text = gText_TrainerMemo_EggFromTraveler;
+        }
+        else if (DidMonComeFromFRLG())
+        {
+            text = gText_TrainerMemo_EggFromKanto;
+        }
         else
-            text = gText_OddEggFoundByCouple;
+        {
+            text = gText_TrainerMemo_EggFromDayCare;
+        }
     }
     else
     {
-        text = gText_OddEggFoundByCouple;
+        text = gText_TrainerMemo_BadEgg;
     }
-
-    PrintTextOnWindow(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_MEMO), text, 0, 1, 0, 0);
-}
-
-static void PrintSkillsPageText(void)
-{
-    PrintHeldItemName();
-    PrintRibbonCount();
-    if (ShouldShowIvEvPrompt())
-        ShowUtilityPrompt(SUMMARY_SKILLS_MODE_STATS);
-    BufferLeftColumnStats();
-    PrintLeftColumnStats();
-    BufferRightColumnStats();
-    PrintRightColumnStats();
-    PrintExpPointsNextLevel();
-}
-
-static void Task_PrintSkillsPage(u8 taskId)
-{
-    s16 *data = gTasks[taskId].data;
-
-    switch (data[0])
+    #else
+    if (sMonSummaryScreen->summary.sanity != 1)
     {
-    case 1:
-        PrintHeldItemName();
-        break;
-    case 2:
-        PrintRibbonCount();
-        break;
-    case 3:
-        ChangeStatLabel(SUMMARY_SKILLS_MODE_STATS);
-        break;
-    case 4:
-        BufferLeftColumnStats();
-        break;
-    case 5:
-        PrintLeftColumnStats();
-        break;
-    case 6:
-        BufferRightColumnStats();
-        break;
-    case 7:
-        PrintRightColumnStats();
-        break;
-    case 8:
-        PrintExpPointsNextLevel();
-        break;
-    case 9:
-        DestroyTask(taskId);
-        return;
-    }
-    data[0]++;
-}
-
-static void PrintHeldItemName(void)
-{
-    const u8 *text;
-    u32 fontId;
-    int x;
-
-    if (sMonSummaryScreen->summary.item == ITEM_ENIGMA_BERRY_E_READER
-        && IsMultiBattle() == TRUE
-        && (sMonSummaryScreen->curMonIndex == 1 || sMonSummaryScreen->curMonIndex == 4 || sMonSummaryScreen->curMonIndex == 5))
-    {
-        text = GetItemName(ITEM_ENIGMA_BERRY_E_READER);
-    }
-    else if (sMonSummaryScreen->summary.item == ITEM_NONE)
-    {
-        text = gText_None;
+        if (sum->metLocation == METLOC_FATEFUL_ENCOUNTER)
+        {
+            text = gText_TrainerMemo_EggFateful;
+        }
+        #if CONFIG_TRUST_OUTSIDERS == FALSE
+        else if (!DoesMonOTMatchOwner())
+        {
+            text = gText_TrainerMemo_EggTraded;
+        }
+        #endif
+        else if (sum->metLocation == METLOC_SPECIAL_EGG)
+        {
+            if (DidMonComeFromRSE())
+                text = gText_TrainerMemo_EggFromHotSprings;
+            else
+                text = gText_TrainerMemo_EggFromTraveler;
+        }
+        else
+        {
+            text = gText_TrainerMemo_EggFromDayCare;
+        }
     }
     else
     {
-        CopyItemName(sMonSummaryScreen->summary.item, gStringVar1);
-        text = gStringVar1;
+        text = gText_TrainerMemo_BadEgg;
     }
+    #endif
 
-    fontId = GetFontIdToFit(text, FONT_NORMAL, 0, WindowTemplateWidthPx(&sPageSkillsTemplate[PSS_DATA_WINDOW_SKILLS_HELD_ITEM]) - 8);
-    x = GetStringCenterAlignXOffset(fontId, text, 72) + 6;
-    PrintTextOnWindowWithFont(AddWindowFromTemplateList(sPageSkillsTemplate, PSS_DATA_WINDOW_SKILLS_HELD_ITEM), text, x, 1, 0, 0, fontId);
+    DynamicPlaceholderTextUtil_ExpandPlaceholders(gStringVar4, text);
 }
 
-static void PrintRibbonCount(void)
+static void PrintSkillsPage(void)
 {
-    const u8 *text;
-    int x;
+    u8 x;
+    s64 numHPBarTicks;
+    struct PokeSummary *summary = &sMonSummaryScreen->summary;
+    HideSummaryIcon(SPRITE_ARR_ID_NATURE_POSITIVE);
+    HideSummaryIcon(SPRITE_ARR_ID_NATURE_NEGATIVE);
 
-    if (sMonSummaryScreen->summary.ribbonCount == 0)
+    FillWindowPixelBuffer(PSS_LABEL_PANE_RIGHT, PIXEL_FILL(0));
+
+    PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, gText_HP3, 12, 1, 0, PSS_COLOR_WHITE_BLACK_SHADOW);
+    if (sMonSummaryScreen->currStatIndex == 0)
     {
-        text = gText_None;
+        ConvertIntToDecimalStringN(gStringVar1, summary->currentHP, STR_CONV_MODE_LEFT_ALIGN, 3);
+        StringAppend(gStringVar1, gText_Slash);
+        ConvertIntToDecimalStringN(gStringVar2, summary->maxHP, STR_CONV_MODE_LEFT_ALIGN, 3);
+        StringAppend(gStringVar1, gStringVar2);
+    }
+    else if (sMonSummaryScreen->currStatIndex == 1)
+    {
+        ConvertIntToDecimalStringN(gStringVar1, summary->hpIV, STR_CONV_MODE_LEFT_ALIGN, 2);
     }
     else
     {
-        ConvertIntToDecimalStringN(gStringVar1, sMonSummaryScreen->summary.ribbonCount, STR_CONV_MODE_RIGHT_ALIGN, 2);
-        StringExpandPlaceholders(gStringVar4, gText_RibbonsVar1);
-        text = gStringVar4;
+        ConvertIntToDecimalStringN(gStringVar1, summary->hpEV, STR_CONV_MODE_LEFT_ALIGN, 3);
     }
+        x = GetStringCenterAlignXOffset(1, gStringVar1, 72) + 76;
+    PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, gStringVar1, x, 1, 0, 0);
 
-    x = GetStringCenterAlignXOffset(FONT_NORMAL, text, 70) + 6;
-    PrintTextOnWindow(AddWindowFromTemplateList(sPageSkillsTemplate, PSS_DATA_WINDOW_SKILLS_RIBBON_COUNT), text, x, 1, 0, 0);
-}
+    numHPBarTicks = summary->currentHP * 64 / summary->maxHP;
+    if (numHPBarTicks == 0 && summary->currentHP != 0)
+        numHPBarTicks = 1;
 
-static void BufferStat(u8 *dst, enum Stat statIndex, u32 stat, u32 strId, u32 n)
-{
-    static const u8 sTextNatureDown[] = _("{COLOR}{08}");
-    static const u8 sTextNatureUp[] = _("{COLOR}{05}");
-    static const u8 sTextNatureNeutral[] = _("{COLOR}{01}");
-    u8 *txtPtr;
-
-    if (statIndex == 0 || !P_SUMMARY_SCREEN_NATURE_COLORS || gNaturesInfo[sMonSummaryScreen->summary.mintNature].statUp == gNaturesInfo[sMonSummaryScreen->summary.mintNature].statDown)
-        txtPtr = StringCopy(dst, sTextNatureNeutral);
-    else if (statIndex == gNaturesInfo[sMonSummaryScreen->summary.mintNature].statUp)
-        txtPtr = StringCopy(dst, sTextNatureUp);
-    else if (statIndex == gNaturesInfo[sMonSummaryScreen->summary.mintNature].statDown)
-        txtPtr = StringCopy(dst, sTextNatureDown);
+#if P_SUMMARY_SCREEN_NATURE_ARROWS
+    if (gNaturesInfo[summary->nature].statUp != gNaturesInfo[summary->nature].statDown && gNaturesInfo[summary->nature].statUp == STAT_ATK)
+        ShowSummaryIcon(SPRITE_ARR_ID_NATURE_POSITIVE, &sSpriteTemplate_SummaryNaturePositive, 96, 48);
+    else if (gNaturesInfo[summary->nature].statUp != gNaturesInfo[summary->nature].statDown && gNaturesInfo[summary->nature].statDown == STAT_ATK)
+        ShowSummaryIcon(SPRITE_ARR_ID_NATURE_NEGATIVE, &sSpriteTemplate_SummaryNatureNegative, 96, 48);
+#endif
+    PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, sText_Attack, 20, 24, 0, 1);
+    if (sMonSummaryScreen->currStatIndex == 0)
+        ConvertIntToDecimalStringN(gStringVar1, summary->atk, STR_CONV_MODE_LEFT_ALIGN, 3);
+    else if (sMonSummaryScreen->currStatIndex == 1)
+        ConvertIntToDecimalStringN(gStringVar1, summary->atkIV, STR_CONV_MODE_LEFT_ALIGN, 2);
     else
-        txtPtr = StringCopy(dst, sTextNatureNeutral);
+        ConvertIntToDecimalStringN(gStringVar1, summary->atkEV, STR_CONV_MODE_LEFT_ALIGN, 3);
+    x = GetStringCenterAlignXOffset(1, gStringVar1, 72) + 76;
+    PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, gStringVar1, x, 24, 0, 0);
 
-    if (!P_SUMMARY_SCREEN_IV_EV_VALUES
-        && sMonSummaryScreen->skillsPageMode == SUMMARY_SKILLS_MODE_IVS)
-        StringAppend(dst, GetLetterGrade(stat));
+#if P_SUMMARY_SCREEN_NATURE_ARROWS
+    if (gNaturesInfo[summary->nature].statUp != gNaturesInfo[summary->nature].statDown && gNaturesInfo[summary->nature].statUp == STAT_DEF)
+        ShowSummaryIcon(SPRITE_ARR_ID_NATURE_POSITIVE, &sSpriteTemplate_SummaryNaturePositive, 96, 64);
+    else if (gNaturesInfo[summary->nature].statUp != gNaturesInfo[summary->nature].statDown && gNaturesInfo[summary->nature].statDown == STAT_DEF)
+        ShowSummaryIcon(SPRITE_ARR_ID_NATURE_NEGATIVE, &sSpriteTemplate_SummaryNatureNegative, 96, 64);
+#endif
+    PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, sText_Defense, 20, 40, 0, 1);
+    if (sMonSummaryScreen->currStatIndex == 0)
+        ConvertIntToDecimalStringN(gStringVar1, summary->def, STR_CONV_MODE_LEFT_ALIGN, 3);
+    else if (sMonSummaryScreen->currStatIndex == 1)
+        ConvertIntToDecimalStringN(gStringVar1, summary->defIV, STR_CONV_MODE_LEFT_ALIGN, 2);
     else
-        ConvertIntToDecimalStringN(txtPtr, stat, STR_CONV_MODE_RIGHT_ALIGN, n);
+        ConvertIntToDecimalStringN(gStringVar1, summary->defEV, STR_CONV_MODE_LEFT_ALIGN, 3);
+    x = GetStringCenterAlignXOffset(1, gStringVar1, 72) + 76;
+    PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, gStringVar1, x, 40, 0, 0);
 
-    DynamicPlaceholderTextUtil_SetPlaceholderPtr(strId, dst);
-}
-
-static const u8 *GetLetterGrade(u32 stat)
-{
-    static const u8 gText_GradeF[] = _("F");
-    static const u8 gText_GradeD[] = _("D");
-    static const u8 gText_GradeC[] = _("C");
-    static const u8 gText_GradeB[] = _("B");
-    static const u8 gText_GradeA[] = _("A");
-    static const u8 gText_GradeS[] = _("S");
-
-    if (stat <= 0)
-        return gText_GradeF;
-    else if (stat <= 15)
-        return gText_GradeD;
-    else if (stat <= 25)
-        return gText_GradeC;
-    else if (stat <= 29)
-        return gText_GradeB;
-    else if (stat <= 30)
-        return gText_GradeA;
+#if P_SUMMARY_SCREEN_NATURE_ARROWS
+    if (gNaturesInfo[summary->nature].statUp != gNaturesInfo[summary->nature].statDown && gNaturesInfo[summary->nature].statUp == STAT_SPATK)
+        ShowSummaryIcon(SPRITE_ARR_ID_NATURE_POSITIVE, &sSpriteTemplate_SummaryNaturePositive, 96, 80);
+    else if (gNaturesInfo[summary->nature].statUp != gNaturesInfo[summary->nature].statDown && gNaturesInfo[summary->nature].statDown == STAT_SPATK)
+        ShowSummaryIcon(SPRITE_ARR_ID_NATURE_NEGATIVE, &sSpriteTemplate_SummaryNatureNegative, 96, 80);
+#endif
+    PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, sText_SpecialAttack, 20, 56, 0, PSS_COLOR_WHITE_BLACK_SHADOW);
+    if (sMonSummaryScreen->currStatIndex == 0)
+        ConvertIntToDecimalStringN(gStringVar1, summary->spatk, STR_CONV_MODE_LEFT_ALIGN, 3);
+    else if (sMonSummaryScreen->currStatIndex == 1)
+        ConvertIntToDecimalStringN(gStringVar1, summary->spatkIV, STR_CONV_MODE_LEFT_ALIGN, 2);
     else
-        return gText_GradeS;
-}
+        ConvertIntToDecimalStringN(gStringVar1, summary->spatkEV, STR_CONV_MODE_LEFT_ALIGN, 3);
+    x = GetStringCenterAlignXOffset(1, gStringVar1, 72) + 76;
+    PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, gStringVar1, x, 56, 0, 0);
 
-static void BufferLeftColumnStats(void)
-{
-    u8 *currentHPString = Alloc(20);
-    u8 *maxHPString = Alloc(20);
-    u8 *attackString = Alloc(20);
-    u8 *defenseString = Alloc(20);
-
-    DynamicPlaceholderTextUtil_Reset();
-
-    BufferStat(currentHPString, STAT_HP, sMonSummaryScreen->summary.currentHP, 0, 3);
-    BufferStat(maxHPString, STAT_HP, sMonSummaryScreen->summary.maxHP, 1, 3);
-    BufferStat(attackString, STAT_ATK, sMonSummaryScreen->summary.atk, 2, 7);
-    BufferStat(defenseString, STAT_DEF, sMonSummaryScreen->summary.def, 3, 7);
-
-    DynamicPlaceholderTextUtil_ExpandPlaceholders(gStringVar4, sStatsLeftColumnLayout);
-
-    Free(currentHPString);
-    Free(maxHPString);
-    Free(attackString);
-    Free(defenseString);
-}
-
-static void BufferLeftColumnIvEvStats(void)
-{
-    u8 *hpIvEvString = Alloc(20);
-    u8 *attackIvEvString = Alloc(20);
-    u8 *defenseIvEvString = Alloc(20);
-
-    DynamicPlaceholderTextUtil_Reset();
-
-    BufferStat(hpIvEvString, STAT_HP, sMonSummaryScreen->summary.currentHP, 0, 7);
-    BufferStat(attackIvEvString, STAT_ATK, sMonSummaryScreen->summary.atk, 1, 7);
-    BufferStat(defenseIvEvString, STAT_DEF, sMonSummaryScreen->summary.def, 2, 7);
-
-    DynamicPlaceholderTextUtil_ExpandPlaceholders(gStringVar4, sStatsLeftIVEVColumnLayout);
-
-    Free(hpIvEvString);
-    Free(attackIvEvString);
-    Free(defenseIvEvString);
-}
-
-static void PrintLeftColumnStats(void)
-{
-    int x;
-
-    if (sMonSummaryScreen->skillsPageMode == SUMMARY_SKILLS_MODE_IVS && !P_SUMMARY_SCREEN_IV_EV_VALUES)
-        x = GetStringRightAlignXOffset(FONT_NORMAL, gStringVar4, 46);
+#if P_SUMMARY_SCREEN_NATURE_ARROWS
+    if (gNaturesInfo[summary->nature].statUp != gNaturesInfo[summary->nature].statDown && gNaturesInfo[summary->nature].statUp == STAT_SPDEF)
+        ShowSummaryIcon(SPRITE_ARR_ID_NATURE_POSITIVE, &sSpriteTemplate_SummaryNaturePositive, 96, 96);
+    else if (gNaturesInfo[summary->nature].statUp != gNaturesInfo[summary->nature].statDown && gNaturesInfo[summary->nature].statDown == STAT_SPDEF)
+        ShowSummaryIcon(SPRITE_ARR_ID_NATURE_NEGATIVE, &sSpriteTemplate_SummaryNatureNegative, 96, 96);
+#endif
+    PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, sText_SpecialDefense, 20, 72, 0, 1);
+    if (sMonSummaryScreen->currStatIndex == 0)
+        ConvertIntToDecimalStringN(gStringVar1, summary->spdef, STR_CONV_MODE_LEFT_ALIGN, 3);
+    else if (sMonSummaryScreen->currStatIndex == 1)
+        ConvertIntToDecimalStringN(gStringVar1, summary->spdefIV, STR_CONV_MODE_LEFT_ALIGN, 2);
     else
-        x = 4;
+        ConvertIntToDecimalStringN(gStringVar1, summary->spdefEV, STR_CONV_MODE_LEFT_ALIGN, 3);
+    x = GetStringCenterAlignXOffset(1, gStringVar1, 72) + 76;
+    PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, gStringVar1, x, 72, 0, PSS_COLOR_BLACK_GRAY_SHADOW);
 
-    PrintTextOnWindow(AddWindowFromTemplateList(sPageSkillsTemplate, PSS_DATA_WINDOW_SKILLS_STATS_LEFT), gStringVar4, x, 1, 0, 0);
-}
-
-static void BufferRightColumnStats(void)
-{
-    DynamicPlaceholderTextUtil_Reset();
-
-    BufferStat(gStringVar1, STAT_SPATK, sMonSummaryScreen->summary.spatk, 0, 3);
-    BufferStat(gStringVar2, STAT_SPDEF, sMonSummaryScreen->summary.spdef, 1, 3);
-    BufferStat(gStringVar3, STAT_SPEED, sMonSummaryScreen->summary.speed, 2, 3);
-
-    DynamicPlaceholderTextUtil_ExpandPlaceholders(gStringVar4, sStatsRightColumnLayout);
-}
-
-static void PrintRightColumnStats(void)
-{
-    int x;
-
-    if (sMonSummaryScreen->skillsPageMode == SUMMARY_SKILLS_MODE_IVS && !P_SUMMARY_SCREEN_IV_EV_VALUES)
-        x = GetStringRightAlignXOffset(FONT_NORMAL, gStringVar4, 20);
+#if P_SUMMARY_SCREEN_NATURE_ARROWS
+    if (gNaturesInfo[summary->nature].statUp != gNaturesInfo[summary->nature].statDown && gNaturesInfo[summary->nature].statUp == STAT_SPEED)
+        ShowSummaryIcon(SPRITE_ARR_ID_NATURE_POSITIVE, &sSpriteTemplate_SummaryNaturePositive, 96, 112);
+    else if (gNaturesInfo[summary->nature].statUp != gNaturesInfo[summary->nature].statDown && gNaturesInfo[summary->nature].statDown == STAT_SPEED)
+        ShowSummaryIcon(SPRITE_ARR_ID_NATURE_NEGATIVE, &sSpriteTemplate_SummaryNatureNegative, 96, 112);
+#endif
+    PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, sText_Speed, 20, 88, 0, PSS_COLOR_WHITE_BLACK_SHADOW);
+    if (sMonSummaryScreen->currStatIndex == 0)
+        ConvertIntToDecimalStringN(gStringVar1, summary->speed, STR_CONV_MODE_LEFT_ALIGN, 3);
+    else if (sMonSummaryScreen->currStatIndex == 1)
+        ConvertIntToDecimalStringN(gStringVar1, summary->speedIV, STR_CONV_MODE_LEFT_ALIGN, 2);
     else
-        x = 2;
+        ConvertIntToDecimalStringN(gStringVar1, summary->speedEV, STR_CONV_MODE_LEFT_ALIGN, 3);
+    x = GetStringCenterAlignXOffset(1, gStringVar1, 72) + 76;
+    PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, gStringVar1, x, 88, 0, PSS_COLOR_BLACK_GRAY_SHADOW);
 
-    PrintTextOnWindow(AddWindowFromTemplateList(sPageSkillsTemplate, PSS_DATA_WINDOW_SKILLS_STATS_RIGHT), gStringVar4, x, 1, 0, 0);
+    PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, sText_Ability, 8, 112, 0, PSS_COLOR_WHITE_BLACK_SHADOW);
+    StringCopy(gStringVar1, gAbilitiesInfo[GetAbilityBySpecies(sMonSummaryScreen->summary.species, summary->abilityNum)].name);
+    x = GetStringCenterAlignXOffset(1, gStringVar1, 88) + 58;
+    PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, gStringVar1, x, 112, 0, PSS_COLOR_BLACK_GRAY_SHADOW);
+    StringCopy(gStringVar1, gAbilitiesInfo[GetAbilityBySpecies(sMonSummaryScreen->summary.species, summary->abilityNum)].description);
+    PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, gStringVar1, 8, 128, 0, PSS_COLOR_BLACK_GRAY_SHADOW);
+    ScheduleBgCopyTilemapToVram(0);
+    PutWindowTilemap(PSS_LABEL_PANE_RIGHT);
 }
 
-static void PrintExpPointsNextLevel(void)
+static void PrintConditionPage(void)
 {
-    struct PokeSummary *sum = &sMonSummaryScreen->summary;
-    u8 windowId = AddWindowFromTemplateList(sPageSkillsTemplate, PSS_DATA_WINDOW_EXP);
-    int x;
-    u32 expToNextLevel;
+    u8 x;
+    s64 numSheenBarTicks;
+    struct PokeSummary *summary = &sMonSummaryScreen->summary;
 
-    ConvertIntToDecimalStringN(gStringVar1, sum->exp, STR_CONV_MODE_RIGHT_ALIGN, 7);
-    x = GetStringRightAlignXOffset(FONT_NORMAL, gStringVar1, 42) + 2;
-    PrintTextOnWindow(windowId, gStringVar1, x, 1, 0, 0);
+    FillWindowPixelBuffer(PSS_LABEL_PANE_RIGHT_HP, PIXEL_FILL(0));
+    FillWindowPixelBuffer(PSS_LABEL_PANE_RIGHT_SMALL, PIXEL_FILL(0));
 
-    if (sum->level < MAX_LEVEL)
-        expToNextLevel = gExperienceTables[gSpeciesInfo[sum->species].growthRate][sum->level + 1] - sum->exp;
-    else
-        expToNextLevel = 0;
+    PrintTextOnWindow(PSS_LABEL_PANE_RIGHT_HP, sText_Sheen, 12, 0, 0, 1);
+    ConvertIntToDecimalStringN(gStringVar1, summary->sheen, STR_CONV_MODE_LEFT_ALIGN, 3);
+    x = GetStringCenterAlignXOffset(1, gStringVar1, 72) + 76;
+    PrintTextOnWindow(PSS_LABEL_PANE_RIGHT_HP, gStringVar1, x, 0, 0, 0);
 
-    ConvertIntToDecimalStringN(gStringVar1, expToNextLevel, STR_CONV_MODE_RIGHT_ALIGN, 6);
-    x = GetStringRightAlignXOffset(FONT_NORMAL, gStringVar1, 42) + 2;
-    PrintTextOnWindow(windowId, gStringVar1, x, 17, 0, 0);
+    numSheenBarTicks = summary->sheen * 64 / 255;
+    if (numSheenBarTicks == 0 && summary->sheen != 0)
+        numSheenBarTicks = 1;
+
+    PrintTextOnWindow(PSS_LABEL_PANE_RIGHT_SMALL, sText_Cool, 12, 0, 0, 1);
+    ConvertIntToDecimalStringN(gStringVar1, summary->cool, STR_CONV_MODE_LEFT_ALIGN, 3);
+    x = GetStringCenterAlignXOffset(1, gStringVar1, 72) + 76;
+        PrintTextOnWindow(PSS_LABEL_PANE_RIGHT_SMALL, gStringVar1, x, 0, 0, 0);
+
+    PrintTextOnWindow(PSS_LABEL_PANE_RIGHT_SMALL, sText_Beauty, 12, 16, 0, 1);
+    ConvertIntToDecimalStringN(gStringVar1, summary->beauty, STR_CONV_MODE_LEFT_ALIGN, 3);
+    x = GetStringCenterAlignXOffset(1, gStringVar1, 72) + 76;
+        PrintTextOnWindow(PSS_LABEL_PANE_RIGHT_SMALL, gStringVar1, x, 16, 0, 0);
+
+    PrintTextOnWindow(PSS_LABEL_PANE_RIGHT_SMALL, sText_Cute, 12, 32, 0, 1);
+    ConvertIntToDecimalStringN(gStringVar1, summary->cute, STR_CONV_MODE_LEFT_ALIGN, 3);
+    x = GetStringCenterAlignXOffset(1, gStringVar1, 72) + 76;
+        PrintTextOnWindow(PSS_LABEL_PANE_RIGHT_SMALL, gStringVar1, x, 32, 0, 0);
+
+    PrintTextOnWindow(PSS_LABEL_PANE_RIGHT_SMALL, sText_Smart, 12, 48, 0, 1);
+    ConvertIntToDecimalStringN(gStringVar1, summary->smart, STR_CONV_MODE_LEFT_ALIGN, 3);
+    x = GetStringCenterAlignXOffset(1, gStringVar1, 72) + 76;
+        PrintTextOnWindow(PSS_LABEL_PANE_RIGHT_SMALL, gStringVar1, x, 48, 0, 0);
+
+    PrintTextOnWindow(PSS_LABEL_PANE_RIGHT_SMALL, sText_Tough, 12, 64, 0, 1);
+    ConvertIntToDecimalStringN(gStringVar1, summary->tough, STR_CONV_MODE_LEFT_ALIGN, 3);
+    x = GetStringCenterAlignXOffset(1, gStringVar1, 72) + 76;
+        PrintTextOnWindow(PSS_LABEL_PANE_RIGHT_SMALL, gStringVar1, x, 64, 0, 0);
+
+    ScheduleBgCopyTilemapToVram(0);
+    PutWindowTilemap(PSS_LABEL_PANE_RIGHT_HP);
+    PutWindowTilemap(PSS_LABEL_PANE_RIGHT_SMALL);
 }
 
 static void PrintBattleMoves(void)
 {
-    PrintMoveNameAndPP(0);
-    PrintMoveNameAndPP(1);
-    PrintMoveNameAndPP(2);
-    PrintMoveNameAndPP(3);
-    if (sMonSummaryScreen->mode == SUMMARY_MODE_SELECT_MOVE)
-    {
-        PrintNewMoveDetailsOrCancelText();
-        if (sMonSummaryScreen->firstMoveIndex == MAX_MON_MOVES)
-        {
-            if (sMonSummaryScreen->newMove != MOVE_NONE)
-                PrintMoveDetails(sMonSummaryScreen->newMove);
-        }
-        else
-        {
-            PrintMoveDetails(sMonSummaryScreen->summary.moves[sMonSummaryScreen->firstMoveIndex]);
-        }
-    }
+    u32 i;
+
+    FillWindowPixelBuffer(PSS_LABEL_PANE_RIGHT, PIXEL_FILL(0));
+
+    for (i = 0; i < MAX_MON_MOVES; i++)
+        PrintMoveNameAndPP(i);
+
+    ScheduleBgCopyTilemapToVram(0);
+    PutWindowTilemap(PSS_LABEL_PANE_RIGHT);
 }
 
-static void Task_PrintBattleMoves(u8 taskId)
-{
-    s16 *data = gTasks[taskId].data;
 
-    switch (data[0])
+static u8 GetSummaryWindowPixel(const u8 *pixels, u8 tilesWide, u16 x, u16 y)
+{
+    u32 tileOffset = ((y / 8) * tilesWide + (x / 8)) * 32;
+    u32 byteOffset = tileOffset + (y % 8) * 4 + ((x % 8) / 2);
+    return (pixels[byteOffset] >> ((x & 1) * 4)) & 0xF;
+}
+
+static void SetSummaryWindowPixel(u8 *pixels, u8 tilesWide, u16 x, u16 y, u8 value)
+{
+    u32 tileOffset = ((y / 8) * tilesWide + (x / 8)) * 32;
+    u32 byteOffset = tileOffset + (y % 8) * 4 + ((x % 8) / 2);
+    u8 shift = (x & 1) * 4;
+    u8 mask = 0xF << shift;
+
+    pixels[byteOffset] = (pixels[byteOffset] & ~mask) | ((value & 0xF) << shift);
+}
+
+static void CopySummaryWindowPixelRect(u8 srcWindow, u8 dstWindow,
+                                       u8 srcTilesWide, u8 dstTilesWide,
+                                       u16 srcX, u16 srcY, u16 dstX, u16 dstY,
+                                       u16 width, u16 height)
+{
+    const u8 *src = (const u8 *)GetWindowAttribute(srcWindow, WINDOW_TILE_DATA);
+    u8 *dst = (u8 *)GetWindowAttribute(dstWindow, WINDOW_TILE_DATA);
+    u16 x, y;
+
+    for (y = 0; y < height; y++)
     {
-    case 1:
-        PrintMoveNameAndPP(0);
-        break;
-    case 2:
-        PrintMoveNameAndPP(1);
-        break;
-    case 3:
-        PrintMoveNameAndPP(2);
-        break;
-    case 4:
-        PrintMoveNameAndPP(3);
-        break;
-    case 5:
-        if (sMonSummaryScreen->mode == SUMMARY_MODE_SELECT_MOVE)
-            PrintNewMoveDetailsOrCancelText();
-        break;
-    case 6:
-        if (sMonSummaryScreen->mode == SUMMARY_MODE_SELECT_MOVE)
+        for (x = 0; x < width; x++)
         {
-            if (sMonSummaryScreen->firstMoveIndex == MAX_MON_MOVES)
-                data[1] = sMonSummaryScreen->newMove;
-            else
-                data[1] = sMonSummaryScreen->summary.moves[sMonSummaryScreen->firstMoveIndex];
+            u8 pixel = GetSummaryWindowPixel(src, srcTilesWide, srcX + x, srcY + y);
+            SetSummaryWindowPixel(dst, dstTilesWide, dstX + x, dstY + y, pixel);
         }
-        break;
-    case 7:
-        if (sMonSummaryScreen->mode == SUMMARY_MODE_SELECT_MOVE)
-        {
-            if (sMonSummaryScreen->newMove != MOVE_NONE || sMonSummaryScreen->firstMoveIndex != MAX_MON_MOVES)
-                PrintMoveDetails(data[1]);
-        }
-        break;
-    case 8:
-        DestroyTask(taskId);
-        return;
     }
-    data[0]++;
 }
 
 static void PrintMoveNameAndPP(u8 moveIndex)
 {
-    u8 pp;
-    int ppState, x;
-    const u8 *text;
+    u32 pp, color = PSS_COLOR_BLACK_GRAY_SHADOW, x;
+    u8 moveName[32];
     struct PokeSummary *summary = &sMonSummaryScreen->summary;
-    u8 moveNameWindowId = AddWindowFromTemplateList(sPageMovesTemplate, PSS_DATA_WINDOW_MOVE_NAMES);
-    u8 ppValueWindowId = AddWindowFromTemplateList(sPageMovesTemplate, PSS_DATA_WINDOW_MOVE_PP);
-    enum Move move = summary->moves[moveIndex];
 
-    if (move != 0)
+    if (summary->moves[moveIndex] != MOVE_NONE)
     {
-        pp = CalculatePPWithBonus(move, summary->ppBonuses, moveIndex);
-        PrintTextOnWindowToFit(moveNameWindowId, GetMoveName(move), 0, moveIndex * 16 + 1, 0, 1);
-        ConvertIntToDecimalStringN(gStringVar1, summary->pp[moveIndex], STR_CONV_MODE_RIGHT_ALIGN, 2);
-        ConvertIntToDecimalStringN(gStringVar2, pp, STR_CONV_MODE_RIGHT_ALIGN, 2);
-        DynamicPlaceholderTextUtil_Reset();
-        DynamicPlaceholderTextUtil_SetPlaceholderPtr(0, gStringVar1);
-        DynamicPlaceholderTextUtil_SetPlaceholderPtr(1, gStringVar2);
-        DynamicPlaceholderTextUtil_ExpandPlaceholders(gStringVar4, sMovesPPLayout);
-        text = gStringVar4;
-        ppState = GetCurrentPPToMaxPPState(summary->pp[moveIndex], pp) + 9;
-        x = GetStringRightAlignXOffset(FONT_NORMAL, text, 44);
+        pp = CalculatePPWithBonus(summary->moves[moveIndex], summary->ppBonuses, moveIndex);
+        if (P_SUMMARY_SCREEN_MOVE_NAMES_ALL_CAPS)
+            StringCopyUppercase(moveName, GetMoveName(summary->moves[moveIndex]));
+        else
+            StringCopy(moveName, GetMoveName(summary->moves[moveIndex]));
+        PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, moveName, 64, moveIndex * 29, 0, PSS_COLOR_WHITE_BLACK_SHADOW);
+        ConvertIntToDecimalStringN(gStringVar1, summary->pp[moveIndex], STR_CONV_MODE_LEFT_ALIGN, 2);
+        ConvertIntToDecimalStringN(gStringVar2, pp, STR_CONV_MODE_LEFT_ALIGN, 2);
+        StringAppend(gStringVar1, gText_Slash);
+        StringAppend(gStringVar1, gStringVar2);
+        switch (GetCurrentPPToMaxPPState(summary->pp[moveIndex], pp))
+        {
+            case PP_FEW:
+                color = PSS_COLOR_LIGHT_RED;
+                break;
+            case PP_SOME:
+                color = PSS_COLOR_ORANGE;
+                break;
+            case PP_NO_PP:
+                color = PSS_COLOR_FEMALE_GENDER_SYMBOL;
+                break;
+            case PP_MANY:
+                color = PSS_COLOR_BLACK_GRAY_SHADOW;
+                break;
+        }
+        x = GetStringCenterAlignXOffset(1, gStringVar1, 32) + 113;
+        PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, sText_PP, 80, moveIndex * 29 + 13, 0, PSS_COLOR_BLACK_GRAY_SHADOW);
+        PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, gStringVar1, x, moveIndex * 29 + 13, 0, color);
+
+        if (moveIndex == 3)
+        {
+            FillWindowPixelBuffer(PSS_LABEL_PANE_RIGHT_BOTTOM, PIXEL_FILL(0));
+            FillWindowPixelBuffer(PSS_LABEL_PANE_RIGHT_PP, PIXEL_FILL(0));
+            CopySummaryWindowPixelRect(PSS_LABEL_PANE_RIGHT, PSS_LABEL_PANE_RIGHT_PP, 19, 9, 80, 96, 0, 0, 72, 4);
+            PrintTextOnWindowSigned(PSS_LABEL_PANE_RIGHT_PP, sText_PP, 0, 4, 0, PSS_COLOR_BLACK_GRAY_SHADOW);
+            PrintTextOnWindowSigned(PSS_LABEL_PANE_RIGHT_PP, gStringVar1, x - 80, 4, 0, color);
+            CopyWindowToVram(PSS_LABEL_PANE_RIGHT_PP, COPYWIN_GFX);
+        }
     }
     else
     {
-        PrintTextOnWindow(moveNameWindowId, gText_OneDash, 0, moveIndex * 16 + 1, 0, 1);
-        text = gText_TwoDashes;
-        ppState = 12;
-        x = GetStringCenterAlignXOffset(FONT_NORMAL, text, 44);
-    }
+        PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, gText_OneDash, 64, moveIndex * 29, 0, PSS_COLOR_WHITE_BLACK_SHADOW);
+        x = GetStringCenterAlignXOffset(1, gText_TwoDashes, 32) + 113;
+        PrintTextOnWindow(PSS_LABEL_PANE_RIGHT, gText_TwoDashes, x, moveIndex * 29 + 13, 0, PSS_COLOR_BLACK_GRAY_SHADOW);
 
-    PrintTextOnWindow(ppValueWindowId, text, x, moveIndex * 16 + 1, 0, ppState);
-}
-
-static void PrintMovePowerAndAccuracy(enum Move moveIndex)
-{
-    const u8 *text;
-    if (moveIndex != MOVE_NONE)
-    {
-        FillWindowPixelRect(PSS_LABEL_WINDOW_MOVES_POWER_ACC, PIXEL_FILL(0), 53, 0, 19, 32);
-
-        u32 power = GetMovePower(moveIndex);
-        if (power < 2)
+        if (moveIndex == 3)
         {
-            text = gText_ThreeDashes;
+            FillWindowPixelBuffer(PSS_LABEL_PANE_RIGHT_BOTTOM, PIXEL_FILL(0));
+            FillWindowPixelBuffer(PSS_LABEL_PANE_RIGHT_PP, PIXEL_FILL(0));
+            CopySummaryWindowPixelRect(PSS_LABEL_PANE_RIGHT, PSS_LABEL_PANE_RIGHT_PP, 19, 9, 80, 96, 0, 0, 72, 4);
+            PrintTextOnWindowSigned(PSS_LABEL_PANE_RIGHT_PP, gText_TwoDashes, x - 80, 4, 0, color);
+            CopyWindowToVram(PSS_LABEL_PANE_RIGHT_PP, COPYWIN_GFX);
         }
-        else
-        {
-            ConvertIntToDecimalStringN(gStringVar1, power, STR_CONV_MODE_RIGHT_ALIGN, 3);
-            text = gStringVar1;
-        }
-
-        PrintTextOnWindow(PSS_LABEL_WINDOW_MOVES_POWER_ACC, text, 53, 1, 0, 0);
-
-        u32 accuracy = GetMoveAccuracy(moveIndex);
-        if (accuracy == 0)
-        {
-            text = gText_ThreeDashes;
-        }
-        else
-        {
-            ConvertIntToDecimalStringN(gStringVar1, accuracy, STR_CONV_MODE_RIGHT_ALIGN, 3);
-            text = gStringVar1;
-        }
-
-        PrintTextOnWindow(PSS_LABEL_WINDOW_MOVES_POWER_ACC, text, 53, 17, 0, 0);
     }
 }
+
+
+
+
+
 
 static void PrintContestMoves(void)
 {
-    PrintMoveNameAndPP(0);
-    PrintMoveNameAndPP(1);
-    PrintMoveNameAndPP(2);
-    PrintMoveNameAndPP(3);
+    u32 i;
 
-    if (sMonSummaryScreen->mode == SUMMARY_MODE_SELECT_MOVE)
-    {
-        PrintNewMoveDetailsOrCancelText();
-        PrintContestMoveDescription(sMonSummaryScreen->firstMoveIndex);
-    }
+    FillWindowPixelBuffer(PSS_LABEL_PANE_RIGHT, PIXEL_FILL(0));
+
+    for (i = 0; i < MAX_MON_MOVES; i++)
+        PrintMoveNameAndPP(i);
+
+    ScheduleBgCopyTilemapToVram(0);
+    PutWindowTilemap(PSS_LABEL_PANE_RIGHT);
 }
 
-static void Task_PrintContestMoves(u8 taskId)
+#if CONFIG_SHOW_ICONS_FOR_OLD_SPLIT && !CONFIG_PHYSICAL_SPECIAL_SPLIT
+static u8 GetSummaryLegacyMoveCategory(u16 move)
 {
-    s16 *data = gTasks[taskId].data;
-
-    switch (data[0])
+    if (GetMovePower(move) == 0)
     {
-    case 1:
-        PrintMoveNameAndPP(0);
-        break;
-    case 2:
-        PrintMoveNameAndPP(1);
-        break;
-    case 3:
-        PrintMoveNameAndPP(2);
-        break;
-    case 4:
-        PrintMoveNameAndPP(3);
-        break;
-    case 5:
-        if (sMonSummaryScreen->mode == SUMMARY_MODE_SELECT_MOVE)
-            PrintNewMoveDetailsOrCancelText();
-        break;
-    case 6:
-        if (sMonSummaryScreen->mode == SUMMARY_MODE_SELECT_MOVE)
-        {
-            if (sMonSummaryScreen->newMove != MOVE_NONE || sMonSummaryScreen->firstMoveIndex != MAX_MON_MOVES)
-                PrintContestMoveDescription(sMonSummaryScreen->firstMoveIndex);
-        }
-        break;
-    case 7:
-        DestroyTask(taskId);
-        return;
+        return 2;
     }
-    data[0]++;
-}
-
-static void PrintContestMoveDescription(u8 moveSlot)
-{
-    enum Move move;
-
-    if (moveSlot == MAX_MON_MOVES)
-        move = sMonSummaryScreen->newMove;
     else
-        move = sMonSummaryScreen->summary.moves[moveSlot];
-
-    if (move != MOVE_NONE)
     {
-        u8 windowId = AddWindowFromTemplateList(sPageMovesTemplate, PSS_DATA_WINDOW_MOVE_DESCRIPTION);
-        PrintTextOnWindowToFit(windowId, gContestEffects[GetMoveContestEffect(move)].description, 6, 1, 0, 0);
+        switch (GetMoveType(move))
+        {
+            case TYPE_NORMAL:
+            case TYPE_FIGHTING:
+            case TYPE_FLYING:
+            case TYPE_GROUND:
+            case TYPE_ROCK:
+            case TYPE_BUG:
+            case TYPE_GHOST:
+            case TYPE_POISON:
+            case TYPE_STEEL:
+                return 0;
+            default:
+                return 1;
+        }
     }
 }
+#endif
 
-static void PrintMoveDetails(enum Move move)
+static void PrintMoveDetails(u16 move)
 {
-    u8 windowId = AddWindowFromTemplateList(sPageMovesTemplate, PSS_DATA_WINDOW_MOVE_DESCRIPTION);
-    FillWindowPixelBuffer(windowId, PIXEL_FILL(0));
+    u32 heartRow1, heartRow2;
+    struct Pokemon *mon = &sMonSummaryScreen->currentMon;
+    struct PokeSummary *summary = &sMonSummaryScreen->summary;
+
+    SetSpriteInvisibility(SPRITE_ARR_ID_MON, TRUE);
+    SetSpriteInvisibility(SPRITE_ARR_ID_ITEM, TRUE);
+    SetSpriteInvisibility(SPRITE_ARR_ID_STATUS, TRUE);
+    sMonSummaryScreen->markingsSprite->x = 257;
+    sMonSummaryScreen->markingsSprite->y = 332;
+    FillWindowPixelBuffer(PSS_LABEL_PANE_LEFT_MOVE, PIXEL_FILL(0));
+
+    SetSpriteInvisibility(SPRITE_ARR_ID_MON_ICON, FALSE);
+    SetTypeSpritePosAndPal(gSpeciesInfo[summary->species].types[0], 41, 45, SPRITE_ARR_ID_TYPE);
+
+    if (gSpeciesInfo[summary->species].types[0] != gSpeciesInfo[summary->species].types[1])
+    {
+        SetTypeSpritePosAndPal(gSpeciesInfo[summary->species].types[1], 75, 45, SPRITE_ARR_ID_TYPE + 1);
+        SetSpriteInvisibility(SPRITE_ARR_ID_TYPE + 1, FALSE);
+    }
+    else
+    {
+        SetSpriteInvisibility(SPRITE_ARR_ID_TYPE + 1, TRUE);
+    }
+
     if (move != MOVE_NONE)
     {
         if (sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES)
         {
-            if (B_SHOW_CATEGORY_ICON == TRUE)
-                ShowCategoryIcon(GetBattleMoveCategory(move));
-            PrintMovePowerAndAccuracy(move);
-            PrintTextOnWindowToFit(windowId, GetMoveDescription(move), 6, 1, 0, 0);
+            PrintTextOnWindow(PSS_LABEL_PANE_LEFT_MOVE, sText_Power, 8, POWER_AND_ACCURACY_Y, 0, 1);
+
+        #ifdef BATTLE_ENGINE
+            if (move == MOVE_HIDDEN_POWER && CONFIG_SHOW_HIDDEN_POWER_STATS && B_HIDDEN_POWER_DMG < GEN_6)
+        #else
+            if (move == MOVE_HIDDEN_POWER && CONFIG_SHOW_HIDDEN_POWER_STATS)
+        #endif
+            {
+                u8 powerBits = ((GetMonData(mon, MON_DATA_HP_IV) & 2) >> 1)
+                        | ((GetMonData(mon, MON_DATA_ATK_IV) & 2) << 0)
+                        | ((GetMonData(mon, MON_DATA_DEF_IV) & 2) << 1)
+                        | ((GetMonData(mon, MON_DATA_SPEED_IV) & 2) << 2)
+                        | ((GetMonData(mon, MON_DATA_SPATK_IV)& 2) << 3)
+                        | ((GetMonData(mon, MON_DATA_SPDEF_IV) & 2) << 4);
+
+                u8 powerForHiddenPower = (40 * powerBits) / 63 + 30;
+
+                ConvertIntToDecimalStringN(gStringVar1, powerForHiddenPower, STR_CONV_MODE_RIGHT_ALIGN, 3);
+            }
+            else
+            {
+                if (GetMovePower(move) < 2)
+                    StringCopy(gStringVar1, gText_ThreeDashes);
+                else
+                    ConvertIntToDecimalStringN(gStringVar1, GetMovePower(move), STR_CONV_MODE_RIGHT_ALIGN, 3);
+            }
+
+            PrintTextOnWindow(PSS_LABEL_PANE_LEFT_MOVE, gStringVar1, 84, POWER_AND_ACCURACY_Y, 0, 0);
+
+            PrintTextOnWindow(PSS_LABEL_PANE_LEFT_MOVE, sText_Accuracy, 8, POWER_AND_ACCURACY_Y_2, 0, 1);
+
+            if (GetMoveAccuracy(move) == 0)
+            {
+                StringCopy(gStringVar1, gText_ThreeDashes);
+            }
+            else
+                ConvertIntToDecimalStringN(gStringVar1, GetMoveAccuracy(move), STR_CONV_MODE_RIGHT_ALIGN, 3);
+
+            PrintTextOnWindow(PSS_LABEL_PANE_LEFT_MOVE, gStringVar1, 84, POWER_AND_ACCURACY_Y_2, 0, 0);
+
+            PrintTextOnWindow(PSS_LABEL_PANE_LEFT_MOVE, gMoveFourLineDescriptionPointers[move - 1], 2, 64, 0, 0);
+
+            #if CONFIG_PHYSICAL_SPECIAL_SPLIT
+            ShowSplitIcon(GetBattleMoveCategory(move) - DAMAGE_CATEGORY_PHYSICAL);
+            #elif CONFIG_SHOW_ICONS_FOR_OLD_SPLIT
+            ShowSplitIcon(GetSummaryLegacyMoveCategory(move));
+            #endif
         }
         else
         {
-            PrintTextOnWindowToFit(windowId, gContestEffects[GetMoveContestEffect(move)].description, 6, 1, 0, 0);
+            FillBgTilemapBufferRect(1, TILE_EMPTY_HEART, 9, 8, 4, 4, 3);
+
+            PrintTextOnWindow(PSS_LABEL_PANE_LEFT_MOVE, sText_Appeal, 8, POWER_AND_ACCURACY_Y, 0, 1);
+
+            if (gContestEffects[GetMoveContestEffect(move)].appeal / 10 > 4)
+            {
+                heartRow1 = 4;
+                heartRow2 = gContestEffects[GetMoveContestEffect(move)].appeal / 10 - 4;
+            }
+            else
+            {
+                heartRow1 = gContestEffects[GetMoveContestEffect(move)].appeal / 10;
+                heartRow2 = 0;
+            }
+            FillBgTilemapBufferRect(1, TILE_FILLED_APPEAL_HEART, 9, 8, heartRow1, 1, 3);
+            FillBgTilemapBufferRect(1, TILE_FILLED_APPEAL_HEART, 9, 9, heartRow2, 1, 3);
+
+            PrintTextOnWindow(PSS_LABEL_PANE_LEFT_MOVE, sText_Jam, 8, POWER_AND_ACCURACY_Y_2, 0, 1);
+
+            if (gContestEffects[GetMoveContestEffect(move)].jam / 10 > 4)
+            {
+                heartRow1 = 4;
+                heartRow2 = gContestEffects[GetMoveContestEffect(move)].jam / 10 - 4;
+            }
+            else
+            {
+                heartRow1 = gContestEffects[GetMoveContestEffect(move)].jam / 10;
+                heartRow2 = 0;
+            }
+            FillBgTilemapBufferRect(1, TILE_FILLED_JAM_HEART, 9, 10, heartRow1, 1, 3);
+            FillBgTilemapBufferRect(1, TILE_FILLED_JAM_HEART, 9, 11, heartRow2, 1, 3);
+            CopyBgTilemapBufferToVram(1);
+
+            PrintTextOnWindow(PSS_LABEL_PANE_LEFT_MOVE, gMoveFourLineDescriptionPointers[move - 1], 2, 64, 0, 0);
         }
-        PutWindowTilemap(windowId);
+
+        PutWindowTilemap(PSS_LABEL_PANE_LEFT_MOVE);
     }
     else
     {
-        ClearWindowTilemap(windowId);
+        if (sMonSummaryScreen->currPageIndex == PSS_PAGE_CONTEST_MOVES)
+        {
+            FillBgTilemapBufferRect(1, 109, 9, 8, 4, 4, 3);
+            CopyBgTilemapBufferToVram(1);
+        }
+
+        ClearWindowTilemap(PSS_LABEL_PANE_LEFT_MOVE);
     }
 
     ScheduleBgCopyTilemapToVram(0);
@@ -4202,58 +3860,49 @@ static void PrintMoveDetails(enum Move move)
 
 static void PrintNewMoveDetailsOrCancelText(void)
 {
-    u8 windowId1 = AddWindowFromTemplateList(sPageMovesTemplate, PSS_DATA_WINDOW_MOVE_NAMES);
-    u8 windowId2 = AddWindowFromTemplateList(sPageMovesTemplate, PSS_DATA_WINDOW_MOVE_PP);
+    u32 pp, x;
+    u8 moveName[32];
 
-    if (sMonSummaryScreen->newMove == MOVE_NONE)
+    // Clear the exposed top edge of the fourth move's PP.
+    // The bottom detail window covers the rest of the main-window copy.
+    if (sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES)
     {
-        PrintTextOnWindow(windowId1, gText_Cancel, 0, 65, 0, 1);
+        FillWindowPixelRect(PSS_LABEL_PANE_RIGHT, PIXEL_FILL(0), 80, 100, 72, 4);
+        CopyWindowToVram(PSS_LABEL_PANE_RIGHT, COPYWIN_GFX);
+    }
+
+
+    if (sMonSummaryScreen->newMove != MOVE_NONE)
+    {
+        pp = GetMovePP(sMonSummaryScreen->newMove);
+        if (P_SUMMARY_SCREEN_MOVE_NAMES_ALL_CAPS)
+            StringCopyUppercase(moveName, GetMoveName(sMonSummaryScreen->newMove));
+        else
+            StringCopy(moveName, GetMoveName(sMonSummaryScreen->newMove));
+        PrintTextOnWindow(PSS_LABEL_PANE_RIGHT_BOTTOM, moveName, 64, 12, 0, 1);
+        ConvertIntToDecimalStringN(gStringVar1, pp, STR_CONV_MODE_LEFT_ALIGN, 2);
+        ConvertIntToDecimalStringN(gStringVar2, pp, STR_CONV_MODE_LEFT_ALIGN, 2);
+        StringAppend(gStringVar1, gText_Slash);
+        StringAppend(gStringVar1, gStringVar2);
+        x = GetStringCenterAlignXOffset(1, gStringVar1, 32) + 113;
+        PrintTextOnWindow(PSS_LABEL_PANE_RIGHT_BOTTOM, sText_PP, 80, 25, 0, 0);
+        PrintTextOnWindow(PSS_LABEL_PANE_RIGHT_BOTTOM, gStringVar1, x, 25, 0, 0);
     }
     else
     {
-        enum Move move = sMonSummaryScreen->newMove;
-
-        if (sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES)
-            PrintTextOnWindowToFit(windowId1, GetMoveName(move), 0, 65, 0, 6);
-        else
-            PrintTextOnWindowToFit(windowId1, GetMoveName(move), 0, 65, 0, 5);
-
-        ConvertIntToDecimalStringN(gStringVar1, GetMovePP(move), STR_CONV_MODE_RIGHT_ALIGN, 2);
-        DynamicPlaceholderTextUtil_Reset();
-        DynamicPlaceholderTextUtil_SetPlaceholderPtr(0, gStringVar1);
-        DynamicPlaceholderTextUtil_SetPlaceholderPtr(1, gStringVar1);
-        DynamicPlaceholderTextUtil_ExpandPlaceholders(gStringVar4, sMovesPPLayout);
-        PrintTextOnWindow(windowId2, gStringVar4, GetStringRightAlignXOffset(FONT_NORMAL, gStringVar4, 44), 65, 0, 12);
+        PrintTextOnWindow(PSS_LABEL_PANE_RIGHT_BOTTOM, sText_Cancel, 64, 12, 0, 1);
     }
-}
-
-static void AddAndFillMoveNamesWindow(void)
-{
-    u8 windowId = AddWindowFromTemplateList(sPageMovesTemplate, PSS_DATA_WINDOW_MOVE_NAMES);
-    FillWindowPixelRect(windowId, PIXEL_FILL(0), 0, 66, 72, 16);
-    CopyWindowToVram(windowId, COPYWIN_GFX);
 }
 
 static void SwapMovesNamesPP(u8 moveIndex1, u8 moveIndex2)
 {
-    u8 windowId1 = AddWindowFromTemplateList(sPageMovesTemplate, PSS_DATA_WINDOW_MOVE_NAMES);
-    u8 windowId2 = AddWindowFromTemplateList(sPageMovesTemplate, PSS_DATA_WINDOW_MOVE_PP);
+    u32 i;
 
-    FillWindowPixelRect(windowId1, PIXEL_FILL(0), 0, moveIndex1 * 16, 72, 16);
-    FillWindowPixelRect(windowId1, PIXEL_FILL(0), 0, moveIndex2 * 16, 72, 16);
+    FillWindowPixelBuffer(PSS_LABEL_PANE_RIGHT, PIXEL_FILL(0));
 
-    FillWindowPixelRect(windowId2, PIXEL_FILL(0), 0, moveIndex1 * 16, 48, 16);
-    FillWindowPixelRect(windowId2, PIXEL_FILL(0), 0, moveIndex2 * 16, 48, 16);
+    for (i = 0; i < MAX_MON_MOVES; i++)
+        PrintMoveNameAndPP(i);
 
-    PrintMoveNameAndPP(moveIndex1);
-    PrintMoveNameAndPP(moveIndex2);
-}
-
-static void PrintHMMovesCantBeForgotten(void)
-{
-    u8 windowId = AddWindowFromTemplateList(sPageMovesTemplate, PSS_DATA_WINDOW_MOVE_DESCRIPTION);
-    FillWindowPixelBuffer(windowId, PIXEL_FILL(0));
-    PrintTextOnWindow(windowId, gText_HMMovesCantBeForgotten2, 6, 1, 0, 0);
 }
 
 static void ResetSpriteIds(void)
@@ -4283,11 +3932,17 @@ static void HidePageSpecificSprites(void)
     // Keeps Pokémon, caught ball and status sprites visible.
     u8 i;
 
-    for (i = SPRITE_ARR_ID_TYPE; i < ARRAY_COUNT(sMonSummaryScreen->spriteIds); i++)
+    for (i = SPRITE_ARR_ID_ORIGIN; i < ARRAY_COUNT(sMonSummaryScreen->spriteIds); i++)
     {
-        if (sMonSummaryScreen->spriteIds[i] != SPRITE_NONE)
+        if (sMonSummaryScreen->spriteIds[i] != SPRITE_NONE
+            && i != SPRITE_ARR_ID_SHINY)
             SetSpriteInvisibility(i, TRUE);
     }
+
+    for (i = 0; i < HP_BAR_SPRITES_COUNT; i++)
+        sHealthBar->sprites[i]->invisible = TRUE;
+    for (i = 0; i < EXP_BAR_SPRITES_COUNT; i++)
+        sExpBar->sprites[i]->invisible = TRUE;
 }
 
 static void SetTypeIcons(void)
@@ -4312,7 +3967,7 @@ static void CreateMoveTypeIcons(void)
 {
     u8 i;
 
-    for (i = SPRITE_ARR_ID_TYPE; i < SPRITE_ARR_ID_TYPE + TYPE_ICON_SPRITE_COUNT; i++)
+    for (i = SPRITE_ARR_ID_TYPE; i < SPRITE_ARR_ID_TYPE + 7; i++)
     {
         if (sMonSummaryScreen->spriteIds[i] == SPRITE_NONE)
             sMonSummaryScreen->spriteIds[i] = CreateSprite(&gSpriteTemplate_MoveTypes, 0, 0, 2);
@@ -4321,95 +3976,55 @@ static void CreateMoveTypeIcons(void)
     }
 }
 
-void SetTypeSpritePosAndPal(enum Type typeId, u8 x, u8 y, u8 spriteArrayId)
-{
-    struct Sprite *sprite = &gSprites[sMonSummaryScreen->spriteIds[spriteArrayId]];
-    StartSpriteAnim(sprite, typeId);
-    if (typeId < NUMBER_OF_MON_TYPES)
-        sprite->oam.paletteNum = gTypesInfo[typeId].palette;
-    else
-        sprite->oam.paletteNum = gContestCategoryInfo[typeId - NUMBER_OF_MON_TYPES].palette;
-    sprite->x = x + 16;
-    sprite->y = y + 8;
-    SetSpriteInvisibility(spriteArrayId, FALSE);
-}
-
 static void SetMonTypeIcons(void)
 {
     struct PokeSummary *summary = &sMonSummaryScreen->summary;
-    if (summary->isEgg)
+
+    if (gSpeciesInfo[summary->species].types[0] != gSpeciesInfo[summary->species].types[1])
     {
-        SetTypeSpritePosAndPal(TYPE_MYSTERY, 120, 48, SPRITE_ARR_ID_TYPE);
-        SetSpriteInvisibility(SPRITE_ARR_ID_TYPE + 1, TRUE);
+        SetTypeSpritePosAndPal(gSpeciesInfo[summary->species].types[0], 167, 65, SPRITE_ARR_ID_TYPE);
+        SetTypeSpritePosAndPal(gSpeciesInfo[summary->species].types[1], 201, 65, SPRITE_ARR_ID_TYPE + 1);
+        SetSpriteInvisibility(SPRITE_ARR_ID_TYPE + 1, FALSE);
     }
     else
     {
-        SetTypeSpritePosAndPal(GetSpeciesType(summary->species, 0), 120, 48, SPRITE_ARR_ID_TYPE);
-        if (GetSpeciesType(summary->species, 0) != GetSpeciesType(summary->species, 1))
-        {
-            SetTypeSpritePosAndPal(GetSpeciesType(summary->species, 1), 160, 48, SPRITE_ARR_ID_TYPE + 1);
-            SetSpriteInvisibility(SPRITE_ARR_ID_TYPE + 1, FALSE);
-        }
-        else
-        {
-            SetSpriteInvisibility(SPRITE_ARR_ID_TYPE + 1, TRUE);
-        }
-        if (P_SHOW_TERA_TYPE >= GEN_9)
-        {
-            SetTypeSpritePosAndPal(summary->teraType, 200, 48, SPRITE_ARR_ID_TYPE + 2);
-        }
+        SetTypeSpritePosAndPal(gSpeciesInfo[summary->species].types[0], 184, 65, SPRITE_ARR_ID_TYPE);
+        SetSpriteInvisibility(SPRITE_ARR_ID_TYPE + 1, TRUE);
     }
-}
-
-static enum BattlerId GetCurrentBattlerFromSumIndex(u32 sumIndex)
-{
-    for (u32 battler = B_BATTLER_0; battler < gBattlersCount; battler++)
-    {
-        if (!IsOnPlayerSide(battler))
-            continue;
-
-        if (gBattlerPartyIndexes[battler] == sumIndex)
-            return battler;
-    }
-
-    return B_BATTLER_0;
-}
-
-static enum Type SummaryScreen_GetDynamicMoveType(struct Pokemon *mon, enum Move move, enum Type type)
-{
-    if (!P_SHOW_DYNAMIC_TYPES)
-        return type;
-
-    if (gBattleStruct == NULL)
-        return CheckDynamicMoveType(mon, move, 0, MON_OUTSIDE_BATTLE);
-
-    u32 partyIndex = sMonSummaryScreen->curMonIndex;
-    bool32 isDouble = IsDoubleBattle();
-
-    if ((isDouble && partyIndex > 1) || (!isDouble && partyIndex > 0))
-        return CheckDynamicMoveType(mon, move, 0, MON_OUTSIDE_BATTLE);
-
-    return CheckDynamicMoveType(mon, move, GetCurrentBattlerFromSumIndex(sMonSummaryScreen->curMonIndex), MON_IN_BATTLE);
 }
 
 static void SetMoveTypeIcons(void)
 {
-    u32 i;
+    u8 i;
     struct PokeSummary *summary = &sMonSummaryScreen->summary;
     struct Pokemon *mon = &sMonSummaryScreen->currentMon;
-    enum Type type;
-
     for (i = 0; i < MAX_MON_MOVES; i++)
     {
         if (summary->moves[i] != MOVE_NONE)
         {
-            type = GetMoveType(summary->moves[i]);
-            type = SummaryScreen_GetDynamicMoveType(mon, summary->moves[i], type);
-            SetTypeSpritePosAndPal(type, 85, 32 + (i * 16), i + SPRITE_ARR_ID_TYPE);
+            if (summary->moves[i] == MOVE_HIDDEN_POWER && CONFIG_SHOW_HIDDEN_POWER_STATS)
+            {
+                u8 typeBits  = ((GetMonData(mon, MON_DATA_HP_IV) & 1) << 0)
+                    | ((GetMonData(mon, MON_DATA_ATK_IV) & 1) << 1)
+                    | ((GetMonData(mon, MON_DATA_DEF_IV) & 1) << 2)
+                    | ((GetMonData(mon, MON_DATA_SPEED_IV) & 1) << 3)
+                    | ((GetMonData(mon, MON_DATA_SPATK_IV) & 1) << 4)
+                    | ((GetMonData(mon, MON_DATA_SPDEF_IV) & 1) << 5);
+
+                u8 type = (15 * typeBits) / 63 + 1;
+                if (type >= TYPE_MYSTERY)
+                    type++;
+                type |= 0xC0;
+                SetTypeSpritePosAndPal(type & 0x3F, 116, i * 29 + 20, SPRITE_ARR_ID_TYPE + 2 + i);
+            }
+            else
+            {
+                SetTypeSpritePosAndPal(GetMoveType(summary->moves[i]), 116, i * 29 + 20, SPRITE_ARR_ID_TYPE + 2 + i);
+            }
         }
         else
         {
-            SetSpriteInvisibility(i + SPRITE_ARR_ID_TYPE, TRUE);
+            SetSpriteInvisibility(SPRITE_ARR_ID_TYPE + 2 + i, TRUE);
         }
     }
 }
@@ -4421,39 +4036,55 @@ static void SetContestMoveTypeIcons(void)
     for (i = 0; i < MAX_MON_MOVES; i++)
     {
         if (summary->moves[i] != MOVE_NONE)
-            SetTypeSpritePosAndPal(NUMBER_OF_MON_TYPES + GetMoveContestCategory(summary->moves[i]), 85, 32 + (i * 16), i + SPRITE_ARR_ID_TYPE);
+            SetTypeSpritePosAndPal(NUMBER_OF_MON_TYPES + GetMoveContestCategory(summary->moves[i]), 116, i * 29 + 20, SPRITE_ARR_ID_TYPE + 2 + i);
         else
-            SetSpriteInvisibility(i + SPRITE_ARR_ID_TYPE, TRUE);
+            SetSpriteInvisibility(SPRITE_ARR_ID_TYPE + 2 + i, TRUE);
     }
 }
 
 static void SetNewMoveTypeIcon(void)
 {
     struct Pokemon *mon = &sMonSummaryScreen->currentMon;
-    enum Type type = GetMoveType(sMonSummaryScreen->newMove);
-    type = SummaryScreen_GetDynamicMoveType(mon, sMonSummaryScreen->newMove, type);
 
     if (sMonSummaryScreen->newMove == MOVE_NONE)
     {
-        SetSpriteInvisibility(SPRITE_ARR_ID_TYPE + 4, TRUE);
+        SetSpriteInvisibility(SPRITE_ARR_ID_TYPE + 6, TRUE);
     }
     else
     {
         if (sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES)
         {
-            SetTypeSpritePosAndPal(type, 85, 96, SPRITE_ARR_ID_TYPE + 4);
+            if (sMonSummaryScreen->newMove == MOVE_HIDDEN_POWER && CONFIG_SHOW_HIDDEN_POWER_STATS)
+            {
+                u8 typeBits  = ((GetMonData(mon, MON_DATA_HP_IV) & 1) << 0)
+                    | ((GetMonData(mon, MON_DATA_ATK_IV) & 1) << 1)
+                    | ((GetMonData(mon, MON_DATA_DEF_IV) & 1) << 2)
+                    | ((GetMonData(mon, MON_DATA_SPEED_IV) & 1) << 3)
+                    | ((GetMonData(mon, MON_DATA_SPATK_IV) & 1) << 4)
+                    | ((GetMonData(mon, MON_DATA_SPDEF_IV) & 1) << 5);
+
+                u8 type = (15 * typeBits) / 63 + 1;
+                if (type >= TYPE_MYSTERY)
+                    type++;
+                type |= 0xC0;
+                SetTypeSpritePosAndPal(type & 0x3F, 116, 136, SPRITE_ARR_ID_TYPE + 6);
+            }
+            else
+            {
+                SetTypeSpritePosAndPal(GetMoveType(sMonSummaryScreen->newMove), 116, 136, SPRITE_ARR_ID_TYPE + 6);
+            }
         }
         else
         {
-            SetTypeSpritePosAndPal(NUMBER_OF_MON_TYPES + GetMoveContestCategory(sMonSummaryScreen->newMove), 85, 96, SPRITE_ARR_ID_TYPE + 4);
+            SetTypeSpritePosAndPal(NUMBER_OF_MON_TYPES + GetMoveContestCategory(sMonSummaryScreen->newMove), 116, 136, SPRITE_ARR_ID_TYPE + 6);
         }
     }
 }
 
 static void SwapMovesTypeSprites(u8 moveIndex1, u8 moveIndex2)
 {
-    struct Sprite *sprite1 = &gSprites[sMonSummaryScreen->spriteIds[moveIndex1 + SPRITE_ARR_ID_TYPE]];
-    struct Sprite *sprite2 = &gSprites[sMonSummaryScreen->spriteIds[moveIndex2 + SPRITE_ARR_ID_TYPE]];
+    struct Sprite *sprite1 = &gSprites[sMonSummaryScreen->spriteIds[moveIndex1 + SPRITE_ARR_ID_TYPE + 2]];
+    struct Sprite *sprite2 = &gSprites[sMonSummaryScreen->spriteIds[moveIndex2 + SPRITE_ARR_ID_TYPE + 2]];
 
     u8 temp = sprite1->animNum;
     sprite1->animNum = sprite2->animNum;
@@ -4471,6 +4102,7 @@ static void SwapMovesTypeSprites(u8 moveIndex1, u8 moveIndex2)
 
 static u8 LoadMonGfxAndSprite(struct Pokemon *mon, s16 *state)
 {
+    const u16 *pal;
     struct PokeSummary *summary = &sMonSummaryScreen->summary;
 
     switch (*state)
@@ -4480,36 +4112,63 @@ static u8 LoadMonGfxAndSprite(struct Pokemon *mon, s16 *state)
     case 0:
         if (gMain.inBattle)
         {
-            HandleLoadSpecialPokePicIsEgg(TRUE,
+        #ifdef POKEMON_EXPANSION
+            HandleLoadSpecialPokePic(TRUE,
                                      gMonSpritesGfxPtr->spritesGfx[B_POSITION_OPPONENT_LEFT],
-                                     summary->species,
-                                     summary->pid,
-                                     summary->isEgg);
+                                     summary->species2,
+                                     summary->pid);
+        #else
+            if (ShouldIgnoreDeoxysForm(3, sMonSummaryScreen->curMonIndex))
+                HandleLoadSpecialPokePic_DontHandleDeoxys(&gMonFrontPicTable[summary->species2], gMonSpritesGfxPtr->spritesGfx[B_POSITION_OPPONENT_LEFT], summary->species2, summary->pid);
+            else
+                HandleLoadSpecialPokePic_2(&gMonFrontPicTable[summary->species2], gMonSpritesGfxPtr->spritesGfx[B_POSITION_OPPONENT_LEFT], summary->species2, summary->pid);
+        #endif
         }
         else
         {
+        #ifdef POKEMON_EXPANSION
             if (gMonSpritesGfxPtr != NULL)
             {
-                HandleLoadSpecialPokePicIsEgg(TRUE,
+                HandleLoadSpecialPokePic(TRUE,
                                          gMonSpritesGfxPtr->spritesGfx[B_POSITION_OPPONENT_LEFT],
-                                         summary->species,
-                                         summary->pid,
-                                         summary->isEgg);
+                                         summary->species2,
+                                         summary->pid);
             }
             else
             {
-                HandleLoadSpecialPokePicIsEgg(TRUE,
+                HandleLoadSpecialPokePic(TRUE,
                                          MonSpritesGfxManager_GetSpritePtr(MON_SPR_GFX_MANAGER_A, B_POSITION_OPPONENT_LEFT),
-                                         summary->species,
-                                         summary->pid,
-                                         summary->isEgg);
+                                         summary->species2,
+                                         summary->pid);
             }
+        #else
+            if (gMonSpritesGfxPtr != NULL)
+            {
+                if (sMonSummaryScreen->monList.mons == gParties[B_TRAINER_PLAYER] || sMonSummaryScreen->mode == SUMMARY_MODE_BOX || sMonSummaryScreen->handleDeoxys == TRUE)
+                    HandleLoadSpecialPokePic_2(&gMonFrontPicTable[summary->species2], gMonSpritesGfxPtr->spritesGfx[B_POSITION_OPPONENT_LEFT], summary->species2, summary->pid);
+                else
+                    HandleLoadSpecialPokePic_DontHandleDeoxys(&gMonFrontPicTable[summary->species2], gMonSpritesGfxPtr->spritesGfx[B_POSITION_OPPONENT_LEFT], summary->species2, summary->pid);
+            }
+            else
+            {
+                if (sMonSummaryScreen->monList.mons == gParties[B_TRAINER_PLAYER] || sMonSummaryScreen->mode == SUMMARY_MODE_BOX || sMonSummaryScreen->handleDeoxys == TRUE)
+                    HandleLoadSpecialPokePic_2(&gMonFrontPicTable[summary->species2], MonSpritesGfxManager_GetSpritePtr(MON_SPR_GFX_MANAGER_A, B_POSITION_OPPONENT_LEFT), summary->species2, summary->pid);
+                else
+                    HandleLoadSpecialPokePic_DontHandleDeoxys(&gMonFrontPicTable[summary->species2], MonSpritesGfxManager_GetSpritePtr(MON_SPR_GFX_MANAGER_A, B_POSITION_OPPONENT_LEFT), summary->species2, summary->pid);
+            }
+        #endif
         }
         (*state)++;
         return 0xFF;
     case 1:
-        LoadSpritePaletteWithTag(GetMonSpritePalFromSpeciesAndPersonalityIsEgg(summary->species, summary->isShiny, summary->pid, summary->isEgg), summary->species2);
+        pal = GetMonSpritePalFromSpeciesAndPersonality(
+            summary->species2,
+            IsMonShiny(&sMonSummaryScreen->currentMon),
+            summary->pid);
+        FreeSpritePaletteByTag(5501);
+        LoadSpritePaletteWithTag(pal, 5501);
         SetMultiuseSpriteTemplateToPokemon(summary->species2, B_POSITION_OPPONENT_LEFT);
+        gMultiuseSpriteTemplate.paletteTag = 5501;
         (*state)++;
         return 0xFF;
     }
@@ -4530,7 +4189,7 @@ static void PlayMonCry(void)
 static u8 CreateMonSprite(struct Pokemon *unused)
 {
     struct PokeSummary *summary = &sMonSummaryScreen->summary;
-    u8 spriteId = CreateSprite(&gMultiuseSpriteTemplate, 40, 64, 5);
+    u8 spriteId = CreateSprite(&gMultiuseSpriteTemplate, 40, 77, 5);
 
     FreeSpriteOamMatrix(&gSprites[spriteId]);
     gSprites[spriteId].data[0] = summary->species2;
@@ -4574,15 +4233,7 @@ static void SummaryScreen_DestroyAnimDelayTask(void)
     }
 }
 
-static bool32 UNUSED IsMonAnimationFinished(void)
-{
-    if (gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_MON]].callback == SpriteCallbackDummy)
-        return FALSE;
-    else
-        return TRUE;
-}
-
-static void StopPokemonAnimations(void)  // A subtle effect, this function stops Pokémon animations when leaving the PSS
+static void StopPokemonAnimations(void)  // A subtle effect, this function stops pokemon animations when leaving the PSS
 {
     u16 i;
     u16 paletteIndex;
@@ -4602,14 +4253,14 @@ static void StopPokemonAnimations(void)  // A subtle effect, this function stops
 
 static void CreateMonMarkingsSprite(struct Pokemon *mon)
 {
-    struct Sprite *sprite = CreateMonMarkingAllCombosSprite(TAG_MON_MARKINGS, TAG_MON_MARKINGS, sMarkings_Pal);
+    struct Sprite *sprite = CreateMonMarkingAllCombosSprite(TAG_MON_MARKINGS, TAG_MON_MARKINGS, sSummaryMarkingsPalette);
 
     sMonSummaryScreen->markingsSprite = sprite;
     if (sprite != NULL)
     {
         StartSpriteAnim(sprite, GetMonData(mon, MON_DATA_MARKINGS));
-        sMonSummaryScreen->markingsSprite->x = 60;
-        sMonSummaryScreen->markingsSprite->y = 26;
+        sMonSummaryScreen->markingsSprite->x = 24;
+        sMonSummaryScreen->markingsSprite->y = 132;
         sMonSummaryScreen->markingsSprite->oam.priority = 1;
     }
 }
@@ -4623,12 +4274,31 @@ static void RemoveAndCreateMonMarkingsSprite(struct Pokemon *mon)
 
 static void CreateCaughtBallSprite(struct Pokemon *mon)
 {
-    enum PokeBall ball = GetMonData(mon, MON_DATA_POKEBALL);
+    enum Item ballItem = GetMonData(mon, MON_DATA_POKEBALL);
 
-    LoadBallGfx(ball);
-    sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_BALL] = CreateSprite(&gPokeBalls[ball].spriteTemplate, 16, 136, 0);
+    FreeSpriteTilesByTag(5500);
+    FreeSpritePaletteByTag(5500);
+    sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_BALL] = AddItemIconSprite(5500, 5500, ballItem);
     gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_BALL]].callback = SpriteCallbackDummy;
-    gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_BALL]].oam.priority = 3;
+    gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_BALL]].oam.priority = 0;
+    gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_BALL]].x = 12;
+    gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_BALL]].y = 11;
+}
+
+static void CreateHeldItemSprite(struct Pokemon *mon)
+{
+    u16 item = GetMonData(mon, MON_DATA_HELD_ITEM);
+
+    if (item != ITEM_NONE)
+    {
+        FreeSpriteTilesByTag(5501);
+        FreeSpritePaletteByTag(5501);
+        sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_ITEM] = AddItemIconSprite(5501, 5501, item);
+        gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_ITEM]].callback = SpriteCallbackDummy;
+        gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_ITEM]].oam.priority = 0;
+        gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_ITEM]].x = 71;
+        gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_ITEM]].y = 139;
+    }
 }
 
 static void CreateSetStatusSprite(void)
@@ -4637,7 +4307,7 @@ static void CreateSetStatusSprite(void)
     u8 statusAnim;
 
     if (*spriteId == SPRITE_NONE)
-        *spriteId = CreateSprite(&sSpriteTemplate_StatusCondition, 64, 152, 0);
+        *spriteId = CreateSprite(&sSpriteTemplate_StatusCondition, 14, 120, 0);
 
     statusAnim = GetMonAilment(&sMonSummaryScreen->currentMon);
     if (statusAnim != 0)
@@ -4656,21 +4326,16 @@ static void CreateMoveSelectorSprites(u8 idArrayStart)
     u8 i;
     u8 *spriteIds = &sMonSummaryScreen->spriteIds[idArrayStart];
 
-    if (sMonSummaryScreen->currPageIndex >= PSS_PAGE_BATTLE_MOVES)
+    if (sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES || sMonSummaryScreen->currPageIndex == PSS_PAGE_CONTEST_MOVES)
     {
-        u8 subpriority = 0;
+        u8 subpriority = 1;
         if (idArrayStart == SPRITE_ARR_ID_MOVE_SELECTOR1)
-            subpriority = 1;
+            subpriority = 0;
 
         for (i = 0; i < MOVE_SELECTOR_SPRITES_COUNT; i++)
         {
-            spriteIds[i] = CreateSprite(&sMoveSelectorSpriteTemplate, i * 16 + 89, 40, subpriority);
-            if (i == 0)
-                StartSpriteAnim(&gSprites[spriteIds[i]], 4); // left
-            else if (i == 9)
-                StartSpriteAnim(&gSprites[spriteIds[i]], 5); // right, actually the same as left, but flipped
-            else
-                StartSpriteAnim(&gSprites[spriteIds[i]], 6); // middle
+            spriteIds[i] = CreateSprite(&sMoveSelectorSpriteTemplate, i * 32 + 128, 31, subpriority);
+            StartSpriteAnim(&gSprites[spriteIds[i]], i);
 
             gSprites[spriteIds[i]].callback = SpriteCB_MoveSelector;
             gSprites[spriteIds[i]].data[0] = idArrayStart;
@@ -4681,24 +4346,20 @@ static void CreateMoveSelectorSprites(u8 idArrayStart)
 
 static void SpriteCB_MoveSelector(struct Sprite *sprite)
 {
-    if (sprite->animNum > 3 && sprite->animNum < 7)
-    {
-        sprite->data[1] = (sprite->data[1] + 1) & 0x1F;
-        if (sprite->data[1] > 24)
-            sprite->invisible = TRUE;
-        else
-            sprite->invisible = FALSE;
-    }
-    else
-    {
-        sprite->data[1] = 0;
-        sprite->invisible = FALSE;
-    }
+    sprite->invisible = FALSE;
 
     if (sprite->data[0] == SPRITE_ARR_ID_MOVE_SELECTOR1)
-        sprite->y2 = sMonSummaryScreen->firstMoveIndex * 16;
+    {
+        sprite->y2 = sMonSummaryScreen->firstMoveIndex * 29;
+        if (sMonSummaryScreen->firstMoveIndex > 0)
+            sprite->y2--;
+    }
     else
-        sprite->y2 = sMonSummaryScreen->secondMoveIndex * 16;
+    {
+        sprite->y2 = sMonSummaryScreen->secondMoveIndex * 29;
+        if (sMonSummaryScreen->secondMoveIndex > 0)
+            sprite->y2--;
+    }
 }
 
 static void DestroyMoveSelectorSprites(u8 firstArrayId)
@@ -4713,15 +4374,9 @@ static void SetMainMoveSelectorColor(u8 which)
     u8 i;
     u8 *spriteIds = &sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_MOVE_SELECTOR1];
 
-    which *= 3;
     for (i = 0; i < MOVE_SELECTOR_SPRITES_COUNT; i++)
     {
-        if (i == 0)
-            StartSpriteAnim(&gSprites[spriteIds[i]], which + 4);
-        else if (i == 9)
-            StartSpriteAnim(&gSprites[spriteIds[i]], which + 5);
-        else
-            StartSpriteAnim(&gSprites[spriteIds[i]], which + 6);
+        StartSpriteAnim(&gSprites[spriteIds[i]], which * 4 + i);
     }
 }
 
@@ -4737,128 +4392,458 @@ static void KeepMoveSelectorVisible(u8 firstSpriteId)
     }
 }
 
-static inline bool32 ShouldShowMoveRelearner(void)
+static void CreateHealthBarSprites(u16 tileTag, u16 palTag)
 {
-    return (P_SUMMARY_SCREEN_MOVE_RELEARNER
-         && !sMonSummaryScreen->lockMovesFlag
-         && sMonSummaryScreen->mode != SUMMARY_MODE_BOX_CURSOR
-         && sMonSummaryScreen->hasRelearnableMoves
-         && !InBattleFactory()
-         && !InSlateportBattleTent());
-}
+    u8 i;
+    u8 spriteId;
+    void * gfxBufferPtr;
+    u32 curHp;
+    u32 maxHp;
+    u8 hpBarPalTagOffset = 0;
 
-static inline bool32 ShouldShowRename(void)
-{
-    return (P_SUMMARY_SCREEN_RENAME
-         && !sMonSummaryScreen->lockMovesFlag
-         && !sMonSummaryScreen->summary.isEgg
-         && sMonSummaryScreen->mode != SUMMARY_MODE_BOX_CURSOR
-         && !InBattleFactory()
-         && !InSlateportBattleTent()
-         && GetPlayerIDAsU32() == sMonSummaryScreen->summary.OTID);
-}
+    sHealthBar = AllocZeroed(sizeof(struct HealthBar));
+    gfxBufferPtr = AllocZeroed(0x20 * 12);
+    DecompressDataWithHeaderWram(gSummaryScreenDppHealthBarTiles, gfxBufferPtr);
 
-static inline bool32 ShouldShowIvEvPrompt(void)
-{
-    if (P_SUMMARY_SCREEN_IV_EV_BOX_ONLY)
+    curHp = GetMonData(&sMonSummaryScreen->currentMon, MON_DATA_HP);
+    maxHp = GetMonData(&sMonSummaryScreen->currentMon, MON_DATA_MAX_HP);
+
+    if (maxHp / 4 > curHp)
+        hpBarPalTagOffset = 2;
+    else if (maxHp / 2 > curHp)
+        hpBarPalTagOffset = 1;
+
+    if (gfxBufferPtr != NULL)
     {
-        return (P_SUMMARY_SCREEN_IV_EV_INFO || FlagGet(P_FLAG_SUMMARY_SCREEN_IV_EV_INFO))
-            && (sMonSummaryScreen->mode == SUMMARY_MODE_BOX || sMonSummaryScreen->mode == SUMMARY_MODE_BOX_CURSOR);
+        struct SpriteSheet sheet = {
+            .data = gfxBufferPtr,
+            .size = 0x20 * 12,
+            .tag = tileTag
+        };
+
+        struct SpritePalette greenPal = {.data = sHealthBarPals[0], .tag = palTag};
+        struct SpritePalette yellowPal = {.data = sHealthBarPals[1], .tag = palTag + 1};
+        struct SpritePalette redPal = {.data = sHealthBarPals[2], .tag = palTag + 2};
+
+        LoadSpriteSheet(&sheet);
+        LoadSpritePalette(&greenPal);
+        LoadSpritePalette(&yellowPal);
+        LoadSpritePalette(&redPal);
     }
-    else if (!P_SUMMARY_SCREEN_IV_EV_BOX_ONLY)
+
+    for (i = 0; i < HP_BAR_SPRITES_COUNT; i++)
     {
-        return (P_SUMMARY_SCREEN_IV_EV_INFO || FlagGet(P_FLAG_SUMMARY_SCREEN_IV_EV_INFO));
+        struct SpriteTemplate template = {
+            .tileTag = tileTag,
+            .paletteTag = palTag + hpBarPalTagOffset,
+            .oam = &sOamData_ExpHealthBars,
+            .anims = sSpriteAnimTable_ExpHealthBars,
+            .images = NULL,
+            .affineAnims = gDummySpriteAffineAnimTable,
+            .callback = SpriteCallbackDummy,
+        };
+
+        sHealthBar->spritePositions[i] = i * 8 + 158;
+        spriteId = CreateSprite(&template, sHealthBar->spritePositions[i], 38, 0);
+        sHealthBar->sprites[i] = &gSprites[spriteId];
+        sHealthBar->sprites[i]->oam.priority = 1;
+        sHealthBar->sprites[i]->invisible = TRUE;
+        sHealthBar->tileTag = tileTag;
+        sHealthBar->palTag = palTag;
+        StartSpriteAnim(sHealthBar->sprites[i], 8);
     }
-    return FALSE;
+
+    ConfigureHealthBarSprites();
+    SetHealthBarSprites();
+
+    FREE_AND_SET_NULL(gfxBufferPtr);
 }
 
-static inline void ShowUtilityPrompt(s16 mode)
+static void ConfigureHealthBarSprites(void)
 {
-    const u8* promptText = NULL;
-    const u8* gText_SkillPageIvs = COMPOUND_STRING("IVs");
-    const u8* gText_SkillPageEvs = COMPOUND_STRING("EVs");
-    const u8* gText_SkillPageStats = COMPOUND_STRING("STATS");
-    const u8* gText_Rename = COMPOUND_STRING("RENAME");
+    u8 numWholeHpBarTiles = 0;
+    u8 i;
+    u8 animNum;
+    u8 hpBarPalOffset = 0;
+    u32 curHp;
+    u32 maxHp;
+    s64 v0;
+    s64 v1;
+
+    struct PokeSummary *summary = &sMonSummaryScreen->summary;
+
+    if (summary->isEgg)
+        return;
+
+    curHp = GetMonData(&sMonSummaryScreen->currentMon, MON_DATA_HP);
+    maxHp = GetMonData(&sMonSummaryScreen->currentMon, MON_DATA_MAX_HP);
+
+    if (maxHp / 5 >= curHp)
+        hpBarPalOffset = 2;
+    else if (maxHp / 2 >= curHp)
+        hpBarPalOffset = 1;
+
+    switch (GetHPBarLevel(curHp, maxHp))
+    {
+    case 3:
+    default:
+        hpBarPalOffset = 0;
+        break;
+    case 2:
+        hpBarPalOffset = 1;
+        break;
+    case 1:
+        hpBarPalOffset = 2;
+        break;
+    }
+
+    for (i = 0; i < HP_BAR_SPRITES_COUNT; i++)
+        sHealthBar->sprites[i]->oam.paletteNum = IndexOfSpritePaletteTag(TAG_HEALTH_BAR) + hpBarPalOffset;
+
+    if (curHp == maxHp)
+    {
+        for (i = 2; i < HP_BAR_SPRITES_COUNT - 1; i++)
+            StartSpriteAnim(sHealthBar->sprites[i], 8);
+    }
+    else
+    {
+        v0 = (maxHp << 2) / 8;
+        v1 = (curHp << 2);
+
+        while (TRUE)
+        {
+            if (v1 <= v0)
+                break;
+            v1 -= v0;
+            numWholeHpBarTiles++;
+        }
+
+        numWholeHpBarTiles += 2;
+
+        for (i = 2; i < numWholeHpBarTiles; i++)
+            StartSpriteAnim(sHealthBar->sprites[i], 8);
+
+        animNum = (v1 * 8) / v0;
+        StartSpriteAnim(sHealthBar->sprites[numWholeHpBarTiles], animNum);
+
+        for (i = numWholeHpBarTiles + 1; i < HP_BAR_SPRITES_COUNT - 1; i++)
+            StartSpriteAnim(sHealthBar->sprites[i], 0);
+    }
+
+    StartSpriteAnim(sHealthBar->sprites[0], 9);
+    StartSpriteAnim(sHealthBar->sprites[1], 10);
+    StartSpriteAnim(sHealthBar->sprites[HP_BAR_SPRITES_COUNT - 1], 11);
+}
+
+static void DestroyHealthBarSprites(void)
+{
+    u8 i;
+
+    for (i = 0; i < HP_BAR_SPRITES_COUNT; i++)
+        if (sHealthBar->sprites[i] != NULL)
+            DestroySpriteAndFreeResources(sHealthBar->sprites[i]);
+
+    FREE_AND_SET_NULL(sHealthBar);
+}
+
+static void SetHealthBarSprites(void)
+{
+    u8 i;
+    if (sMonSummaryScreen->currPageIndex == PSS_PAGE_SKILLS)
+    {
+        for (i = 0; i < HP_BAR_SPRITES_COUNT; i++)
+            sHealthBar->sprites[i]->invisible = FALSE;
+    }
+}
+
+static void CreateExpBarSprites(u16 tileTag, u16 palTag)
+{
+    u8 i;
+    u8 spriteId;
+    void * gfxBufferPtr;
+    sExpBar = AllocZeroed(sizeof(struct ExpBar));
+    gfxBufferPtr = AllocZeroed(0x20 * 12);
+
+    DecompressDataWithHeaderWram(gSummaryScreenDppExpBarTiles, gfxBufferPtr);
+    if (gfxBufferPtr != NULL)
+    {
+        struct SpriteSheet sheet = {
+            .data = gfxBufferPtr,
+            .size = 0x20 * 12,
+            .tag = tileTag
+        };
+
+        struct SpritePalette palette = {.data = gSummaryScreenDppHpExpBarPalette, .tag = palTag};
+        LoadSpriteSheet(&sheet);
+        LoadSpritePalette(&palette);
+    }
+
+    for (i = 0; i < EXP_BAR_SPRITES_COUNT; i++)
+    {
+        struct SpriteTemplate template = {
+            .tileTag = tileTag,
+            .paletteTag = palTag,
+            .oam = &sOamData_ExpHealthBars,
+            .anims = sSpriteAnimTable_ExpHealthBars,
+            .images = NULL,
+            .affineAnims = gDummySpriteAffineAnimTable,
+            .callback = SpriteCallbackDummy,
+        };
+
+        sExpBar->spritePositions[i] = i * 8 + 158;
+        spriteId = CreateSprite(&template, sExpBar->spritePositions[i], 153, 0);
+        sExpBar->sprites[i] = &gSprites[spriteId];
+        sExpBar->sprites[i]->oam.priority = 1;
+        sExpBar->sprites[i]->invisible = TRUE;
+        sExpBar->tileTag = tileTag;
+        sExpBar->palTag = palTag;
+    }
+
+    ConfigureExpBarSprites();
+    SetExpBarSprites();
+
+    FREE_AND_SET_NULL(gfxBufferPtr);
+}
+
+static void ConfigureExpBarSprites(void)
+{
+    u8 numWholeExpBarTiles = 0;
+    u8 i;
+    u8 level;
+    u32 exp;
+    u32 totalExpToNextLevel;
+    u32 curExpToNextLevel;
+    u16 species;
+    s64 v0;
+    s64 v1;
+    u8 animNum;
+
+    struct PokeSummary *summary = &sMonSummaryScreen->summary;
+
+    if (summary->isEgg)
+        return;
+
+    exp = GetMonData(&sMonSummaryScreen->currentMon, MON_DATA_EXP);
+    level = GetMonData(&sMonSummaryScreen->currentMon, MON_DATA_LEVEL);
+    species = GetMonData(&sMonSummaryScreen->currentMon, MON_DATA_SPECIES);
+
+    if (level < 100)
+    {
+        totalExpToNextLevel = gExperienceTables[gSpeciesInfo[species].growthRate][level + 1] - gExperienceTables[gSpeciesInfo[species].growthRate][level];
+        curExpToNextLevel = exp - gExperienceTables[gSpeciesInfo[species].growthRate][level];
+        v0 = ((totalExpToNextLevel << 2) / 8);
+        v1 = (curExpToNextLevel << 2);
+
+        while (TRUE)
+        {
+            if (v1 <= v0)
+                break;
+            v1 -= v0;
+            numWholeExpBarTiles++;
+        }
+
+        numWholeExpBarTiles += 2;
+
+        for (i = 2; i < numWholeExpBarTiles; i++)
+            StartSpriteAnim(sExpBar->sprites[i], 8);
+
+        if (numWholeExpBarTiles >= EXP_BAR_SPRITES_COUNT - 1)
+        {
+            if (totalExpToNextLevel == curExpToNextLevel)
+                return;
+            else
+                StartSpriteAnim(sExpBar->sprites[EXP_BAR_SPRITES_COUNT - 2], 7);
+        }
+
+        animNum = (v1 * 8) / v0;
+        StartSpriteAnim(sExpBar->sprites[numWholeExpBarTiles], animNum);
+
+        for (i = numWholeExpBarTiles + 1; i < EXP_BAR_SPRITES_COUNT - 1; i++)
+            StartSpriteAnim(sExpBar->sprites[i], 0);
+    }
+    else
+        for (i = 2; i < EXP_BAR_SPRITES_COUNT - 1; i++)
+            StartSpriteAnim(sExpBar->sprites[i], 0);
+
+    StartSpriteAnim(sExpBar->sprites[0], 9);
+    StartSpriteAnim(sExpBar->sprites[1], 10);
+    StartSpriteAnim(sExpBar->sprites[EXP_BAR_SPRITES_COUNT - 1], 11);
+}
+
+static void DestroyExpBarSprites(void)
+{
+    u8 i;
+
+    for (i = 0; i < EXP_BAR_SPRITES_COUNT; i++)
+        if (sExpBar->sprites[i] != NULL)
+            DestroySpriteAndFreeResources(sExpBar->sprites[i]);
+
+    FREE_AND_SET_NULL(sExpBar);
+}
+
+static void SetExpBarSprites(void)
+{
+    u8 i;
 
     if (sMonSummaryScreen->currPageIndex == PSS_PAGE_INFO)
     {
-        if (ShouldShowRename())
-            promptText = gText_Rename;
-        else
-            promptText = gText_Cancel2;
+        for (i = 0; i < EXP_BAR_SPRITES_COUNT; i++)
+            sExpBar->sprites[i]->invisible = FALSE;
     }
-    else if (sMonSummaryScreen->currPageIndex == PSS_PAGE_SKILLS)
-    {
-        if (ShouldShowIvEvPrompt())
-        {
-            if (mode == SUMMARY_SKILLS_MODE_STATS)
-            {
-                if (P_SUMMARY_SCREEN_EV_ONLY)
-                    promptText = gText_SkillPageEvs;
-                else
-                    promptText = gText_SkillPageIvs;
-            }
-            else if (mode == SUMMARY_SKILLS_MODE_IVS)
-            {
-                if (P_SUMMARY_SCREEN_IV_ONLY)
-                    promptText = gText_SkillPageStats;
-                else
-                    promptText = gText_SkillPageEvs;
-            }
-            else if (mode == SUMMARY_SKILLS_MODE_EVS)
-            {
-                promptText = gText_SkillPageStats;
-            }
-        }
-    }
-    else if (sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES
-             || sMonSummaryScreen->currPageIndex == PSS_PAGE_CONTEST_MOVES)
-    {
-        if (mode == SUMMARY_MODE_SELECT_MOVE && !sMonSummaryScreen->lockMovesFlag)
-            promptText = gText_Switch;
-        else
-            promptText = gText_Info;
-    }
-
-    if (promptText == NULL)
-    {
-        ClearWindowTilemap(PSS_LABEL_WINDOW_PROMPT_UTILITY);
-        FillWindowPixelBuffer(PSS_LABEL_WINDOW_PROMPT_UTILITY, PIXEL_FILL(0));
-        return;
-    }
-
-    FillWindowPixelBuffer(PSS_LABEL_WINDOW_PROMPT_UTILITY, PIXEL_FILL(0));
-    PutWindowTilemap(PSS_LABEL_WINDOW_PROMPT_UTILITY);
-
-    int stringXPos = GetStringRightAlignXOffset(FONT_NORMAL, promptText, 62);
-    int iconXPos = stringXPos - 16;
-    if (iconXPos < 0)
-        iconXPos = 0;
-
-    PrintAOrBButtonIcon(PSS_LABEL_WINDOW_PROMPT_UTILITY, FALSE, iconXPos);
-    PrintTextOnWindow(PSS_LABEL_WINDOW_PROMPT_UTILITY, promptText, stringXPos, 1, 0, 0);
 }
 
-static void UpdateRelearnPrompt(void)
+
+static void PrintInfoBar(u8 pageIndex, bool8 detailsShown)
 {
-    FillWindowPixelBuffer(PSS_LABEL_WINDOW_PROMPT_RELEARN, PIXEL_FILL(0));
-    if (!sMonSummaryScreen->hasRelearnableMoves)
-        return;
+    u8 x;
 
-    const u8 *relearnText;
-    relearnText = sText_Relearn;
+    FillWindowPixelBuffer(PSS_LABEL_PANE_TITLE, PIXEL_FILL(0));
 
-    s32 relearnTextXPos = GetStringRightAlignXOffset(FONT_SMALL, relearnText, TILE_WIDTH * sSummaryTemplate[PSS_LABEL_WINDOW_PROMPT_RELEARN].width);
-    PrintTextOnWindowWithFont(PSS_LABEL_WINDOW_PROMPT_RELEARN, relearnText, relearnTextXPos, 4, 0, 0, FONT_SMALL);
+    switch (pageIndex)
+    {
+        case PSS_PAGE_INFO:
+            StringCopy(gStringVar1, sText_TitleInfo);
+            StringCopy(gStringVar2, sText_TitlePage);
+            break;
+        case PSS_PAGE_MEMO:
+            StringCopy(gStringVar1, sText_TitleMemo);
+            StringCopy(gStringVar2, sText_TitlePage);
+            break;
+        case PSS_PAGE_SKILLS:
+            if (!FlagGet(FLAG_SYS_GAME_CLEAR))
+            {
+                StringCopy(gStringVar1, sText_TitleSkills);
+                StringCopy(gStringVar2, sText_TitlePage);
+            }
+            else if (sMonSummaryScreen->currStatIndex == 0)
+            {
+                StringCopy(gStringVar1, sText_TitleSkills);
+                StringCopy(gStringVar2, sText_TitlePageIVs);
+            }
+            else if (sMonSummaryScreen->currStatIndex == 1)
+            {
+                StringCopy(gStringVar1, sText_TitleIVs);
+                StringCopy(gStringVar2, sText_TitlePageEVs);
+            }
+            else
+            {
+                StringCopy(gStringVar1, sText_TitleEVs);
+                StringCopy(gStringVar2, sText_TitlePageStats);
+            }
+            break;
+        case PSS_PAGE_BATTLE_MOVES:
+            StringCopy(gStringVar1, sText_TitleBattleMoves);
+            if (detailsShown)
+                StringCopy(gStringVar2, sText_TitlePickSwitch);
+            else
+                StringCopy(gStringVar2, sText_TitlePageDetail);
+            break;
+        case PSS_PAGE_CONDITION:
+            StringCopy(gStringVar1, sText_TitleCondition);
+            StringCopy(gStringVar2, sText_TitlePage);
+            break;
+        case PSS_PAGE_CONTEST_MOVES:
+            StringCopy(gStringVar1, sText_TitleContestMoves);
+            if (detailsShown)
+                StringCopy(gStringVar2, sText_TitlePickSwitch);
+            else
+                StringCopy(gStringVar2, sText_TitlePageDetail);
+            break;
+    }
+
+    PrintTextOnWindow(PSS_LABEL_PANE_TITLE, gStringVar1, 3, 0, 0, PSS_COLOR_WHITE_BLACK_SHADOW);
+    x = GetStringRightAlignXOffset(0, gStringVar2, 150);
+    AddTextPrinterParameterized4(PSS_LABEL_PANE_TITLE, 0, x, 0, 0, 0, sTextColors[PSS_COLOR_WHITE_BLACK_SHADOW], 0, gStringVar2);
+    PutWindowTilemap(PSS_LABEL_PANE_TITLE);
 }
 
-static void CB2_ReturnToSummaryScreenFromNamingScreen(void)
+static u8 WhatRegionWasMonCaughtIn(struct Pokemon *mon)
 {
-    SetBoxMonData(GetSelectedBoxMonFromPcOrParty(), MON_DATA_NICKNAME, gStringVar2);
-    ShowPokemonSummaryScreen(SUMMARY_MODE_NORMAL, gParties[B_TRAINER_PLAYER], gSpecialVar_0x8004, gPartiesCount[B_TRAINER_PLAYER] - 1, gInitialSummaryScreenCallback);
+    u8 originGame, metLocation;
+
+    originGame = GetMonData(mon, MON_DATA_MET_GAME, 0);
+    metLocation = GetMonData(mon, MON_DATA_MET_LOCATION, 0);
+
+    if ((metLocation >= KANTO_MAPSEC_START && metLocation <= KANTO_MAPSEC_END) || metLocation == MAPSEC_BIRTH_ISLAND || metLocation == MAPSEC_NAVEL_ROCK)
+        return REGION_KANTO;
+    else if (metLocation == MAPSEC_FARAWAY_ISLAND || metLocation == METLOC_FATEFUL_ENCOUNTER || metLocation == METLOC_IN_GAME_TRADE)
+        return REGION_UNKNOWN;
+    else if (originGame == 0 || originGame == 6 || originGame == 9 || originGame == 13 || originGame == 14)
+        return REGION_UNKNOWN;
+    else
+        return REGION_HOENN;
 }
 
-static void CB2_PssChangePokemonNickname(void)
+static u8 *GetMapNameHoennKanto(u8 *dest, u16 regionMapId)
 {
-    ChangePokemonNicknameWithCallback(CB2_ReturnToSummaryScreenFromNamingScreen);
+    if (regionMapId < MAPSEC_NONE && gRegionMapEntries[regionMapId].name != 0)
+    {
+        StringCopy(dest, gRegionMapEntries[regionMapId].name);
+    }
+    else
+    {
+        StringCopy(dest, sMapName_Unknown);
+    }
+
+    return dest;
 }
+
+
+
+
+// Shared move-category icons used by other game interfaces.
+#define TAG_CATEGORY_ICONS 30004
+
+static const struct OamData sOamData_CategoryIcons =
+{
+    .size = SPRITE_SIZE(16x16),
+    .shape = SPRITE_SHAPE(16x16),
+    .priority = 0,
+};
+
+const struct CompressedSpriteSheet gSpriteSheet_CategoryIcons =
+{
+    .data = gCategoryIcons_Gfx,
+    .size = 16*16*3/2,
+    .tag = TAG_CATEGORY_ICONS,
+};
+
+const struct SpritePalette gSpritePal_CategoryIcons =
+{
+    .data = gCategoryIcons_Pal,
+    .tag = TAG_CATEGORY_ICONS
+};
+
+static const union AnimCmd sSpriteAnim_CategoryIcon0[] =
+{
+    ANIMCMD_FRAME(0, 0),
+    ANIMCMD_END
+};
+
+static const union AnimCmd sSpriteAnim_CategoryIcon1[] =
+{
+    ANIMCMD_FRAME(4, 0),
+    ANIMCMD_END
+};
+
+static const union AnimCmd sSpriteAnim_CategoryIcon2[] =
+{
+    ANIMCMD_FRAME(8, 0),
+    ANIMCMD_END
+};
+
+static const union AnimCmd *const sSpriteAnimTable_CategoryIcons[] =
+{
+    NULL,
+    sSpriteAnim_CategoryIcon0,
+    sSpriteAnim_CategoryIcon1,
+    sSpriteAnim_CategoryIcon2,
+};
+
+const struct SpriteTemplate gSpriteTemplate_CategoryIcons =
+{
+    .tileTag = TAG_CATEGORY_ICONS,
+    .paletteTag = TAG_CATEGORY_ICONS,
+    .oam = &sOamData_CategoryIcons,
+    .anims = sSpriteAnimTable_CategoryIcons,
+};
