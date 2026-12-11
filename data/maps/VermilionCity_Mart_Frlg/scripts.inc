@@ -12,7 +12,7 @@ VermilionCity_Mart_EventScript_BaldingMan::
 VermilionCity_Mart_EventScript_Clerk::
 	lock
 	faceplayer
-	message gText_HowMayIServeYou
+	message gText_PokemartClerkGreeting
 	waitmessage
 	pokemart VermilionCity_Mart_Items
 	msgbox gText_PleaseComeAgain
