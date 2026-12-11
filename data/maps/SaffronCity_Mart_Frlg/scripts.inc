@@ -12,7 +12,7 @@ SaffronCity_Mart_EventScript_Youngster::
 SaffronCity_Mart_EventScript_Clerk::
 	lock
 	faceplayer
-	message gText_HowMayIServeYou
+	message gText_PokemartClerkGreeting
 	waitmessage
 	pokemart SaffronCity_Mart_Items
 	msgbox gText_PleaseComeAgain

@@ -53,7 +53,7 @@ ViridianCity_Mart_EventScript_Clerk::
 	lock
 	faceplayer
 	goto_if_eq VAR_MAP_SCENE_VIRIDIAN_CITY_MART, 1, ViridianCity_Mart_EventScript_SayHiToOak
-	message gText_HowMayIServeYou
+	message gText_PokemartClerkGreeting
 	waitmessage
 	pokemart ViridianCity_Mart_Items
 	msgbox gText_PleaseComeAgain

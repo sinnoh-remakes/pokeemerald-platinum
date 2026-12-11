@@ -1753,6 +1753,19 @@ const u16 gShopMenu_Pal[] = INCGFX_U16("graphics/shop/menu.png", ".gbapal");
 const u32 gShopMenu_Tilemap[] = INCGFX_U32("graphics/shop/menu.bin", ".smolTM");
 const u32 gShopMenuMoney_Gfx[] = INCGFX_U32("graphics/shop/money.png", ".4bpp.smol");
 
+const u32 gShopMartWindow_Gfx[] = INCGFX_U32("graphics/shop/mart_window_sprites.png", ".4bpp.smol");
+const u16 gShopMartWindow_Pal[] = INCGFX_U16("graphics/shop/mart_window_sprites.png", ".gbapal");
+const u32 gShopMartBottomFrame_Gfx[] = INCGFX_U32("graphics/shop/mart_bottom_frame_sprites.png", ".4bpp.smol");
+const u16 gShopMartBottomFrame_Pal[] = INCGFX_U16("graphics/shop/mart_bottom_frame_sprites.png", ".gbapal");
+const u32 gShopMartUpArrow_Gfx[] = INCGFX_U32("graphics/shop/mart_up_arrow.png", ".4bpp.smol");
+const u16 gShopMartUpArrow_Pal[] = INCGFX_U16("graphics/shop/mart_up_arrow.png", ".gbapal");
+const u32 gShopMartDownArrow_Gfx[] = INCGFX_U32("graphics/shop/mart_down_arrow.png", ".4bpp.smol");
+const u16 gShopMartDownArrow_Pal[] = INCGFX_U16("graphics/shop/mart_down_arrow.png", ".gbapal");
+const u32 gShopMartCursorLeft_Gfx[] = INCGFX_U32("graphics/shop/mart_cursor_left.png", ".4bpp.smol");
+const u32 gShopMartCursorMiddle_Gfx[] = INCGFX_U32("graphics/shop/mart_cursor_middle.png", ".4bpp.smol");
+const u32 gShopMartCursorRight_Gfx[] = INCGFX_U32("graphics/shop/mart_cursor_right.png", ".4bpp.smol");
+const u16 gShopMartCursorLeft_Pal[] = INCGFX_U16("graphics/shop/mart_cursor_left.png", ".gbapal");
+
 // Pokeblock
 
 const u32 gMenuPokeblock_Gfx[] = INCGFX_U32("graphics/pokeblock/menu.png", ".4bpp.smol");
