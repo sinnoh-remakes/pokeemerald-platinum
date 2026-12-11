@@ -1974,3 +1974,6 @@ void InitTilesetAnim_EternaGymIndoor(void)
     sSecondaryTilesetAnimCounterMax = 256;
     sSecondaryTilesetAnimCallback = TilesetAnim_EternaGymIndoor;
 }
+
+// [Porytiles] Auto-generated include. Do not remove.
+#include "porytiles_generated/tilesets/outdoor_208/generated_anim_code.h"

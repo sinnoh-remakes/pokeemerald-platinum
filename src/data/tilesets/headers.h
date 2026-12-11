@@ -2311,3 +2311,14 @@ const struct Tileset gTileset_206Outdoor =
     .metatileAttributes = gMetatileAttributes_206Outdoor,
     .callback = NULL,
 };
+
+const struct Tileset gTileset_Outdoor_208 =
+{
+    .isCompressed = TRUE,
+    .isSecondary = FALSE,
+    .tiles = gTilesetTiles_PorytilesManaged_Outdoor_208,
+    .palettes = gTilesetPalettes_PorytilesManaged_Outdoor_208,
+    .metatiles = gMetatiles_PorytilesManaged_Outdoor_208,
+    .metatileAttributes = gMetatileAttributes_PorytilesManaged_Outdoor_208,
+    .callback = InitTilesetAnim_PorytilesManaged_Outdoor208,
+};
