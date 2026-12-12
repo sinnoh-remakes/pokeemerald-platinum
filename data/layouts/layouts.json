@@ -9547,8 +9547,8 @@
     {
       "id": "LAYOUT_ROUTE_208",
       "name": "Route208_Layout",
-      "width": 20,
-      "height": 20,
+      "width": 67,
+      "height": 23,
       "primary_tileset": "gTileset_Outdoor_208",
       "secondary_tileset": "gTileset_Placeholder",
       "border_filepath": "data/layouts/Route208/border.bin",
