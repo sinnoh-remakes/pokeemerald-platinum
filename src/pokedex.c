@@ -1181,7 +1181,7 @@ static const u8 sSearchMovementMap_ShiftHoennDex[SEARCH_COUNT][4] =
 
 static const struct SearchOptionText sDexModeOptions[] =
 {
-    [DEX_MODE_HOENN]    = {COMPOUND_STRING("HOENN region's POKéDEX"),   COMPOUND_STRING("HOENN DEX")},
+    [DEX_MODE_HOENN]    = {COMPOUND_STRING("SINNOH region's POKéDEX"),   COMPOUND_STRING("SINNOH DEX")},
     [DEX_MODE_NATIONAL] = {COMPOUND_STRING("National edition POKéDEX"), COMPOUND_STRING("NATIONAL DEX")},
     {},
 };
@@ -2341,7 +2341,7 @@ void CreateMonDexNum(u16 entryNum, u8 left, u8 top, u16 unused)
     if (sPokedexView->dexMode == DEX_MODE_HOENN)
         dexNum = NationalToRegionalOrder(dexNum);
     memcpy(text, sText_No0000, ARRAY_COUNT(sText_No0000));
-    if (NATIONAL_DEX_COUNT > 999 && sPokedexView->dexMode != DEX_MODE_HOENN)
+    if (NATIONAL_DEX_COUNT > 999 && (sPokedexView->dexMode != DEX_MODE_HOENN))
     {
         text[offset] = CHAR_0 + dexNum / 1000;
         offset++;
@@ -4540,6 +4540,8 @@ u32 GetRegionalPokedexCount(u8 caseID)
 {
     if (IS_FRLG)
         return GetKantoPokedexCount(caseID);
+    if (SINNOH_DEX_ENABLED)
+       return GetSinnohPokedexCount(caseID);
     return GetHoennPokedexCount(caseID);
 }
 
@@ -4587,10 +4589,35 @@ u16 GetKantoPokedexCount(u8 caseID)
     return count;
 }
 
+u16 GetSinnohPokedexCount(u8 caseID)
+{
+    u16 count = 0;
+    u16 i;
+
+    for (i = 0; i < SINNOH_DEX_COUNT - 1; i++)
+    {
+        switch (caseID)
+        {
+        case FLAG_GET_SEEN:
+            if (GetSetPokedexFlag(SinnohToNationalOrder(i + 1), FLAG_GET_SEEN))
+                count++;
+            break;
+        case FLAG_GET_CAUGHT:
+            if (GetSetPokedexFlag(SinnohToNationalOrder(i + 1), FLAG_GET_CAUGHT))
+                count++;
+            break;
+        }
+    }
+    return count;
+}
+
+
 bool16 HasAllRegionalMons(void)
 {
     if (IS_FRLG)
         return HasAllKantoMons();
+    if (SINNOH_DEX_ENABLED)
+        return HasAllSinnohMons();    
     return HasAllHoennMons();
 }
 
@@ -4615,6 +4642,19 @@ bool16 HasAllKantoMons(void)
     for (i = 0; i < KANTO_DEX_COUNT - 1; i++)
     {
         j = KantoToNationalOrder(i + 1);
+        if (!(gSpeciesInfo[j].isMythical && !gSpeciesInfo[j].dexForceRequired) && !GetSetPokedexFlag(j, FLAG_GET_CAUGHT))
+            return FALSE;
+    }
+    return TRUE;
+}
+
+bool16 HasAllSinnohMons(void)
+{
+    u32 i, j;
+
+    for (i = 0; i < SINNOH_DEX_COUNT - 1; i++)
+    {
+        j = SinnohToNationalOrder(i + 1);
         if (!(gSpeciesInfo[j].isMythical && !gSpeciesInfo[j].dexForceRequired) && !GetSetPokedexFlag(j, FLAG_GET_CAUGHT))
             return FALSE;
     }
