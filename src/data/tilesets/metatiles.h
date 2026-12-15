@@ -621,3 +621,6 @@ const u16 gMetatileAttributes_206Outdoor[] = INCBIN_U16("data/tilesets/secondary
 
 const u16 gMetatiles_PorytilesManaged_Outdoor_208[] = INCBIN_U16("data/tilesets/primary/outdoor_208/porytiles_bin/metatiles.bin");
 const u16 gMetatileAttributes_PorytilesManaged_Outdoor_208[] = INCBIN_U16("data/tilesets/primary/outdoor_208/porytiles_bin/metatile_attributes.bin");
+
+const u16 gMetatiles_PorytilesManaged_208_Outdoor[] = INCBIN_U16("data/tilesets/secondary/208_outdoor/porytiles_bin/metatiles.bin");
+const u16 gMetatileAttributes_PorytilesManaged_208_Outdoor[] = INCBIN_U16("data/tilesets/secondary/208_outdoor/porytiles_bin/metatile_attributes.bin");

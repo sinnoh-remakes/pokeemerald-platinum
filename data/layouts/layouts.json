@@ -9550,7 +9550,7 @@
       "width": 67,
       "height": 23,
       "primary_tileset": "gTileset_Outdoor_208",
-      "secondary_tileset": "gTileset_Placeholder",
+      "secondary_tileset": "gTileset_208_Outdoor",
       "border_filepath": "data/layouts/Route208/border.bin",
       "blockdata_filepath": "data/layouts/Route208/map.bin"
     },
