@@ -168,7 +168,7 @@ static void WallyHandleActions(enum BattlerId battler)
         if (--gBattleStruct->wallyWaitFrames == 0)
         {
             PlaySE(SE_SELECT);
-            ActionSelectionDestroyCursorAt(0);
+            PlayerShowBattleActionMenuSprites();
             ActionSelectionCreateCursorAt(1, 0);
             gBattleStruct->wallyWaitFrames = B_WAIT_TIME_LONG;
             gBattleStruct->wallyBattleState++;
@@ -189,6 +189,7 @@ static void OpenBagAfterPaletteFade(enum BattlerId battler)
 {
     if (!gPaletteFade.active)
     {
+        PlayerHideBattleActionMenuSprites();
         gBattlerControllerFuncs[battler] = CompleteOnChosenItem;
         ReshowBattleScreenDummy();
         CloseMainBattleScreen();
@@ -311,6 +312,8 @@ static void HandleChooseActionAfterDma3(enum BattlerId battler)
     {
         gBattle_BG0_X = 0;
         gBattle_BG0_Y = DISPLAY_HEIGHT;
+        PlayerShowBattleActionMenuSprites();
+        ActionSelectionCreateCursorAt(gActionSelectionCursor[battler], 0);
         gBattlerControllerFuncs[battler] = WallyHandleActions;
     }
 }
@@ -352,6 +355,7 @@ static void WallyHandleChooseMove(enum BattlerId battler)
         {
             gBattle_BG0_X = 0;
             gBattle_BG0_Y = DISPLAY_HEIGHT * 2;
+            PlayerHideBattleActionMenuSprites();
             gBattleStruct->wallyMovesState++;
         }
         break;
