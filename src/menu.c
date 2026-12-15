@@ -1868,9 +1868,9 @@ void BufferSaveMenuText(u8 textId, u8 *dest, u8 color)
         break;
     case SAVE_MENU_CAUGHT:
         if (IsNationalPokedexEnabled())
-            string = ConvertIntToDecimalStringN(string, GetNationalPokedexCount(FLAG_GET_CAUGHT), STR_CONV_MODE_LEFT_ALIGN, 4);
+            string = ConvertIntToDecimalStringN(string, GetNationalPokedexCount(FLAG_GET_SEEN), STR_CONV_MODE_LEFT_ALIGN, 4);
         else
-            string = ConvertIntToDecimalStringN(string, GetRegionalPokedexCount(FLAG_GET_CAUGHT), STR_CONV_MODE_LEFT_ALIGN, 3);
+            string = ConvertIntToDecimalStringN(string, GetRegionalPokedexCount(FLAG_GET_SEEN), STR_CONV_MODE_LEFT_ALIGN, 3);
         *string = EOS;
         break;
     case SAVE_MENU_PLAY_TIME:
