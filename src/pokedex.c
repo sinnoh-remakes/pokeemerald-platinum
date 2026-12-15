@@ -1180,11 +1180,23 @@ static const u8 sSearchMovementMap_ShiftHoennDex[SEARCH_COUNT][4] =
 };
 
 static const struct SearchOptionText sDexModeOptions[] =
-{
-    [DEX_MODE_HOENN]    = {COMPOUND_STRING("SINNOH region's POKéDEX"),   COMPOUND_STRING("SINNOH DEX")},
+{  
+    #if defined(SINNOH_DEX_ENABLED) && (SINNOH_DEX_ENABLED == TRUE)
+    [DEX_MODE_HOENN]    = {COMPOUND_STRING("Sinnoh region's POKéDEX"),   COMPOUND_STRING("SINNOH DEX")},
+    #else
+    [DEX_MODE_HOENN]    = {COMPOUND_STRING("HOENN region's POKéDEX"),   COMPOUND_STRING("HOENN DEX")},
+    #endif
     [DEX_MODE_NATIONAL] = {COMPOUND_STRING("National edition POKéDEX"), COMPOUND_STRING("NATIONAL DEX")},
     {},
 };
+/*
+static const struct SearchOptionText sDexModeOptions[] =
+{  
+    [DEX_MODE_HOENN]    = {COMPOUND_STRING("HOENN region's POKéDEX"),   COMPOUND_STRING("HOENN DEX")},
+    [DEX_MODE_NATIONAL] = {COMPOUND_STRING("National edition POKéDEX"), COMPOUND_STRING("NATIONAL DEX")},
+    {},
+};
+*/
 
 static const struct SearchOptionText sDexOrderOptions[] =
 {
