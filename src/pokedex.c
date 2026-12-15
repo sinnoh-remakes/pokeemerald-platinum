@@ -1181,11 +1181,11 @@ static const u8 sSearchMovementMap_ShiftHoennDex[SEARCH_COUNT][4] =
 
 static const struct SearchOptionText sDexModeOptions[] =
 {  
-    #if (SINNOH_DEX_ENABLED)
+#if SINNOH_DEX_ENABLED
     [DEX_MODE_HOENN]    = {COMPOUND_STRING("Sinnoh region's POKéDEX"),   COMPOUND_STRING("SINNOH DEX")},
-    #else
+#else
     [DEX_MODE_HOENN]    = {COMPOUND_STRING("HOENN region's POKéDEX"),   COMPOUND_STRING("HOENN DEX")},
-    #endif
+#endif
     [DEX_MODE_NATIONAL] = {COMPOUND_STRING("National edition POKéDEX"), COMPOUND_STRING("NATIONAL DEX")},
     {},
 };
@@ -4614,7 +4614,6 @@ u16 GetSinnohPokedexCount(u8 caseID)
     }
     return count;
 }
-
 
 bool16 HasAllRegionalMons(void)
 {

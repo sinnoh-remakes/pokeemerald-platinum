@@ -4709,7 +4709,6 @@ enum SinnohDexOrder NationalToSinnohOrder(enum NationalDexOrder nationalNum)
     return sinnohNum + 1;
 }
 
-
 enum NationalDexOrder SpeciesToNationalPokedexNum(enum Species species)
 {
     species = SanitizeSpeciesId(species);
