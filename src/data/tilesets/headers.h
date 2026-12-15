@@ -2320,5 +2320,5 @@ const struct Tileset gTileset_Outdoor_208 =
     .palettes = gTilesetPalettes_PorytilesManaged_Outdoor_208,
     .metatiles = gMetatiles_PorytilesManaged_Outdoor_208,
     .metatileAttributes = gMetatileAttributes_PorytilesManaged_Outdoor_208,
-    .callback = InitTilesetAnim_PorytilesManaged_Outdoor208,
+    .callback = NULL,
 };
