@@ -1181,7 +1181,7 @@ static const u8 sSearchMovementMap_ShiftHoennDex[SEARCH_COUNT][4] =
 
 static const struct SearchOptionText sDexModeOptions[] =
 {  
-    #if defined(SINNOH_DEX_ENABLED) && (SINNOH_DEX_ENABLED == TRUE)
+    #if (SINNOH_DEX_ENABLED)
     [DEX_MODE_HOENN]    = {COMPOUND_STRING("Sinnoh region's POKéDEX"),   COMPOUND_STRING("SINNOH DEX")},
     #else
     [DEX_MODE_HOENN]    = {COMPOUND_STRING("HOENN region's POKéDEX"),   COMPOUND_STRING("HOENN DEX")},
