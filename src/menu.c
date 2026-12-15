@@ -1866,11 +1866,16 @@ void BufferSaveMenuText(u8 textId, u8 *dest, u8 color)
     case SAVE_MENU_NAME:
         StringCopy(string, gSaveBlock2Ptr->playerName);
         break;
+    //Show number of mons seen when Sinnoh Dex enabled to match Platinum   
     case SAVE_MENU_CAUGHT:
-        if (IsNationalPokedexEnabled())
-            string = ConvertIntToDecimalStringN(string, GetNationalPokedexCount(FLAG_GET_SEEN), STR_CONV_MODE_LEFT_ALIGN, 4);
-        else
+        if (IsNationalPokedexEnabled() && !SINNOH_DEX_ENABLED)
+            string = ConvertIntToDecimalStringN(string, GetNationalPokedexCount(FLAG_GET_CAUGHT), STR_CONV_MODE_LEFT_ALIGN, 4);
+        if (IsNationalPokedexEnabled() && SINNOH_DEX_ENABLED)
+            string = ConvertIntToDecimalStringN(string, GetNationalPokedexCount(FLAG_GET_SEEN), STR_CONV_MODE_LEFT_ALIGN, 3);
+        else if (SINNOH_DEX_ENABLED)
             string = ConvertIntToDecimalStringN(string, GetRegionalPokedexCount(FLAG_GET_SEEN), STR_CONV_MODE_LEFT_ALIGN, 3);
+        else
+            string = ConvertIntToDecimalStringN(string, GetRegionalPokedexCount(FLAG_GET_CAUGHT), STR_CONV_MODE_LEFT_ALIGN, 3);
         *string = EOS;
         break;
     case SAVE_MENU_PLAY_TIME:

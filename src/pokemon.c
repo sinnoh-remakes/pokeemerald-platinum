@@ -151,7 +151,6 @@ static const enum NationalDexOrder sSinnohToNationalOrder[SINNOH_DEX_COUNT - 1] 
     FOREACH_SPECIES_IN_SINNOH_DEX_ORDER(SINNOH_TO_NATIONAL)
 };
 
-
 // In Battle Palace, moves are chosen based on the Pokémon's nature rather than by the player
 // Moves are grouped into "Attack", "Defense", or "Support" (see PALACE_MOVE_GROUP_*)
 // Each nature has a certain percent chance of selecting a move from a particular group
