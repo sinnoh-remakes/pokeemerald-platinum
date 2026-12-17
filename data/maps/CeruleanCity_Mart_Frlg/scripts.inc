@@ -12,7 +12,7 @@ CeruleanCity_Mart_EventScript_Woman::
 CeruleanCity_Mart_EventScript_Clerk::
 	lock
 	faceplayer
-	message gText_HowMayIServeYou
+	message gText_PokemartClerkGreeting
 	waitmessage
 	pokemart CeruleanCity_Mart_Items
 	msgbox gText_PleaseComeAgain

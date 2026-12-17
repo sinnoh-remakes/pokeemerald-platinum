@@ -241,7 +241,7 @@ TrainerHill_Entrance_EventScript_GirlTrainerHillClosed::
 TrainerHill_Entrance_EventScript_Clerk::
 	lock
 	faceplayer
-	message gText_HowMayIServeYou
+	message gText_PokemartClerkGreeting
 	waitmessage
 	goto_if_set FLAG_SYS_GAME_CLEAR, TrainerHill_Entrance_EventScript_ExpandedPokemart
 	pokemart TrainerHill_Entrance_Pokemart_Basic

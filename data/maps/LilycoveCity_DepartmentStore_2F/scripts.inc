@@ -16,7 +16,7 @@ LilycoveCity_DepartmentStore_2F_EventScript_Sailor::
 LilycoveCity_DepartmentStore_2F_EventScript_ClerkLeft::
 	lock
 	faceplayer
-	message gText_HowMayIServeYou
+	message gText_PokemartClerkGreeting
 	waitmessage
 	pokemart LilycoveCity_DepartmentStore_2F_Pokemart1
 	msgbox gText_PleaseComeAgain, MSGBOX_DEFAULT
@@ -41,7 +41,7 @@ LilycoveCity_DepartmentStore_2F_Pokemart1:
 LilycoveCity_DepartmentStore_2F_EventScript_ClerkRight::
 	lock
 	faceplayer
-	message gText_HowMayIServeYou
+	message gText_PokemartClerkGreeting
 	waitmessage
 	pokemart LilycoveCity_DepartmentStore_2F_Pokemart2
 	msgbox gText_PleaseComeAgain, MSGBOX_DEFAULT

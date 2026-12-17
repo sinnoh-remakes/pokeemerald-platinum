@@ -4,7 +4,7 @@ ThreeIsland_Mart_Frlg_MapScripts::
 ThreeIsland_Mart_EventScript_Clerk::
 	lock
 	faceplayer
-	message gText_HowMayIServeYou
+	message gText_PokemartClerkGreeting
 	waitmessage
 	pokemart ThreeIsland_Mart_Items
 	msgbox gText_PleaseComeAgain

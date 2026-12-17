@@ -16,7 +16,7 @@ CeladonCity_DepartmentStore_5F_EventScript_FloorSign::
 CeladonCity_DepartmentStore_5F_EventScript_ClerkXItems::
 	lock
 	faceplayer
-	message gText_HowMayIServeYou
+	message gText_PokemartClerkGreeting
 	waitmessage
 	pokemart CeladonCity_DepartmentStore_5F_XItems
 	msgbox gText_PleaseComeAgain
@@ -39,7 +39,7 @@ CeladonCity_DepartmentStore_5F_XItems::
 CeladonCity_DepartmentStore_5F_EventScript_ClerkVitamins::
 	lock
 	faceplayer
-	message gText_HowMayIServeYou
+	message gText_PokemartClerkGreeting
 	waitmessage
 	pokemart CeladonCity_DepartmentStore_5F_Vitamins
 	msgbox gText_PleaseComeAgain

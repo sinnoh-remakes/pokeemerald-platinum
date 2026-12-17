@@ -4,7 +4,7 @@ EternaCity_Mart_MapScripts::
 EternaCity_Mart_EventScript_Clerk::
 	lock
 	faceplayer
-	message gText_HowMayIServeYou
+	message gText_PokemartClerkGreeting
 	waitmessage
 	pokemart EternaCity_Mart_Pokemart_Primary
 	msgbox gText_PleaseComeAgain, MSGBOX_DEFAULT
@@ -28,7 +28,7 @@ EternaCity_Mart_Pokemart_Primary:
 EternaCity_Mart_EventScript_Clerk2::
 	lock
 	faceplayer
-	message gText_HowMayIServeYou
+	message gText_PokemartClerkGreeting
 	waitmessage
 	pokemart EternaCity_Mart_Pokemart_Secondary
 	msgbox gText_PleaseComeAgain, MSGBOX_DEFAULT

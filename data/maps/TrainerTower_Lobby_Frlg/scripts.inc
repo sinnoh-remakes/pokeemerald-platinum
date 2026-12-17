@@ -117,7 +117,7 @@ TrainerTower_Lobby_EventScript_ReceptionistEnd::
 TrainerTower_Lobby_EventScript_MartClerk::
 	lock
 	faceplayer
-	message gText_HowMayIServeYou
+	message gText_PokemartClerkGreeting
 	waitmessage
 	pokemart TrainerTower_Lobby_Mart_Items
 	msgbox gText_PleaseComeAgain
