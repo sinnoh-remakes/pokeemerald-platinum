@@ -1015,8 +1015,7 @@ JubilifeCity_EventScript_ClownGrow::
 	goto_if_eq VAR_RESULT, NO, JubilifeCity_EventScript_WrongAnswer
 	@ FODO: Play correct answer sound
 	msgbox JubilifeCity_Text_ClownGrowExplain, MSGBOX_DEFAULT
-	@ FODO: Implement Poketch ticket system
-	giveitem ITEM_POTION
+	giveitem ITEM_COUPON_1
 	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_ShowBagIsFull
 	setflag FLAG_JUBILIFE_CLOWN_GROW
 	release
@@ -1032,8 +1031,7 @@ JubilifeCity_EventScript_ClownItem::
 	goto_if_eq VAR_RESULT, NO, JubilifeCity_EventScript_WrongAnswer
 	@ FODO: Play correct answer sound
 	msgbox JubilifeCity_Text_ClownItemExplain, MSGBOX_DEFAULT
-	@ FODO: Implement Poketch ticket system
-	giveitem ITEM_POTION
+	giveitem ITEM_COUPON_2
 	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_ShowBagIsFull
 	setflag FLAG_JUBILIFE_CLOWN_ITEM
 	release
@@ -1049,8 +1047,7 @@ JubilifeCity_EventScript_ClownType::
 	goto_if_eq VAR_RESULT, NO, JubilifeCity_EventScript_WrongAnswer
 	@ FODO: Play correct answer sound
 	msgbox JubilifeCity_Text_ClownTypeExplain, MSGBOX_DEFAULT
-	@ FODO: Implement Poketch ticket system
-	giveitem ITEM_POTION
+	giveitem ITEM_COUPON_3
 	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_ShowBagIsFull
 	setflag FLAG_JUBILIFE_CLOWN_TYPE
 	release
@@ -1171,6 +1168,9 @@ JubilifeCity_EventScript_PoketchCheck3::
 	msgbox JubilifeCity_Text_Poketch_Count, MSGBOX_DEFAULT
 	giveitem ITEM_POTION
 	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_ShowBagIsFull
+	removeitem ITEM_COUPON_1
+	removeitem ITEM_COUPON_2
+	removeitem ITEM_COUPON_3
 	msgbox JubilifeCity_Text_Poketch_Leave, MSGBOX_DEFAULT
 	closemessage
 	goto_if_eq VAR_FACING, DIR_NORTH, JubilifeCity_EventScript_PoketchLeaveNorth
