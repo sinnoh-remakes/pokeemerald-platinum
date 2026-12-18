@@ -1735,6 +1735,24 @@ const u32 gSummaryPage_BattleMoves_Tilemap[]  = INCGFX_U32("graphics/summary_scr
 const u32 gSummaryPage_ContestMoves_Tilemap[] = INCGFX_U32("graphics/summary_screen/page_contest_moves.bin", ".smolTM");
 const u32 gSummaryPage_InfoEgg_Tilemap[]      = INCGFX_U32("graphics/summary_screen/page_info_egg.bin", ".smolTM");
 
+// Diamond/Pearl/Platinum summary screen graphics.
+const u32 gSummaryScreenDppTiles[] = INCGFX_U32("graphics/summary_screen/tiles.png", ".4bpp.smol");
+const u16 gSummaryScreenDppPalette[] = INCGFX_U16("graphics/summary_screen/palette.pal", ".gbapal");
+const u32 gSummaryScreenDppBackgroundTilemap[] = INCGFX_U32("graphics/summary_screen/background.bin", ".smolTM");
+const u32 gSummaryScreenDppPageInfoTilemap[] = INCGFX_U32("graphics/summary_screen/page_info.bin", ".smolTM");
+const u32 gSummaryScreenDppPageMemoTilemap[] = INCGFX_U32("graphics/summary_screen/page_memo.bin", ".smolTM");
+const u32 gSummaryScreenDppPageSkillsTilemap[] = INCGFX_U32("graphics/summary_screen/page_skills.bin", ".smolTM");
+const u32 gSummaryScreenDppPageMovesTilemap[] = INCGFX_U32("graphics/summary_screen/page_moves.bin", ".smolTM");
+const u32 gSummaryScreenDppPageMoveDetailsTilemap[] = INCGFX_U32("graphics/summary_screen/page_moves_selected.bin", ".smolTM");
+const u32 gSummaryScreenDppPageNewMoveTilemap[] = INCGFX_U32("graphics/summary_screen/page_new_move.bin", ".smolTM");
+const u32 gSummaryScreenDppPageContestMovesTilemap[] = INCGFX_U32("graphics/summary_screen/page_moves_contest.bin", ".smolTM");
+const u32 gSummaryScreenDppPageContestMoveDetailsTilemap[] = INCGFX_U32("graphics/summary_screen/page_moves_contest_selected.bin", ".smolTM");
+const u32 gSummaryScreenDppPageContestNewMoveTilemap[] = INCGFX_U32("graphics/summary_screen/page_new_move_contest.bin", ".smolTM");
+const u32 gSummaryScreenDppPageConditionTilemap[] = INCGFX_U32("graphics/summary_screen/page_condition.bin", ".smolTM");
+const u32 gSummaryScreenDppExpBarTiles[] = INCGFX_U32("graphics/summary_screen/exp_bar.png", ".4bpp.smol");
+const u32 gSummaryScreenDppHealthBarTiles[] = INCGFX_U32("graphics/summary_screen/hp_bar.png", ".4bpp.smol");
+const u16 gSummaryScreenDppHpExpBarPalette[] = INCGFX_U16("graphics/summary_screen/hp-exp_bar.pal", ".gbapal");
+
 const u32 gBagMaleTiles[] = INCGFX_U32("graphics/bag/bag_male.png", ".4bpp.smol");
 const u32 gBagFemaleTiles[] = INCGFX_U32("graphics/bag/bag_female.png", ".4bpp.smol");
 const u16 gBagPalette[] = INCGFX_U16("graphics/bag/bag.pal", ".gbapal");
