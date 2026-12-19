@@ -8,5 +8,7 @@
 #define HGSS_HIDE_UNOWNED_EVOLUTION_METHODS TRUE // If TRUE, hides evolution methods.
 #define HGSS_SORT_TMS_BY_NUM                FALSE // If TRUE, sorts the TMS in HGSS Dex by TM number, rather than alphabetically.
 #define HGSS_SHOW_EGG_MOVES_FOR_EVOS        FALSE // If TRUE, shows Egg Moves for evolved Pokémon too.
+#define SINNOH_DEX_ENABLED                  TRUE  // If TRUE, enables Platinum Sinnoh Dex
+
 
 #endif // GUARD_CONFIG_POKEDEX_PLUS_HGSS_H

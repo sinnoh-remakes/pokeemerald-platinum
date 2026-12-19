@@ -1,3 +1,5 @@
+#include "config/pokedex_plus_hgss.h"
+
 #ifndef GUARD_CONSTANTS_POKEDEX_H
 #define GUARD_CONSTANTS_POKEDEX_H
 
@@ -1736,7 +1738,7 @@ enum KantoDexOrder
     F(ABSOL) \
     F(GIRATINA)   
    
-// Sinnoh Pokedex order
+// Platinum Sinnoh Pokedex order
 enum SinnohDexOrder
 {
     SINNOH_DEX_NONE,
@@ -1744,8 +1746,6 @@ enum SinnohDexOrder
     FOREACH_SPECIES_IN_SINNOH_DEX_ORDER(SINNOH_DEX_ENUM)
     #undef SINNOH_DEX_ENUM
 };
-
-#define SINNOH_DEX_ENABLED  TRUE
 
 #define KANTO_DEX_COUNT (KANTO_DEX_MEW + 1)
 #define HOENN_DEX_COUNT (HOENN_DEX_DEOXYS + 1)

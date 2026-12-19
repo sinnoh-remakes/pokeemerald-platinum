@@ -3069,18 +3069,15 @@ static void MainMenu_FormatSavegamePokedex(void)
 {
     u8 str[0x20];
     u16 dexCount;
+    u8 countType = SINNOH_DEX_ENABLED ? FLAG_GET_SEEN : FLAG_GET_CAUGHT;
 
   //Set Pokedex count to mons seen when Sinnoh Dex enabled to match Platinum  
     if (FlagGet(FLAG_SYS_POKEDEX_GET) == TRUE)
     {
-        if (IsNationalPokedexEnabled() && !SINNOH_DEX_ENABLED)
-            dexCount = GetNationalPokedexCount(FLAG_GET_CAUGHT);
-        if (IsNationalPokedexEnabled() && SINNOH_DEX_ENABLED)
-            dexCount = GetNationalPokedexCount(FLAG_GET_SEEN);
-        else if (SINNOH_DEX_ENABLED)
-            dexCount = GetRegionalPokedexCount(FLAG_GET_SEEN);
-        else
-            dexCount = GetRegionalPokedexCount(FLAG_GET_CAUGHT);
+        if (IsNationalPokedexEnabled())
+            dexCount = GetNationalPokedexCount(countType);
+        else 
+            dexCount = GetRegionalPokedexCount(countType);
 
         StringExpandPlaceholders(gStringVar4, gText_ContinueMenuPokedex);
         AddTextPrinterParameterized3(2, FONT_NORMAL, 0, 33, sTextColor_MenuInfo, TEXT_SKIP_DRAW, gStringVar4);

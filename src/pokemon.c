@@ -37,6 +37,7 @@
 #include "party_menu.h"
 #include "pokedex.h"
 #include "pokeblock.h"
+#include "pokedex_plus_hgss.h"
 #include "pokemon.h"
 #include "pokemon_animation.h"
 #include "pokemon_icon.h"
@@ -76,6 +77,8 @@
 #include "constants/trainers.h"
 #include "constants/union_room.h"
 #include "constants/weather.h"
+#include "config/pokedex_plus_hgss.h"
+
 
 extern enum Item gSpecialVar_ItemId;
 
