@@ -128,7 +128,7 @@ static const struct FontInfo sFontInfos[] =
     },
     [FONT_NORMAL] = {
         .fontFunction = FontFunc_Normal,
-        .maxLetterWidth = 6,
+        .maxLetterWidth = 16,
         .maxLetterHeight = 16,
         .letterSpacing = 0,
         .lineSpacing = 0,

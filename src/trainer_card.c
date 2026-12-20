@@ -1063,7 +1063,7 @@ static const u8 *getTrainerCardTextColors(void)
 {
     if (sData-> cardType == CARD_TYPE_PT)
     {
-        return sTrainerCardMaxTextColors;
+        return sTrainerCardTextColors;
     }
     return sTrainerCardTextColors;
 }
