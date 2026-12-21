@@ -9545,6 +9545,16 @@
       "blockdata_filepath": "data/layouts/Route207/map.bin"
     },
     {
+      "id": "LAYOUT_ROUTE_208",
+      "name": "Route208_Layout",
+      "width": 71,
+      "height": 35,
+      "primary_tileset": "gTileset_Outdoor_208",
+      "secondary_tileset": "gTileset_208_Outdoor",
+      "border_filepath": "data/layouts/Route208/border.bin",
+      "blockdata_filepath": "data/layouts/Route208/map.bin"
+    },
+    {
       "id": "LAYOUT_ROUTE211_WEST",
       "name": "Route211West_Layout",
       "width": 36,
