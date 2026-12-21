@@ -111,6 +111,7 @@ static void DrawCardFrontOrBack(u16 *, bool8);
 static void DrawStarsAndBadgesOnCard(void);
 static void PrintTimeOnCard(void);
 static void FlipTrainerCard(void);
+static const u8 *getTrainerCardTextColors(void);
 static bool8 IsCardFlipTaskActive(void);
 static bool8 LoadCardGfx(void);
 static void CB2_InitTrainerCard(void);
@@ -1056,6 +1057,14 @@ static void BufferTextsVarsForCardPage2(void)
     BufferLinkPokeblocksNum();
     BufferLinkContestNum();
     BufferBattleFacilityStats();
+}
+
+static const u8 *getTrainerCardTextColors(void)
+{
+            
+     return sTrainerCardTextColors;
+        
+            
 }
 
 static void PrintNameOnCardFront(void)
