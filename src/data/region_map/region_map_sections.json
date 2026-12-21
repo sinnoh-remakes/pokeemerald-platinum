@@ -113,6 +113,14 @@
       "height": 1
     },
     {
+      "id": "MAPSEC_ROUTE_208",
+      "name": "ROUTE 208",
+      "x": 10,
+      "y": 10,
+      "width": 1,
+      "height": 1
+    },
+    {
       "id": "MAPSEC_ROUTE_211_WEST",
       "name": "ROUTE 211",
       "x": 9,

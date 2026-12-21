@@ -3,7 +3,7 @@
   "name": "Route208",
   "layout": "LAYOUT_ROUTE_208",
   "music": "MUS_DP_ROUTE206_DAY",
-  "region_map_section": "MAPSEC_ROUTE_207",
+  "region_map_section": "MAPSEC_ROUTE_208",
   "requires_flash": false,
   "weather": "WEATHER_SUNNY",
   "map_type": "MAP_TYPE_ROUTE",
