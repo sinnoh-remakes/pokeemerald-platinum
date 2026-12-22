@@ -3053,7 +3053,7 @@ static void MainMenu_FormatSavegamePlayer(void)
 }
 
 static void MainMenu_FormatSavegameTime(void)
-{I
+{
     u8 str[0x20];
     u8 *ptr;
 
