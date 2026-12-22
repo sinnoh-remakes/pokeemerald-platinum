@@ -1152,9 +1152,10 @@ static bool8 HandleMainMenuInput(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
 
-    if (!gPaletteFade.active) 
-    {
-    UpdateBorderPulse(sBorderPulseTimer++); //start border pulse timer
+    if (gPaletteFade.active)
+      return FALSE;
+
+    UpdateBorderPulse(sBorderPulseTimer++);
 
     if (JOY_NEW(A_BUTTON))
     {
@@ -1198,7 +1199,6 @@ static bool8 HandleMainMenuInput(u8 taskId)
         return TRUE;
     }
     return FALSE;
-  }
 }
 
 static void Task_HandleMainMenuInput(u8 taskId)
