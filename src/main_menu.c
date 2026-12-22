@@ -186,13 +186,12 @@
 // Static type declarations
 
 // Static RAM declarations
-
+static EWRAM_DATA u8 sBorderPulseTimer = 0;
 static EWRAM_DATA bool8 sStartedPokeBallTask = 0;
 // Frame the chosen gender runner was frozen on, so it can be restored after
 // the naming screen recreates all the sprites.
 static EWRAM_DATA u8 sGenderRunFrozenFrame = 0;
 static EWRAM_DATA u16 sCurrItemAndOptionMenuCheck = 0;
-
 static u8 sBirchSpeechMainTaskId;
 
 // Static ROM declarations
@@ -299,6 +298,7 @@ static void MainMenu_FormatSavegamePlayer(void);
 static void MainMenu_FormatSavegamePokedex(void);
 static void MainMenu_FormatSavegameTime(void);
 static void MainMenu_FormatSavegameBadges(void);
+static void UpdateBorderPulse(u8);
 
 // .rodata
 
@@ -484,6 +484,20 @@ static const u16 sMainMenuTextPal[] = INCGFX_U16("graphics/interface/main_menu_t
 
 static const u8 sTextColor_Headers[] = {TEXT_DYNAMIC_COLOR_1, TEXT_DYNAMIC_COLOR_2, TEXT_DYNAMIC_COLOR_3};
 static const u8 sTextColor_MenuInfo[] = {TEXT_DYNAMIC_COLOR_1, TEXT_COLOR_WHITE, TEXT_DYNAMIC_COLOR_3};
+
+
+// Platinum's active border cycles through 8 colors from mint green to warm yellow-green
+static const u16 sPlatinumBorderPulseSteps[8][3] = {
+    { RGB(7, 14, 14),  RGB(13, 30, 20), RGB(21, 31, 25) }, // Slot 0: Mint Green
+    { RGB(8, 14, 13),  RGB(15, 30, 19), RGB(22, 31, 24) }, // Slot 1
+    { RGB(9, 14, 12),  RGB(17, 30, 18), RGB(24, 31, 23) }, // Slot 2
+    { RGB(10, 14, 10), RGB(20, 30, 16), RGB(26, 31, 22) }, // Slot 3
+    { RGB(11, 14, 9),  RGB(22, 30, 15), RGB(27, 31, 21) }, // Slot 4
+    { RGB(12, 14, 8),  RGB(24, 30, 14), RGB(29, 31, 20) }, // Slot 5
+    { RGB(12, 14, 7),  RGB(26, 30, 13), RGB(30, 31, 19) }, // Slot 6
+    { RGB(13, 14, 6),  RGB(28, 30, 12), RGB(31, 31, 18) }, // Slot 7: Yellow-Green
+ };
+
 
 static const struct BgTemplate sMainMenuBgTemplates[] = {
     {
@@ -849,6 +863,16 @@ static u32 InitMainMenu(bool8 returningFromOptionsMenu)
 
 #define tArrowTaskIsScrolled data[15]   // For scroll indicator arrow task
 
+static void UpdateBorderPulse(u8 timer)
+{
+    // Advance 1 step every 4 frames: 0 - 7 - 0 over 64 frames
+    u8 idx = (timer >> 2) & 0x0F;
+    if (idx >= 8)
+        idx = 15 - idx;
+
+    LoadPalette(sPlatinumBorderPulseSteps[idx], BG_PLTT_ID(3) + 2, PLTT_SIZEOF(3));
+}
+
 static void Task_MainMenuCheckSaveFile(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
@@ -978,6 +1002,7 @@ static void Task_DisplayMainMenu(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
     u16 palette;
+    sBorderPulseTimer = 0; //initialise border pulse timer
 
     if (!gPaletteFade.active)
     {
@@ -987,7 +1012,7 @@ static void Task_DisplayMainMenu(u8 taskId)
         SetGpuReg(REG_OFFSET_WINOUT, WINOUT_WIN01_BG0 | WINOUT_WIN01_OBJ | WINOUT_WIN01_CLR);
         SetGpuReg(REG_OFFSET_BLDCNT, BLDCNT_EFFECT_DARKEN | BLDCNT_TGT1_BG0);
         SetGpuReg(REG_OFFSET_BLDALPHA, 0);
-        SetGpuReg(REG_OFFSET_BLDY, 7);
+        SetGpuReg(REG_OFFSET_BLDY, 3);
 
         palette = RGB_BLACK;
         LoadPalette(&palette, BG_PLTT_ID(15) + 14, PLTT_SIZEOF(1));
@@ -1007,14 +1032,14 @@ static void Task_DisplayMainMenu(u8 taskId)
         {
             palette = RGB(6, 10, 31);
             LoadPalette(&palette, BG_PLTT_ID(15) + 1, PLTT_SIZEOF(1)); //blue text-fill
-            palette = RGB(20, 23, 31);
+            palette = RGB(16, 20, 31);
             LoadPalette(&palette, BG_PLTT_ID(15) + 2, PLTT_SIZEOF(1)); //drop shadow
         }
         else
         {
             palette = RGB(31, 5, 5);
             LoadPalette(&palette, BG_PLTT_ID(15) + 1, PLTT_SIZEOF(1)); //red crimson text-fill
-            palette = RGB(31, 21, 21);
+            palette = RGB(31, 17, 17);
             LoadPalette(&palette, BG_PLTT_ID(15) + 2, PLTT_SIZEOF(1)); // drop shadow
             
         }
@@ -1127,6 +1152,11 @@ static bool8 HandleMainMenuInput(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
 
+    if (gPaletteFade.active)
+      return;
+
+    UpdateBorderPulse(sBorderPulseTimer++)
+
     if (JOY_NEW(A_BUTTON))
     {
         PlaySE(SE_SELECT);
@@ -1142,8 +1172,9 @@ static bool8 HandleMainMenuInput(u8 taskId)
         SetGpuReg(REG_OFFSET_WIN0V, WIN_RANGE(0, DISPLAY_HEIGHT));
         gTasks[taskId].func = Task_HandleMainMenuBPressed;
     }
-    else if ((JOY_NEW(DPAD_UP)) && tCurrItem > 0)
+    else if ((JOY_NEW(DPAD_UP)) && tCurrItem > 0)   
     {
+        sBorderPulseTimer = 0; //Reset border timer when menu selection changed
         if (tMenuType == HAS_MYSTERY_EVENTS && tIsScrolled == TRUE && tCurrItem == 1)
         {
             ChangeBgY(0, 0x2000, BG_COORD_SUB);
@@ -1156,6 +1187,7 @@ static bool8 HandleMainMenuInput(u8 taskId)
     }
     else if ((JOY_NEW(DPAD_DOWN)) && tCurrItem < tItemCount - 1)
     {
+        sBorderPulseTimer = 0; //Reset border timer when menu selection changed
         if (tMenuType == HAS_MYSTERY_EVENTS && tCurrItem == 3 && tIsScrolled == FALSE)
         {
             ChangeBgY(0, 0x2000, BG_COORD_ADD);
@@ -3111,8 +3143,8 @@ static void MainMenu_FormatSavegameBadges(void)
 static void LoadMainMenuWindowFrameTiles(u8 bgId, u16 tileOffset)
 {
     LoadBgTiles(bgId, GetWindowFrameTilesPal(gSaveBlock2Ptr->optionsWindowFrameType)->tiles, 0x120, tileOffset);
-    LoadPalette(GetWindowFrameTilesPal(gSaveBlock2Ptr->optionsWindowFrameType)->pal, BG_PLTT_ID(2), PLTT_SIZE_4BPP);
-}
+    LoadPalette(GetWindowFrameTilesPal(0)->pal, BG_PLTT_ID(2), PLTT_SIZE_4BPP); //Load default window border regardless of user choice
+} 
 
 static void DrawMainMenuWindowBorder(const struct WindowTemplate *template, u16 baseTileNum)
 {
