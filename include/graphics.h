@@ -1679,11 +1679,12 @@ extern const u32 gItemIcon_TriPass[];
 extern const u16 gItemIconPalette_TriPass[];
 extern const u32 gItemIcon_RainbowPass[];
 extern const u16 gItemIconPalette_RainbowPass[];
-extern const u32 gItemIcon_Tea[];
-extern const u16 gItemIconPalette_Tea[];
-extern const u32 gItemIcon_Gem[];
-extern const u16 gItemIconPalette_Ruby[];
-extern const u16 gItemIconPalette_Sapphire[];
+extern const u32 gItemIcon_Coupon1[];
+extern const u16 gItemIconPalette_Coupon1[];
+extern const u32 gItemIcon_Coupon2[];
+extern const u16 gItemIconPalette_Coupon2[];
+extern const u32 gItemIcon_Coupon3[];
+extern const u16 gItemIconPalette_Coupon3[];
 extern const u32 gItemIcon_WorksKey[];
 extern const u16 gItemIconPalette_WorksKey[];
 

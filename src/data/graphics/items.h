@@ -1966,13 +1966,12 @@ const u16 gItemIconPalette_TriPass[] = INCGFX_U16("graphics/items/icon_palettes/
 const u32 gItemIcon_RainbowPass[] = INCGFX_U32("graphics/items/icons/rainbow_pass.png", ".4bpp.smol");
 const u16 gItemIconPalette_RainbowPass[] = INCGFX_U16("graphics/items/icon_palettes/rainbow_pass.pal", ".gbapal");
 
-const u32 gItemIcon_Tea[] = INCGFX_U32("graphics/items/icons/tea.png", ".4bpp.smol");
-const u16 gItemIconPalette_Tea[] = INCGFX_U16("graphics/items/icon_palettes/tea.pal", ".gbapal");
-
-const u32 gItemIcon_Gem[] = INCGFX_U32("graphics/items/icons/gem.png", ".4bpp.smol");
-const u16 gItemIconPalette_Ruby[] = INCGFX_U16("graphics/items/icon_palettes/ruby.pal", ".gbapal");
-
-const u16 gItemIconPalette_Sapphire[] = INCGFX_U16("graphics/items/icon_palettes/sapphire.pal", ".gbapal");
+const u32 gItemIcon_Coupon1[] = INCBIN_U32("graphics/items/icons/coupon_1.4bpp.smol");
+const u32 gItemIcon_Coupon2[] = INCBIN_U32("graphics/items/icons/coupon_2.4bpp.smol");
+const u32 gItemIcon_Coupon3[] = INCBIN_U32("graphics/items/icons/coupon_3.4bpp.smol");
+const u16 gItemIconPalette_Coupon1[] = INCBIN_U16("graphics/items/icon_palettes/coupon_1.gbapal");
+const u16 gItemIconPalette_Coupon2[] = INCBIN_U16("graphics/items/icon_palettes/coupon_2.gbapal");
+const u16 gItemIconPalette_Coupon3[] = INCBIN_U16("graphics/items/icon_palettes/coupon_3.gbapal");
 
 const u32 gItemIcon_AbilityShield[] = INCGFX_U32("graphics/items/icons/ability_shield.png", ".4bpp.smol");
 const u16 gItemIconPalette_AbilityShield[] = INCGFX_U16("graphics/items/icon_palettes/ability_shield.pal", ".gbapal");
