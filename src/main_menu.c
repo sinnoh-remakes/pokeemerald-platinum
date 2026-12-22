@@ -995,10 +995,10 @@ static void Task_DisplayMainMenu(u8 taskId)
         palette = RGB_WHITE;
         LoadPalette(&palette, BG_PLTT_ID(15) + 10, PLTT_SIZEOF(1));
 
-        palette = RGB(6, 6, 6);
+        palette = RGB(11, 11, 12);
         LoadPalette(&palette, BG_PLTT_ID(15) + 11, PLTT_SIZEOF(1));
 
-        palette = RGB(21, 21, 21);
+        palette = RGB(21, 21, 22);
         LoadPalette(&palette, BG_PLTT_ID(15) + 12, PLTT_SIZEOF(1));
 
         // Note: If there is no save file, the save block is zeroed out,
@@ -1006,12 +1006,17 @@ static void Task_DisplayMainMenu(u8 taskId)
         if (gSaveBlock2Ptr->playerGender == MALE)
         {
             palette = RGB(6, 10, 31);
-            LoadPalette(&palette, BG_PLTT_ID(15) + 1, PLTT_SIZEOF(1));
+            LoadPalette(&palette, BG_PLTT_ID(15) + 1, PLTT_SIZEOF(1)); //blue text-fill
+            palette = RGB(20, 23, 31);
+            LoadPalette(&palette, BG_PLTT_ID(15) + 2, PLTT_SIZEOF(1)); //drop shadow
         }
         else
         {
-            palette = RGB(31, 6, 3);
-            LoadPalette(&palette, BG_PLTT_ID(15) + 1, PLTT_SIZEOF(1));
+            palette = RGB(31, 5, 5);
+            LoadPalette(&palette, BG_PLTT_ID(15) + 1, PLTT_SIZEOF(1)); //red crimson text-fill
+            palette = RGB(31, 21, 21);
+            LoadPalette(&palette, BG_PLTT_ID(15) + 2, PLTT_SIZEOF(1)); // drop shadow
+            
         }
 
         switch (gTasks[taskId].tMenuType)
@@ -1033,9 +1038,9 @@ static void Task_DisplayMainMenu(u8 taskId)
             FillWindowPixelBuffer(2, PIXEL_FILL(0xA));
             FillWindowPixelBuffer(3, PIXEL_FILL(0xA));
             FillWindowPixelBuffer(4, PIXEL_FILL(0xA));
-            AddTextPrinterParameterized3(2, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuContinue);
-            AddTextPrinterParameterized3(3, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuNewGame);
-            AddTextPrinterParameterized3(4, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuOption);
+            AddTextPrinterParameterized3(2, FONT_NORMAL, 1, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuContinue);
+            AddTextPrinterParameterized3(3, FONT_NORMAL, 1, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuNewGame);
+            AddTextPrinterParameterized3(4, FONT_NORMAL, 1, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuOption);
             MainMenu_FormatSavegameText();
             PutWindowTilemap(2);
             PutWindowTilemap(3);
