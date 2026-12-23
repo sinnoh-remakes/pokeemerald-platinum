@@ -29,6 +29,8 @@ enum {
     TAG_VERSION = 1000,
     TAG_PRESS_START_COPYRIGHT,
     TAG_LOGO_SHINE,
+    TAG_PRESS_START,
+    TAG_COPYRIGHT,
 };
 
 #define VERSION_BANNER_RIGHT_TILEOFFSET 64
@@ -36,7 +38,7 @@ enum {
 #define VERSION_BANNER_RIGHT_X 162
 #define VERSION_BANNER_Y 2
 #define VERSION_BANNER_Y_GOAL 66
-#define START_BANNER_X 128
+#define START_BANNER_X 208
 
 #define CLEAR_SAVE_BUTTON_COMBO (B_BUTTON | SELECT_BUTTON | DPAD_UP)
 #define RESET_RTC_BUTTON_COMBO (B_BUTTON | SELECT_BUTTON | DPAD_LEFT)
@@ -54,6 +56,7 @@ static void CB2_GoToBerryFixScreen(void);
 static void CB2_GoToCopyrightScreen(void);
 
 static bool8 sTitleBgmStarted; // Set after the title theme replaces the intro music.
+static u16 sTitleIdleTimer;
 
 static void SpriteCB_VersionBannerLeft(struct Sprite *sprite);
 static void SpriteCB_VersionBannerRight(struct Sprite *sprite);
@@ -62,9 +65,25 @@ static void SpriteCB_PokemonLogoShine(struct Sprite *sprite);
 
 // ROM graphics data.
 
-static const u32 sTitleScreenGiratinaGfx[] = INCGFX_U32("graphics/title_screen/giratina.png", ".4bpp.smol");
-static const u32 sTitleScreenGiratinaTilemap[] = INCGFX_U32("graphics/title_screen/giratina.bin", ".smolTM");
+// Animated Giratina (BG0): frame data, frame table and palette.
+#include "data/title_screen_giratina_anim.h"
+
+#define GIRATINA_ANIM_TILE_COLS     30
+#define GIRATINA_ANIM_TILE_ROWS     20
+#define GIRATINA_ANIM_FRAME_SIZE    (GIRATINA_ANIM_TILE_COLS * GIRATINA_ANIM_TILE_ROWS * 32) // 19200 bytes
+#define GIRATINA_ANIM_CHUNK_SIZE    (GIRATINA_ANIM_FRAME_SIZE / 2) // Each frame is copied over 2 VBlanks to keep VBlank short
+#define GIRATINA_ANIM_PAL_NUM       15 // BG palette row 15 is unused by the rest of the title screen
+// How long each frame is shown, in 1/64ths of a VBlank. 2 GIF frames * 60ms = 120ms = ~7.17 VBlanks.
+#define GIRATINA_ANIM_DELAY_64THS   459
+
+static const u32 *sGiratinaAnimSrc;
+static u16 sGiratinaAnimCopied;  // Bytes of the current frame already copied to VRAM
+static u16 sGiratinaAnimTimer;
+static u8 sGiratinaAnimFrame;
 static const u32 sTitleScreenLogoShineGfx[] = INCGFX_U32("graphics/title_screen/logo_shine.png", ".4bpp.smol");
+static const u32 sTitleScreenPressStartTextGfx[] = INCGFX_U32("graphics/title_screen/press_start_text.png", ".4bpp.smol");
+static const u16 sTitleScreenPressStartTextPal[] = INCGFX_U16("graphics/title_screen/press_start_text.png", ".gbapal");
+static const u32 sTitleScreenCopyrightTextGfx[] = INCGFX_U32("graphics/title_screen/copyright_text.png", ".4bpp.smol");
 
 // Used to blend "Emerald Version" as it passes over the Pokémon logo.
 // Also used by the intro to blend the Game Freak name/logo in and out as they appear and disappear
@@ -206,69 +225,77 @@ static const struct OamData sOamData_CopyrightBanner =
     .affineParam = 0,
 };
 
+static const struct OamData sOamData_PressStart =
+{
+    .y = DISPLAY_HEIGHT,
+    .affineMode = ST_OAM_AFFINE_OFF,
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .mosaic = FALSE,
+    .bpp = ST_OAM_4BPP,
+    .shape = SPRITE_SHAPE(32x16),
+    .x = 0,
+    .matrixNum = 0,
+    .size = SPRITE_SIZE(32x16),
+    .tileNum = 0,
+    .priority = 0,
+    .paletteNum = 0,
+    .affineParam = 0,
+};
+
 static const union AnimCmd sAnim_PressStart_0[] =
 {
-    ANIMCMD_FRAME(1, 4),
+    ANIMCMD_FRAME(0, 4),
     ANIMCMD_END,
 };
 static const union AnimCmd sAnim_PressStart_1[] =
 {
-    ANIMCMD_FRAME(5, 4),
+    ANIMCMD_FRAME(8, 4),
     ANIMCMD_END,
 };
 static const union AnimCmd sAnim_PressStart_2[] =
 {
-    ANIMCMD_FRAME(9, 4),
-    ANIMCMD_END,
-};
-static const union AnimCmd sAnim_PressStart_3[] =
-{
-    ANIMCMD_FRAME(13, 4),
-    ANIMCMD_END,
-};
-static const union AnimCmd sAnim_PressStart_4[] =
-{
-    ANIMCMD_FRAME(17, 4),
+    ANIMCMD_FRAME(16, 4),
     ANIMCMD_END,
 };
 static const union AnimCmd sAnim_Copyright_0[] =
 {
-    ANIMCMD_FRAME(21, 4),
+    ANIMCMD_FRAME(0, 4),
     ANIMCMD_END,
 };
 static const union AnimCmd sAnim_Copyright_1[] =
 {
-    ANIMCMD_FRAME(25, 4),
+    ANIMCMD_FRAME(4, 4),
     ANIMCMD_END,
 };
 static const union AnimCmd sAnim_Copyright_2[] =
 {
-    ANIMCMD_FRAME(29, 4),
+    ANIMCMD_FRAME(8, 4),
     ANIMCMD_END,
 };
 static const union AnimCmd sAnim_Copyright_3[] =
 {
-    ANIMCMD_FRAME(33, 4),
+    ANIMCMD_FRAME(12, 4),
     ANIMCMD_END,
 };
 static const union AnimCmd sAnim_Copyright_4[] =
 {
-    ANIMCMD_FRAME(37, 4),
+    ANIMCMD_FRAME(16, 4),
     ANIMCMD_END,
 };
 
 // The "Press Start" and copyright graphics are each 5 32x8 segments long
-#define NUM_PRESS_START_FRAMES 5
+#define NUM_PRESS_START_FRAMES 3
 #define NUM_COPYRIGHT_FRAMES 5
 
-static const union AnimCmd *const sStartCopyrightBannerAnimTable[NUM_PRESS_START_FRAMES + NUM_COPYRIGHT_FRAMES] =
+static const union AnimCmd *const sPressStartAnimTable[NUM_PRESS_START_FRAMES] =
 {
     sAnim_PressStart_0,
     sAnim_PressStart_1,
     sAnim_PressStart_2,
-    sAnim_PressStart_3,
-    sAnim_PressStart_4,
-    [NUM_PRESS_START_FRAMES] =
+};
+
+static const union AnimCmd *const sCopyrightAnimTable[NUM_COPYRIGHT_FRAMES] =
+{
     sAnim_Copyright_0,
     sAnim_Copyright_1,
     sAnim_Copyright_2,
@@ -276,21 +303,40 @@ static const union AnimCmd *const sStartCopyrightBannerAnimTable[NUM_PRESS_START
     sAnim_Copyright_4,
 };
 
-static const struct SpriteTemplate sStartCopyrightBannerSpriteTemplate =
+static const struct SpriteTemplate sPressStartSpriteTemplate =
 {
-    .tileTag = TAG_PRESS_START_COPYRIGHT,
+    .tileTag = TAG_PRESS_START,
+    .paletteTag = TAG_PRESS_START,
+    .oam = &sOamData_PressStart,
+    .anims = sPressStartAnimTable,
+    .callback = SpriteCB_PressStartCopyrightBanner,
+};
+
+static const struct SpriteTemplate sCopyrightSpriteTemplate =
+{
+    .tileTag = TAG_COPYRIGHT,
     .paletteTag = TAG_PRESS_START_COPYRIGHT,
     .oam = &sOamData_CopyrightBanner,
-    .anims = sStartCopyrightBannerAnimTable,
+    .anims = sCopyrightAnimTable,
     .callback = SpriteCB_PressStartCopyrightBanner,
 };
 
 static const struct CompressedSpriteSheet sSpriteSheet_PressStart[] =
 {
     {
-        .data = gTitleScreenPressStartGfx,
-        .size = 0x520,
-        .tag = TAG_PRESS_START_COPYRIGHT
+        .data = sTitleScreenPressStartTextGfx,
+        .size = 0x300,
+        .tag = TAG_PRESS_START
+    },
+    {},
+};
+
+static const struct CompressedSpriteSheet sSpriteSheet_Copyright[] =
+{
+    {
+        .data = sTitleScreenCopyrightTextGfx,
+        .size = 0x280,
+        .tag = TAG_COPYRIGHT
     },
     {},
 };
@@ -300,6 +346,15 @@ static const struct SpritePalette sSpritePalette_PressStart[] =
     {
         .data = gTitleScreenPressStartPal,
         .tag = TAG_PRESS_START_COPYRIGHT
+    },
+    {},
+};
+
+static const struct SpritePalette sSpritePalette_PressStartText[] =
+{
+    {
+        .data = sTitleScreenPressStartTextPal,
+        .tag = TAG_PRESS_START
     },
     {},
 };
@@ -402,7 +457,7 @@ static void SpriteCB_PressStartCopyrightBanner(struct Sprite *sprite)
     if (sprite->sAnimate == TRUE)
     {
         // Alternate between hidden and shown every 16th frame
-        if (++sprite->sTimer & 16)
+        if (++sprite->sTimer & 64)
             sprite->invisible = FALSE;
         else
             sprite->invisible = TRUE;
@@ -418,10 +473,10 @@ static void CreatePressStartBanner(s16 x, s16 y)
     u8 i;
     u8 spriteId;
 
-    x -= 64;
+    x -= 32;
     for (i = 0; i < NUM_PRESS_START_FRAMES; i++, x += 32)
     {
-        spriteId = CreateSprite(&sStartCopyrightBannerSpriteTemplate, x, y, 0);
+        spriteId = CreateSprite(&sPressStartSpriteTemplate, x, y, 0);
         StartSpriteAnim(&gSprites[spriteId], i);
         gSprites[spriteId].sAnimate = TRUE;
     }
@@ -435,8 +490,8 @@ static void CreateCopyrightBanner(s16 x, s16 y)
     x -= 64;
     for (i = 0; i < NUM_COPYRIGHT_FRAMES; i++, x += 32)
     {
-        spriteId = CreateSprite(&sStartCopyrightBannerSpriteTemplate, x, y, 0);
-        StartSpriteAnim(&gSprites[spriteId], i + NUM_PRESS_START_FRAMES);
+        spriteId = CreateSprite(&sCopyrightSpriteTemplate, x, y, 0);
+        StartSpriteAnim(&gSprites[spriteId], i);
     }
 }
 
@@ -449,7 +504,7 @@ enum {
     SHINE_MODE_DOUBLE,
 };
 
-#define SHINE_SPEED  4
+#define SHINE_SPEED  6
 
 static void SpriteCB_PokemonLogoShine(struct Sprite *sprite)
 {
@@ -496,6 +551,37 @@ static void VBlankCB(void)
     LoadOam();
     ProcessSpriteCopyRequests();
     TransferPlttBuffer();
+    // Stream the next Giratina frame into BG0's tiles, half a frame per VBlank.
+    if (sGiratinaAnimCopied < GIRATINA_ANIM_FRAME_SIZE)
+    {
+        DmaCopy32(3, (const u8 *)sGiratinaAnimSrc + sGiratinaAnimCopied,
+                     (u8 *)BG_CHAR_ADDR(2) + sGiratinaAnimCopied, GIRATINA_ANIM_CHUNK_SIZE);
+        sGiratinaAnimCopied += GIRATINA_ANIM_CHUNK_SIZE;
+    }
+}
+
+static void LoadGiratinaAnimTilemap(void)
+{
+    u16 *map = (u16 *)BG_SCREEN_ADDR(26);
+    u32 x, y;
+
+    // The image is 30x20 tiles. BG0HOFS is 16 (2 tiles), so it is placed in map columns 2-31.
+    for (y = 0; y < GIRATINA_ANIM_TILE_ROWS; y++)
+        for (x = 0; x < GIRATINA_ANIM_TILE_COLS; x++)
+            map[y * 32 + x + 2] = (y * GIRATINA_ANIM_TILE_COLS + x) | (GIRATINA_ANIM_PAL_NUM << 12);
+}
+
+static void UpdateGiratinaAnim(void)
+{
+    sGiratinaAnimTimer += 64;
+    if (sGiratinaAnimTimer >= GIRATINA_ANIM_DELAY_64THS)
+    {
+        sGiratinaAnimTimer -= GIRATINA_ANIM_DELAY_64THS;
+        if (++sGiratinaAnimFrame >= GIRATINA_ANIM_FRAME_COUNT)
+            sGiratinaAnimFrame = 0;
+        sGiratinaAnimSrc = sGiratinaAnimFrames[sGiratinaAnimFrame];
+        sGiratinaAnimCopied = 0; // VBlankCB starts copying
+    }
 }
 
 void CB2_InitTitleScreen(void)
@@ -510,6 +596,10 @@ void CB2_InitTitleScreen(void)
     default:
     case 0:
         sTitleBgmStarted = FALSE;
+        sTitleIdleTimer = 0;
+        sGiratinaAnimCopied = GIRATINA_ANIM_FRAME_SIZE; // Nothing pending
+        sGiratinaAnimTimer = 0;
+        sGiratinaAnimFrame = 0;
         SetVBlankCallback(NULL);
         SetGpuReg(REG_OFFSET_BLDCNT, 0);
         SetGpuReg(REG_OFFSET_BLDALPHA, 0);
@@ -537,8 +627,10 @@ void CB2_InitTitleScreen(void)
         DecompressDataWithHeaderVram(gTitleScreenPokemonLogoTilemap, (void *)(BG_SCREEN_ADDR(9)));
         LoadPalette(gTitleScreenBgPalettes, BG_PLTT_ID(0), 15 * PLTT_SIZE_4BPP);
         // BG0: Giratina artwork.
-        DecompressDataWithHeaderVram(sTitleScreenGiratinaGfx, (void *)(BG_CHAR_ADDR(2)));
-        DecompressDataWithHeaderVram(sTitleScreenGiratinaTilemap, (void *)(BG_SCREEN_ADDR(26)));
+        // Frame 0 is loaded now; later frames are streamed in by VBlankCB.
+        DmaCopy32(3, sGiratinaAnimFrames[0], (void *)BG_CHAR_ADDR(2), GIRATINA_ANIM_FRAME_SIZE);
+        LoadGiratinaAnimTilemap();
+        LoadPalette(sGiratinaAnimPal, BG_PLTT_ID(GIRATINA_ANIM_PAL_NUM), PLTT_SIZE_4BPP);
         ScanlineEffect_Stop();
         ResetTasks();
         ResetSpriteData();
@@ -546,16 +638,18 @@ void CB2_InitTitleScreen(void)
         gReservedSpritePaletteCount = 9;
         LoadCompressedSpriteSheet(&sSpriteSheet_EmeraldVersion[0]);
         LoadCompressedSpriteSheet(&sSpriteSheet_PressStart[0]);
+        LoadCompressedSpriteSheet(&sSpriteSheet_Copyright[0]);
         LoadCompressedSpriteSheet(&sPokemonLogoShineSpriteSheet[0]);
         LoadPalette(gTitleScreenEmeraldVersionPal, OBJ_PLTT_ID(0), PLTT_SIZE_4BPP);
         LoadSpritePalette(&sSpritePalette_PressStart[0]);
+        LoadSpritePalette(&sSpritePalette_PressStartText[0]);
         gMain.state = 2;
         break;
     case 2:
     {
         u8 taskId = CreateTask(Task_TitleScreenPhase1, 0);
 
-        gTasks[taskId].tCounter = 256;
+        gTasks[taskId].tCounter = 94;
         gTasks[taskId].tSkipToNext = FALSE;
         gTasks[taskId].tPointless = -16;
         gTasks[taskId].tBg2Y = -32;
@@ -614,6 +708,7 @@ static void MainCB2(void)
     RunTasks();
     AnimateSprites();
     BuildOamBuffer();
+    sTitleIdleTimer++;
     UpdatePaletteFade();
 }
 
@@ -641,10 +736,8 @@ static void Task_TitleScreenPhase1(u8 taskId)
     if (gTasks[taskId].tCounter != 0)
     {
         u16 frameNum = gTasks[taskId].tCounter;
-        if (frameNum == 176)
+        if (frameNum == 38)
             StartPokemonLogoShine(SHINE_MODE_DOUBLE);
-        else if (frameNum == 64)
-            StartPokemonLogoShine(SHINE_MODE_SINGLE);
 
         gTasks[taskId].tCounter--;
     }
@@ -708,12 +801,21 @@ static void Task_TitleScreenPhase2(u8 taskId)
                                     | DISPCNT_BG0_ON
                                     | DISPCNT_BG2_ON
                                     | DISPCNT_OBJ_ON);
-        CreatePressStartBanner(START_BANNER_X, 132);
+        CreatePressStartBanner(START_BANNER_X, 152);
         CreateCopyrightBanner(80, 152);
         // Fade the shared Press Start/copyright sprite palette in from black.
-        paletteNum = IndexOfSpritePaletteTag(TAG_PRESS_START_COPYRIGHT);
-        if (paletteNum < 16)
-            BeginNormalPaletteFade(1u << (16 + paletteNum), 2, 16, 0, RGB_BLACK);
+        {
+            u32 fadeMask = 0;
+
+            paletteNum = IndexOfSpritePaletteTag(TAG_PRESS_START_COPYRIGHT);
+            if (paletteNum < 16)
+                fadeMask |= 1u << (16 + paletteNum);
+            paletteNum = IndexOfSpritePaletteTag(TAG_PRESS_START);
+            if (paletteNum < 16)
+                fadeMask |= 1u << (16 + paletteNum);
+            if (fadeMask)
+                BeginNormalPaletteFade(fadeMask, 2, 16, 0, RGB_BLACK);
+        }
         if (QUICKSTART && QUICKSTART_HUD)
             CreateQuickstartHud();
         gTasks[taskId].tBg1Y = 0;
@@ -784,9 +886,14 @@ static void Task_TitleScreenPhase3(u8 taskId)
         SetGpuReg(REG_OFFSET_BG2Y_L, 0);
         SetGpuReg(REG_OFFSET_BG2Y_H, 0);
         SetGpuReg(REG_OFFSET_BG0HOFS, 16);
-        // Float Giratina with a sine wave
-        gTasks[taskId].data[7] = (gTasks[taskId].data[7] + 1) & 0xFF;
-        SetGpuReg(REG_OFFSET_BG0VOFS, 4 + Sin((u8)gTasks[taskId].data[7], 4));
+        // Giratina is animated by the frame loop instead of floating on a sine wave
+        SetGpuReg(REG_OFFSET_BG0VOFS, 0);
+        UpdateGiratinaAnim();
+        if (sTitleIdleTimer >= 1911) // ~32 seconds
+        {
+            BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_WHITEALPHA);
+            SetMainCallback2(CB2_GoToCopyrightScreen);
+        }
         if (!sTitleBgmStarted && (gMPlayInfo_BGM.status & 0xFFFF) == 0)
         {
             m4aSongNumStart(MUS_PL_TITLE);
