@@ -182,10 +182,14 @@ static const u8 sMoveFourLineDescription_WingAttack[] = _("The foe is struck\nwi
 static const u8 sMoveFourLineDescription_Whirlwind[] = _("The foe is made to\nswitch out with an\nally. In the wild,\nthe battle ends.");
 static const u8 sMoveFourLineDescription_Fly[] = _("A 2-turn move that\nhits on the 2nd\nturn. Use it to fly\nto any known town.");
 #if defined(BATTLE_ENGINE) && B_BINDING_TURNS >= GEN_5
-static const u8 sMoveFourLineDescription_Bind[] = _("A long body or\ntentacles are used\nto bind the foe for\nfour or five turns.");
+#define BINDING_TURNS_DESCRIPTION "four or five turns."
+#define BINDING_TURNS_DESCRIPTION_SPLIT "four\nor five turns."
 #else
-static const u8 sMoveFourLineDescription_Bind[] = _("A long body or\ntentacles are used\nto bind the foe for\ntwo to five turns.");
+#define BINDING_TURNS_DESCRIPTION "two to five turns."
+#define BINDING_TURNS_DESCRIPTION_SPLIT "two\nto five turns."
 #endif
+
+static const u8 sMoveFourLineDescription_Bind[] = _("A long body or\ntentacles are used\nto bind the foe for\n" BINDING_TURNS_DESCRIPTION);
 static const u8 sMoveFourLineDescription_Slam[] = _("The foe is struck\nwith a long tail,\nvines, etc.");
 static const u8 sMoveFourLineDescription_VineWhip[] = _("The foe is struck\nwith slender, whip-\nlike vines.");
 static const u8 sMoveFourLineDescription_Stomp[] = _("The foe is stomped\nwith a big foot.\nIt may make the\nfoe flinch.");
@@ -200,11 +204,7 @@ static const u8 sMoveFourLineDescription_FuryAttack[] = _("The foe is jabbed\nre
 static const u8 sMoveFourLineDescription_HornDrill[] = _("The horn is rotated\nlike a drill to ram.\nThe foe will faint\nif it hits.");
 static const u8 sMoveFourLineDescription_Tackle[] = _("A physical attack\nin which the user\ncharges, full body,\ninto the foe.");
 static const u8 sMoveFourLineDescription_BodySlam[] = _("The user drops its\nfull body on the\nfoe. It may leave\nthe foe paralyzed.");
-#if defined(BATTLE_ENGINE) && B_BINDING_TURNS >= GEN_5
-static const u8 sMoveFourLineDescription_Wrap[] = _("A long body or\nvines are used to\nwrap the foe for\nfour or five turns.");
-#else
-static const u8 sMoveFourLineDescription_Wrap[] = _("A long body or\nvines are used to\nwrap the foe for\ntwo to five turns.");
-#endif
+static const u8 sMoveFourLineDescription_Wrap[] = _("A long body or\nvines are used to\nwrap the foe for\n" BINDING_TURNS_DESCRIPTION);
 static const u8 sMoveFourLineDescription_TakeDown[] = _("A reckless, full-\nbody charge attack\nthat also hurts the\nuser a little.");
 static const u8 sMoveFourLineDescription_Thrash[] = _("The user rampages\nabout for two to\nthree turns, then\nbecomes confused.");
 static const u8 sMoveFourLineDescription_DoubleEdge[] = _("A reckless, life-\nrisking tackle that\nalso hurts the user\na little.");
@@ -244,11 +244,7 @@ static const u8 sMoveFourLineDescription_StunSpore[] = _("Paralyzing dust is\nsc
 static const u8 sMoveFourLineDescription_SleepPowder[] = _("A sleep-inducing\ndust is scattered\nin high volume\naround a foe.");
 static const u8 sMoveFourLineDescription_PetalDance[] = _("The user attacks\nwith petals for two\nto three turns,\nthen gets confused.");
 static const u8 sMoveFourLineDescription_DragonRage[] = _("The foe is hit with\na shock wave that\nalways inflicts 40-\nHP damage.");
-#if defined(BATTLE_ENGINE) && B_BINDING_TURNS >= GEN_5
-static const u8 sMoveFourLineDescription_FireSpin[] = _("The foe is trapped\nin an intense spiral\nof fire that rages\nfour or five turns.");
-#else
-static const u8 sMoveFourLineDescription_FireSpin[] = _("The foe is trapped\nin an intense spiral\nof fire that rages\ntwo to five turns.");
-#endif
+static const u8 sMoveFourLineDescription_FireSpin[] = _("The foe is trapped\nin an intense spiral\nof fire that rages\n" BINDING_TURNS_DESCRIPTION);
 static const u8 sMoveFourLineDescription_ThunderShock[] = _("An electric shock\nattack that may\nalso leave the foe\nparalyzed.");
 static const u8 sMoveFourLineDescription_Thunderbolt[] = _("A strong electrical\nattack that may\nalso leave the foe\nparalyzed.");
 static const u8 sMoveFourLineDescription_ThunderWave[] = _("A weak electric\nshock that is sure\nto cause paralysis\nif it hits.");
@@ -281,11 +277,7 @@ static const u8 sMoveFourLineDescription_Sludge[] = _("Toxic sludge is\nhurled a
 static const u8 sMoveFourLineDescription_BoneClub[] = _("The foe is clubbed\nwith a bone held in\nhand. It may make\nthe foe flinch.");
 static const u8 sMoveFourLineDescription_FireBlast[] = _("The foe is hit with\nan intense flame.\nIt may leave the\ntarget with a burn.");
 static const u8 sMoveFourLineDescription_Waterfall[] = _("A powerful charge\nattack. It can also\nbe used to climb\na waterfall.");
-#if defined(BATTLE_ENGINE) && B_BINDING_TURNS >= GEN_5
-static const u8 sMoveFourLineDescription_Clamp[] = _("The foe is clamped\nand squeezed by\nthe user's shell for\nfour or five turns.");
-#else
-static const u8 sMoveFourLineDescription_Clamp[] = _("The foe is clamped\nand squeezed by\nthe user's shell for\ntwo to five turns.");
-#endif
+static const u8 sMoveFourLineDescription_Clamp[] = _("The foe is clamped\nand squeezed by\nthe user's shell for\n" BINDING_TURNS_DESCRIPTION);
 static const u8 sMoveFourLineDescription_Swift[] = _("Star-shaped rays\nthat never miss are\nfired at all foes in\nbattle.");
 static const u8 sMoveFourLineDescription_SpikeCannon[] = _("Sharp spikes are\nfired at the foe to\nstrike two to five\ntimes.");
 static const u8 sMoveFourLineDescription_Kinesis[] = _("The user distracts\nthe foe by bending\na spoon. It may\nlower accuracy.");
@@ -380,11 +372,7 @@ static const u8 sMoveFourLineDescription_PsychUp[] = _("The user hypnotizes\nits
 static const u8 sMoveFourLineDescription_ExtremeSpeed[] = _("A blindingly speedy\ncharge attack that\nalways goes before\nany other.");
 static const u8 sMoveFourLineDescription_AncientPower[] = _("An ancient power is\nused to attack. It\nmay also raise all\nthe user's stats.");
 static const u8 sMoveFourLineDescription_FutureSight[] = _("Two turns after\nthis move is used,\nthe foe is attacked\npsychically.");
-#if defined(BATTLE_ENGINE) && B_BINDING_TURNS >= GEN_5
-static const u8 sMoveFourLineDescription_Whirlpool[] = _("The foe is trapped\nin a fast, vicious\nwhirlpool for four\nor five turns.");
-#else
-static const u8 sMoveFourLineDescription_Whirlpool[] = _("The foe is trapped\nin a fast, vicious\nwhirlpool for two\nto five turns.");
-#endif
+static const u8 sMoveFourLineDescription_Whirlpool[] = _("The foe is trapped\nin a fast, vicious\nwhirlpool for " BINDING_TURNS_DESCRIPTION_SPLIT);
 static const u8 sMoveFourLineDescription_FakeOut[] = _("An attack that hits\nfirst and causes\nflinching. Usable\nonly on 1st turn.");
 static const u8 sMoveFourLineDescription_Uproar[] = _("The user attacks in\nan uproar that\nprevents sleep for\ntwo to five turns.");
 static const u8 sMoveFourLineDescription_Stockpile[] = _("The user charges\nup power for use\nlater. It can be\nused three times.");
@@ -437,12 +425,10 @@ static const u8 sMoveFourLineDescription_SignalBeam[] = _("The foe is hit with\n
 static const u8 sMoveFourLineDescription_ShadowPunch[] = _("The user throws a\npunch from the\nshadows. It cannot\nbe evaded.");
 static const u8 sMoveFourLineDescription_Extrasensory[] = _("The user attacks\nwith an odd power\nthat may make the\nfoe flinch.");
 static const u8 sMoveFourLineDescription_SkyUppercut[] = _("The user attacks\nwith an uppercut\nthrown skywards\nwith force.");
-#if defined(BATTLE_ENGINE) && B_BINDING_TURNS >= GEN_5
-static const u8 sMoveFourLineDescription_SandTomb[] = _("The foe is trapped\ninside a painful\nsandstorm for four\nor five turns.");
-#else
-static const u8 sMoveFourLineDescription_SandTomb[] = _("The foe is trapped\ninside a painful\nsandstorm for two\nto five turns.");
-#endif
+static const u8 sMoveFourLineDescription_SandTomb[] = _("The foe is trapped\ninside a painful\nsandstorm for " BINDING_TURNS_DESCRIPTION_SPLIT);
 static const u8 sMoveFourLineDescription_SheerCold[] = _("The foe is attacked\nwith ultimate cold\nthat causes fainting\nif it hits.");
+#undef BINDING_TURNS_DESCRIPTION
+#undef BINDING_TURNS_DESCRIPTION_SPLIT
 static const u8 sMoveFourLineDescription_MuddyWater[] = _("The user attacks\nwith muddy water.\nIt may also lower\nthe foe's accuracy.");
 static const u8 sMoveFourLineDescription_BulletSeed[] = _("The user shoots\nseeds at the foe.\nTwo to five seeds\nare shot at once.");
 static const u8 sMoveFourLineDescription_AerialAce[] = _("An extremely fast\nattack against one\ntarget. It can't be\nevaded.");
@@ -873,22 +859,67 @@ static const u8 sMoveFourLineDescription_AstralBarrage[] = _("Strikes by sending
 static const u8 sMoveFourLineDescription_EerieSpell[] = _("Attacks with its\ntremendous psychic\npower. Foe's last\nmove has 3 PP cut.");
 #endif
 
+// Select move identifiers matching the configured move-data generation.
+#if B_UPDATED_MOVE_DATA >= GEN_6
+#define MOVE_ID_DOUBLE_SLAP MOVE_DOUBLE_SLAP
+#define MOVE_ID_THUNDER_PUNCH MOVE_THUNDER_PUNCH
+#define MOVE_ID_SONIC_BOOM MOVE_SONIC_BOOM
+#define MOVE_ID_BUBBLE_BEAM MOVE_BUBBLE_BEAM
+#define MOVE_ID_SOLAR_BEAM MOVE_SOLAR_BEAM
+#define MOVE_ID_POISON_POWDER MOVE_POISON_POWDER
+#define MOVE_ID_THUNDER_SHOCK MOVE_THUNDER_SHOCK
+#define MOVE_ID_SELF_DESTRUCT MOVE_SELF_DESTRUCT
+#define MOVE_ID_SOFT_BOILED MOVE_SOFT_BOILED
+#define MOVE_ID_HIGH_JUMP_KICK MOVE_HIGH_JUMP_KICK
+#define MOVE_ID_FEINT_ATTACK MOVE_FEINT_ATTACK
+#define MOVE_ID_DYNAMIC_PUNCH MOVE_DYNAMIC_PUNCH
+#define MOVE_ID_DRAGON_BREATH MOVE_DRAGON_BREATH
+#define MOVE_ID_EXTREME_SPEED MOVE_EXTREME_SPEED
+#define MOVE_ID_ANCIENT_POWER MOVE_ANCIENT_POWER
+#define MOVE_ID_SMELLING_SALTS MOVE_SMELLING_SALTS
+#define MOVE_ID_FEATHER_DANCE MOVE_FEATHER_DANCE
+#define MOVE_ID_GRASS_WHISTLE MOVE_GRASS_WHISTLE
+#else
+#define MOVE_ID_DOUBLE_SLAP MOVE_DOUBLESLAP
+#define MOVE_ID_THUNDER_PUNCH MOVE_THUNDERPUNCH
+#define MOVE_ID_SONIC_BOOM MOVE_SONICBOOM
+#define MOVE_ID_BUBBLE_BEAM MOVE_BUBBLEBEAM
+#define MOVE_ID_SOLAR_BEAM MOVE_SOLARBEAM
+#define MOVE_ID_POISON_POWDER MOVE_POISONPOWDER
+#define MOVE_ID_THUNDER_SHOCK MOVE_THUNDERSHOCK
+#define MOVE_ID_SELF_DESTRUCT MOVE_SELFDESTRUCT
+#define MOVE_ID_SOFT_BOILED MOVE_SOFTBOILED
+#define MOVE_ID_HIGH_JUMP_KICK MOVE_HI_JUMP_KICK
+#define MOVE_ID_FEINT_ATTACK MOVE_FAINT_ATTACK
+#define MOVE_ID_DYNAMIC_PUNCH MOVE_DYNAMICPUNCH
+#define MOVE_ID_DRAGON_BREATH MOVE_DRAGONBREATH
+#define MOVE_ID_EXTREME_SPEED MOVE_EXTREMESPEED
+#define MOVE_ID_ANCIENT_POWER MOVE_ANCIENTPOWER
+#define MOVE_ID_SMELLING_SALTS MOVE_SMELLINGSALT
+#define MOVE_ID_FEATHER_DANCE MOVE_FEATHERDANCE
+#define MOVE_ID_GRASS_WHISTLE MOVE_GRASSWHISTLE
+#endif
+
+#if B_UPDATED_MOVE_DATA >= GEN_8
+#define MOVE_ID_VICE_GRIP MOVE_VISE_GRIP
+#elif B_UPDATED_MOVE_DATA >= GEN_6
+#define MOVE_ID_VICE_GRIP MOVE_VICE_GRIP
+#else
+#define MOVE_ID_VICE_GRIP MOVE_VICEGRIP
+#endif
+
 const u8 *const gMoveFourLineDescriptionPointers[MOVES_COUNT - 1] = {
     [MOVE_POUND         - 1] = sMoveFourLineDescription_Pound,
     [MOVE_KARATE_CHOP   - 1] = sMoveFourLineDescription_KarateChop,
-    [MOVE_DOUBLE_SLAP   - 1] = sMoveFourLineDescription_DoubleSlap,
+    [MOVE_ID_DOUBLE_SLAP   - 1] = sMoveFourLineDescription_DoubleSlap,
     [MOVE_COMET_PUNCH   - 1] = sMoveFourLineDescription_CometPunch,
     [MOVE_MEGA_PUNCH    - 1] = sMoveFourLineDescription_MegaPunch,
     [MOVE_PAY_DAY       - 1] = sMoveFourLineDescription_PayDay,
     [MOVE_FIRE_PUNCH    - 1] = sMoveFourLineDescription_FirePunch,
     [MOVE_ICE_PUNCH     - 1] = sMoveFourLineDescription_IcePunch,
-    [MOVE_THUNDER_PUNCH - 1] = sMoveFourLineDescription_ThunderPunch,
+    [MOVE_ID_THUNDER_PUNCH - 1] = sMoveFourLineDescription_ThunderPunch,
     [MOVE_SCRATCH       - 1] = sMoveFourLineDescription_Scratch,
-#if defined(BATTLE_ENGINE) || defined(POKEMON_EXPANSION)
-    [MOVE_VISE_GRIP     - 1] = sMoveFourLineDescription_ViceGrip,
-#else
-    [MOVE_VICE_GRIP     - 1] = sMoveFourLineDescription_ViceGrip,
-#endif
+    [MOVE_ID_VICE_GRIP     - 1] = sMoveFourLineDescription_ViceGrip,
     [MOVE_GUILLOTINE    - 1] = sMoveFourLineDescription_Guillotine,
     [MOVE_RAZOR_WIND    - 1] = sMoveFourLineDescription_RazorWind,
     [MOVE_SWORDS_DANCE  - 1] = sMoveFourLineDescription_SwordsDance,
@@ -926,7 +957,7 @@ const u8 *const gMoveFourLineDescriptionPointers[MOVES_COUNT - 1] = {
     [MOVE_ROAR          - 1] = sMoveFourLineDescription_Roar,
     [MOVE_SING          - 1] = sMoveFourLineDescription_Sing,
     [MOVE_SUPERSONIC    - 1] = sMoveFourLineDescription_Supersonic,
-    [MOVE_SONIC_BOOM    - 1] = sMoveFourLineDescription_SonicBoom,
+    [MOVE_ID_SONIC_BOOM    - 1] = sMoveFourLineDescription_SonicBoom,
     [MOVE_DISABLE       - 1] = sMoveFourLineDescription_Disable,
     [MOVE_ACID          - 1] = sMoveFourLineDescription_Acid,
     [MOVE_EMBER         - 1] = sMoveFourLineDescription_Ember,
@@ -938,7 +969,7 @@ const u8 *const gMoveFourLineDescriptionPointers[MOVES_COUNT - 1] = {
     [MOVE_ICE_BEAM      - 1] = sMoveFourLineDescription_IceBeam,
     [MOVE_BLIZZARD      - 1] = sMoveFourLineDescription_Blizzard,
     [MOVE_PSYBEAM       - 1] = sMoveFourLineDescription_Psybeam,
-    [MOVE_BUBBLE_BEAM   - 1] = sMoveFourLineDescription_BubbleBeam,
+    [MOVE_ID_BUBBLE_BEAM   - 1] = sMoveFourLineDescription_BubbleBeam,
     [MOVE_AURORA_BEAM   - 1] = sMoveFourLineDescription_AuroraBeam,
     [MOVE_HYPER_BEAM    - 1] = sMoveFourLineDescription_HyperBeam,
     [MOVE_PECK          - 1] = sMoveFourLineDescription_Peck,
@@ -953,15 +984,15 @@ const u8 *const gMoveFourLineDescriptionPointers[MOVES_COUNT - 1] = {
     [MOVE_LEECH_SEED    - 1] = sMoveFourLineDescription_LeechSeed,
     [MOVE_GROWTH        - 1] = sMoveFourLineDescription_Growth,
     [MOVE_RAZOR_LEAF    - 1] = sMoveFourLineDescription_RazorLeaf,
-    [MOVE_SOLAR_BEAM    - 1] = sMoveFourLineDescription_SolarBeam,
-    [MOVE_POISON_POWDER - 1] = sMoveFourLineDescription_PoisonPowder,
+    [MOVE_ID_SOLAR_BEAM    - 1] = sMoveFourLineDescription_SolarBeam,
+    [MOVE_ID_POISON_POWDER - 1] = sMoveFourLineDescription_PoisonPowder,
     [MOVE_STUN_SPORE    - 1] = sMoveFourLineDescription_StunSpore,
     [MOVE_SLEEP_POWDER  - 1] = sMoveFourLineDescription_SleepPowder,
     [MOVE_PETAL_DANCE   - 1] = sMoveFourLineDescription_PetalDance,
     [MOVE_STRING_SHOT   - 1] = sMoveFourLineDescription_StringShot,
     [MOVE_DRAGON_RAGE   - 1] = sMoveFourLineDescription_DragonRage,
     [MOVE_FIRE_SPIN     - 1] = sMoveFourLineDescription_FireSpin,
-    [MOVE_THUNDER_SHOCK - 1] = sMoveFourLineDescription_ThunderShock,
+    [MOVE_ID_THUNDER_SHOCK - 1] = sMoveFourLineDescription_ThunderShock,
     [MOVE_THUNDERBOLT   - 1] = sMoveFourLineDescription_Thunderbolt,
     [MOVE_THUNDER_WAVE  - 1] = sMoveFourLineDescription_ThunderWave,
     [MOVE_THUNDER       - 1] = sMoveFourLineDescription_Thunder,
@@ -997,7 +1028,7 @@ const u8 *const gMoveFourLineDescriptionPointers[MOVES_COUNT - 1] = {
     [MOVE_BIDE          - 1] = sMoveFourLineDescription_Bide,
     [MOVE_METRONOME     - 1] = sMoveFourLineDescription_Metronome,
     [MOVE_MIRROR_MOVE   - 1] = sMoveFourLineDescription_MirrorMove,
-    [MOVE_SELF_DESTRUCT - 1] = sMoveFourLineDescription_SelfDestruct,
+    [MOVE_ID_SELF_DESTRUCT - 1] = sMoveFourLineDescription_SelfDestruct,
     [MOVE_EGG_BOMB      - 1] = sMoveFourLineDescription_EggBomb,
     [MOVE_LICK          - 1] = sMoveFourLineDescription_Lick,
     [MOVE_SMOG          - 1] = sMoveFourLineDescription_Smog,
@@ -1012,12 +1043,8 @@ const u8 *const gMoveFourLineDescriptionPointers[MOVES_COUNT - 1] = {
     [MOVE_CONSTRICT     - 1] = sMoveFourLineDescription_Constrict,
     [MOVE_AMNESIA       - 1] = sMoveFourLineDescription_Amnesia,
     [MOVE_KINESIS       - 1] = sMoveFourLineDescription_Kinesis,
-    [MOVE_SOFT_BOILED   - 1] = sMoveFourLineDescription_SoftBoiled,
-#if defined(BATTLE_ENGINE) || defined(POKEMON_EXPANSION)
-    [MOVE_HIGH_JUMP_KICK  - 1] = sMoveFourLineDescription_HiJumpKick,
-#else
-    [MOVE_HI_JUMP_KICK  - 1] = sMoveFourLineDescription_HiJumpKick,
-#endif
+    [MOVE_ID_SOFT_BOILED   - 1] = sMoveFourLineDescription_SoftBoiled,
+    [MOVE_ID_HIGH_JUMP_KICK  - 1] = sMoveFourLineDescription_HiJumpKick,
     [MOVE_GLARE         - 1] = sMoveFourLineDescription_Glare,
     [MOVE_DREAM_EATER   - 1] = sMoveFourLineDescription_DreamEater,
     [MOVE_POISON_GAS    - 1] = sMoveFourLineDescription_PoisonGas,
@@ -1066,11 +1093,7 @@ const u8 *const gMoveFourLineDescriptionPointers[MOVES_COUNT - 1] = {
     [MOVE_PROTECT       - 1] = sMoveFourLineDescription_Protect,
     [MOVE_MACH_PUNCH    - 1] = sMoveFourLineDescription_MachPunch,
     [MOVE_SCARY_FACE    - 1] = sMoveFourLineDescription_ScaryFace,
-#if defined(BATTLE_ENGINE) || defined(POKEMON_EXPANSION)
-    [MOVE_FEINT_ATTACK  - 1] = sMoveFourLineDescription_FaintAttack,
-#else
-    [MOVE_FAINT_ATTACK  - 1] = sMoveFourLineDescription_FaintAttack,
-#endif
+    [MOVE_ID_FEINT_ATTACK  - 1] = sMoveFourLineDescription_FaintAttack,
     [MOVE_SWEET_KISS    - 1] = sMoveFourLineDescription_SweetKiss,
     [MOVE_BELLY_DRUM    - 1] = sMoveFourLineDescription_BellyDrum,
     [MOVE_SLUDGE_BOMB   - 1] = sMoveFourLineDescription_SludgeBomb,
@@ -1108,9 +1131,9 @@ const u8 *const gMoveFourLineDescriptionPointers[MOVES_COUNT - 1] = {
     [MOVE_PAIN_SPLIT    - 1] = sMoveFourLineDescription_PainSplit,
     [MOVE_SACRED_FIRE   - 1] = sMoveFourLineDescription_SacredFire,
     [MOVE_MAGNITUDE     - 1] = sMoveFourLineDescription_Magnitude,
-    [MOVE_DYNAMIC_PUNCH - 1] = sMoveFourLineDescription_DynamicPunch,
+    [MOVE_ID_DYNAMIC_PUNCH - 1] = sMoveFourLineDescription_DynamicPunch,
     [MOVE_MEGAHORN      - 1] = sMoveFourLineDescription_Megahorn,
-    [MOVE_DRAGON_BREATH - 1] = sMoveFourLineDescription_DragonBreath,
+    [MOVE_ID_DRAGON_BREATH - 1] = sMoveFourLineDescription_DragonBreath,
     [MOVE_BATON_PASS    - 1] = sMoveFourLineDescription_BatonPass,
     [MOVE_ENCORE        - 1] = sMoveFourLineDescription_Encore,
     [MOVE_PURSUIT       - 1] = sMoveFourLineDescription_Pursuit,
@@ -1130,8 +1153,8 @@ const u8 *const gMoveFourLineDescriptionPointers[MOVES_COUNT - 1] = {
     [MOVE_CRUNCH        - 1] = sMoveFourLineDescription_Crunch,
     [MOVE_MIRROR_COAT   - 1] = sMoveFourLineDescription_MirrorCoat,
     [MOVE_PSYCH_UP      - 1] = sMoveFourLineDescription_PsychUp,
-    [MOVE_EXTREME_SPEED - 1] = sMoveFourLineDescription_ExtremeSpeed,
-    [MOVE_ANCIENT_POWER - 1] = sMoveFourLineDescription_AncientPower,
+    [MOVE_ID_EXTREME_SPEED - 1] = sMoveFourLineDescription_ExtremeSpeed,
+    [MOVE_ID_ANCIENT_POWER - 1] = sMoveFourLineDescription_AncientPower,
     [MOVE_SHADOW_BALL   - 1] = sMoveFourLineDescription_ShadowBall,
     [MOVE_FUTURE_SIGHT  - 1] = sMoveFourLineDescription_FutureSight,
     [MOVE_ROCK_SMASH    - 1] = sMoveFourLineDescription_RockSmash,
@@ -1150,11 +1173,7 @@ const u8 *const gMoveFourLineDescriptionPointers[MOVES_COUNT - 1] = {
     [MOVE_MEMENTO       - 1] = sMoveFourLineDescription_Memento,
     [MOVE_FACADE        - 1] = sMoveFourLineDescription_Facade,
     [MOVE_FOCUS_PUNCH   - 1] = sMoveFourLineDescription_FocusPunch,
-#if defined(BATTLE_ENGINE) || defined(POKEMON_EXPANSION)
-    [MOVE_SMELLING_SALTS - 1] = sMoveFourLineDescription_SmellingSalt,
-#else
-    [MOVE_SMELLING_SALTS - 1] = sMoveFourLineDescription_SmellingSalt,
-#endif
+    [MOVE_ID_SMELLING_SALTS - 1] = sMoveFourLineDescription_SmellingSalt,
     [MOVE_FOLLOW_ME     - 1] = sMoveFourLineDescription_FollowMe,
     [MOVE_NATURE_POWER  - 1] = sMoveFourLineDescription_NaturePower,
     [MOVE_CHARGE        - 1] = sMoveFourLineDescription_Charge,
@@ -1186,7 +1205,7 @@ const u8 *const gMoveFourLineDescriptionPointers[MOVES_COUNT - 1] = {
     [MOVE_TAIL_GLOW     - 1] = sMoveFourLineDescription_TailGlow,
     [MOVE_LUSTER_PURGE  - 1] = sMoveFourLineDescription_LusterPurge,
     [MOVE_MIST_BALL     - 1] = sMoveFourLineDescription_MistBall,
-    [MOVE_FEATHER_DANCE - 1] = sMoveFourLineDescription_FeatherDance,
+    [MOVE_ID_FEATHER_DANCE - 1] = sMoveFourLineDescription_FeatherDance,
     [MOVE_TEETER_DANCE  - 1] = sMoveFourLineDescription_TeeterDance,
     [MOVE_BLAZE_KICK    - 1] = sMoveFourLineDescription_BlazeKick,
     [MOVE_MUD_SPORT     - 1] = sMoveFourLineDescription_MudSport,
@@ -1209,7 +1228,7 @@ const u8 *const gMoveFourLineDescriptionPointers[MOVES_COUNT - 1] = {
     [MOVE_ROCK_TOMB     - 1] = sMoveFourLineDescription_RockTomb,
     [MOVE_SILVER_WIND   - 1] = sMoveFourLineDescription_SilverWind,
     [MOVE_METAL_SOUND   - 1] = sMoveFourLineDescription_MetalSound,
-    [MOVE_GRASS_WHISTLE - 1] = sMoveFourLineDescription_GrassWhistle,
+    [MOVE_ID_GRASS_WHISTLE - 1] = sMoveFourLineDescription_GrassWhistle,
     [MOVE_TICKLE        - 1] = sMoveFourLineDescription_Tickle,
     [MOVE_COSMIC_POWER  - 1] = sMoveFourLineDescription_CosmicPower,
     [MOVE_WATER_SPOUT   - 1] = sMoveFourLineDescription_WaterSpout,
@@ -1649,3 +1668,22 @@ const u8 *const gMoveFourLineDescriptionPointers[MOVES_COUNT - 1] = {
     [MOVE_EERIE_SPELL       - 1] = sMoveFourLineDescription_EerieSpell,
 #endif
 };
+#undef MOVE_ID_DOUBLE_SLAP
+#undef MOVE_ID_THUNDER_PUNCH
+#undef MOVE_ID_SONIC_BOOM
+#undef MOVE_ID_BUBBLE_BEAM
+#undef MOVE_ID_SOLAR_BEAM
+#undef MOVE_ID_POISON_POWDER
+#undef MOVE_ID_THUNDER_SHOCK
+#undef MOVE_ID_SELF_DESTRUCT
+#undef MOVE_ID_SOFT_BOILED
+#undef MOVE_ID_HIGH_JUMP_KICK
+#undef MOVE_ID_FEINT_ATTACK
+#undef MOVE_ID_DYNAMIC_PUNCH
+#undef MOVE_ID_DRAGON_BREATH
+#undef MOVE_ID_EXTREME_SPEED
+#undef MOVE_ID_ANCIENT_POWER
+#undef MOVE_ID_SMELLING_SALTS
+#undef MOVE_ID_FEATHER_DANCE
+#undef MOVE_ID_GRASS_WHISTLE
+#undef MOVE_ID_VICE_GRIP
