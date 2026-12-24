@@ -1057,6 +1057,7 @@ gStdScripts_End::
 	.include "data/maps/FloaromaTown/scripts.inc"
 	.include "data/maps/EternaCityNorth/scripts.inc"
 	.include "data/maps/EternaCitySouth/scripts.inc"
+	.include "data/maps/HearthomeCity/scripts.inc"
 	.include "data/maps/Route201/scripts.inc"
 	.include "data/maps/Route202/scripts.inc"
 	.include "data/maps/Route203/scripts.inc"

@@ -9435,6 +9435,16 @@
       "blockdata_filepath": "data/layouts/EternaCitySouth/map.bin"
     },
     {
+      "id": "LAYOUT_HEARTHOME_CITY",
+      "name": "HearthomeCity_Layout",
+      "width": 64,
+      "height": 48,
+      "primary_tileset": "gTileset_Outdoor_Hearthome",
+      "secondary_tileset": "gTileset_Placeholder",
+      "border_filepath": "data/layouts/HearthomeCity/border.bin",
+      "blockdata_filepath": "data/layouts/HearthomeCity/map.bin"
+    },
+    {
       "id": "LAYOUT_ROUTE201",
       "name": "Route201_Layout",
       "width": 62,
