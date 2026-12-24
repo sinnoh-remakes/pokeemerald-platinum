@@ -1039,7 +1039,7 @@ static void Task_DisplayMainMenu(u8 taskId)
         {
             palette = RGB(31, 5, 5);
             LoadPalette(&palette, BG_PLTT_ID(15) + 1, PLTT_SIZEOF(1)); //red crimson text-fill
-            palette = RGB(31, 17, 17);
+            palette = RGB(31, 21, 20);
             LoadPalette(&palette, BG_PLTT_ID(15) + 2, PLTT_SIZEOF(1)); // drop shadow
             
         }
@@ -1073,9 +1073,10 @@ static void Task_DisplayMainMenu(u8 taskId)
             CopyWindowToVram(2, COPYWIN_GFX);
             CopyWindowToVram(3, COPYWIN_GFX);
             CopyWindowToVram(4, COPYWIN_GFX);
-            DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[2], MAIN_MENU_BORDER_TILE);
-            DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[3], MAIN_MENU_BORDER_TILE);
-            DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[4], MAIN_MENU_BORDER_TILE);
+            //Load active border frame when menu option selection
+            DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[2], MAIN_MENU_BORDER_TILE, (gTasks[taskId].tCurrItem == 0) ? 3 : 2 );
+            DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[3], MAIN_MENU_BORDER_TILE, (gTasks[taskId].tCurrItem == 1) ? 3 : 2 );
+            DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[4], MAIN_MENU_BORDER_TILE, (gTasks[taskId].tCurrItem == 2) ? 3 : 2 );
             break;
         case HAS_MYSTERY_GIFT:
             FillWindowPixelBuffer(2, PIXEL_FILL(0xA));
@@ -1187,7 +1188,7 @@ static bool8 HandleMainMenuInput(u8 taskId)
     }
     else if ((JOY_NEW(DPAD_DOWN)) && tCurrItem < tItemCount - 1)
     {
-        sBorderPulseTimer = 0; //Reset border timer when menu selection changed
+        sBorderPulseTimer = 0; //Reset border pulse timer when menu selection changed
         if (tMenuType == HAS_MYSTERY_EVENTS && tCurrItem == 3 && tIsScrolled == FALSE)
         {
             ChangeBgY(0, 0x2000, BG_COORD_ADD);
@@ -1486,6 +1487,9 @@ static void HighlightSelectedMainMenuItem(enum PartyMenuType menuType, u8 select
             SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(4));
             break;
         }
+        DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[2], MAIN_MENU_BORDER_TILE, (selectedMenuItem == 0) ? 3 : 2);
+        DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[2], MAIN_MENU_BORDER_TILE, (selectedMenuItem == 1) ? 3 : 2);
+        DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[2], MAIN_MENU_BORDER_TILE, (selectedMenuItem == 2) ? 3 : 2);
         break;
     case HAS_MYSTERY_GIFT:
         switch (selectedMenuItem)
@@ -3142,8 +3146,8 @@ static void MainMenu_FormatSavegameBadges(void)
 
 static void LoadMainMenuWindowFrameTiles(u8 bgId, u16 tileOffset)
 {
-    LoadBgTiles(bgId, GetWindowFrameTilesPal(gSaveBlock2Ptr->optionsWindowFrameType)->tiles, 0x120, tileOffset);
-    LoadPalette(GetWindowFrameTilesPal(0)->pal, BG_PLTT_ID(2), PLTT_SIZE_4BPP); //Load default window border regardless of user choice
+    LoadBgTiles(GetWindowAttribute(windowId, WINDOW_BG), sStdTextWindow_Gfx, 0x120, destOffset);
+    LoadPalette(GetTextWindowPalette(3), BG_PLTT_ID(2), PLTT_SIZE_4BPP); //Load standard pt window border regardless of user choice
 } 
 
 static void DrawMainMenuWindowBorder(const struct WindowTemplate *template, u16 baseTileNum)
