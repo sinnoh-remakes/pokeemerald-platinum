@@ -2333,3 +2333,14 @@ const struct Tileset gTileset_208_Outdoor =
     .metatileAttributes = gMetatileAttributes_PorytilesManaged_208_Outdoor,
     .callback = NULL,
 };
+
+const struct Tileset gTileset_Outdoor_Hearthome =
+{
+    .isCompressed = TRUE,
+    .isSecondary = FALSE,
+    .tiles = gTilesetTiles_PorytilesManaged_Outdoor_Hearthome,
+    .palettes = gTilesetPalettes_PorytilesManaged_Outdoor_Hearthome,
+    .metatiles = gMetatiles_PorytilesManaged_Outdoor_Hearthome,
+    .metatileAttributes = gMetatileAttributes_PorytilesManaged_Outdoor_Hearthome,
+    .callback = InitTilesetAnim_PorytilesManaged_OutdoorHearthome,
+};
