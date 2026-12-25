@@ -1,4 +1,5 @@
 #include "global.h"
+#include "malloc.h"
 #include "gpu_regs.h"
 #include "graphics.h"
 #include "battle.h"
@@ -84,6 +85,8 @@ static void PlayerBufferRunCommand(enum BattlerId battler);
 static void MoveSelectionDisplayPPNumber(enum BattlerId battler);
 static void MoveSelectionDisplayPPString(enum BattlerId battler);
 static void MoveSelectionDisplayMoveType(enum BattlerId battler);
+static void HideMoveSelectionTypeIcon(void);
+static void ShowMoveSelectionTypeIcon(enum Type type);
 static void HideMoveSelectionCategoryIcon(void);
 static void BeginMoveSelectionCleanup(enum BattlerId battler);
 static void ShowMoveSelectionCategoryIcon(enum DamageCategory category);
@@ -1831,8 +1834,96 @@ static void MoveSelectionDisplayPPNumber(enum BattlerId battler)
 static u8 sMoveSelectionCategoryIconSpriteId;
 static bool8 sMoveSelectionCategoryIconSpriteIdInitialized;
 
+static u8 sMoveSelectionTypeIconSpriteId = MAX_SPRITES;
+
+#define TAG_MOVE_SELECTION_TYPE_ICON 0xE870
+
+static const struct OamData sOamData_MoveSelectionTypeIcon =
+{
+    .affineMode = ST_OAM_AFFINE_OFF,
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .bpp = ST_OAM_4BPP,
+    .shape = SPRITE_SHAPE(32x16),
+    .size = SPRITE_SIZE(32x16),
+    .priority = 1,
+};
+
+static const struct SpriteTemplate sSpriteTemplate_MoveSelectionTypeIcon =
+{
+    .tileTag = TAG_MOVE_SELECTION_TYPE_ICON,
+    .paletteTag = TAG_MOVE_SELECTION_TYPE_ICON,
+    .oam = &sOamData_MoveSelectionTypeIcon,
+    .anims = gDummySpriteAnimTable,
+    .callback = SpriteCallbackDummy,
+};
+
+static void HideMoveSelectionTypeIcon(void)
+{
+    if (sMoveSelectionTypeIconSpriteId < MAX_SPRITES
+     && gSprites[sMoveSelectionTypeIconSpriteId].inUse
+     && gSprites[sMoveSelectionTypeIconSpriteId].template == &sSpriteTemplate_MoveSelectionTypeIcon)
+        DestroySprite(&gSprites[sMoveSelectionTypeIconSpriteId]);
+
+    sMoveSelectionTypeIconSpriteId = MAX_SPRITES;
+    FreeSpriteTilesByTag(TAG_MOVE_SELECTION_TYPE_ICON);
+    FreeSpritePaletteByTag(TAG_MOVE_SELECTION_TYPE_ICON);
+}
+
+static void ShowMoveSelectionTypeIcon(enum Type type)
+{
+    struct SpriteSheet sheet;
+    struct SpritePalette palette;
+    u8 *gfx;
+    u32 gfxSize;
+
+    HideMoveSelectionTypeIcon();
+
+    if (type >= NUMBER_OF_MON_TYPES
+     || gTypesInfo[type].palette < 13
+     || gTypesInfo[type].palette > 15)
+        return;
+
+    gfxSize = GetDecompressedDataSize(gMoveTypes_Gfx);
+    if (gfxSize < ((u32)type + 1) * 0x100)
+        return;
+
+    gfx = Alloc(gfxSize);
+    if (gfx == NULL)
+        return;
+
+    DecompressDataWithHeaderWram(gMoveTypes_Gfx, gfx);
+
+    sheet.data = gfx + type * 0x100;
+    sheet.size = 0x100;
+    sheet.tag = TAG_MOVE_SELECTION_TYPE_ICON;
+
+    if (LoadSpriteSheet(&sheet) == 0xFFFF)
+    {
+        Free(gfx);
+        return;
+    }
+    Free(gfx);
+
+    palette.data = &gMoveTypes_Pal[(gTypesInfo[type].palette - 13) * 16];
+    palette.tag = TAG_MOVE_SELECTION_TYPE_ICON;
+    if (LoadSpritePalette(&palette) == 0xFF)
+    {
+        FreeSpriteTilesByTag(TAG_MOVE_SELECTION_TYPE_ICON);
+        return;
+    }
+
+    sMoveSelectionTypeIconSpriteId =
+        CreateSpriteUnchecked(&sSpriteTemplate_MoveSelectionTypeIcon, 200, 144, 1);
+    if (sMoveSelectionTypeIconSpriteId == MAX_SPRITES)
+    {
+        FreeSpriteTilesByTag(TAG_MOVE_SELECTION_TYPE_ICON);
+        FreeSpritePaletteByTag(TAG_MOVE_SELECTION_TYPE_ICON);
+    }
+}
+
 static void HideMoveSelectionCategoryIcon(void)
 {
+    HideMoveSelectionTypeIcon();
     if (!sMoveSelectionCategoryIconSpriteIdInitialized)
     {
         sMoveSelectionCategoryIconSpriteId = MAX_SPRITES;
@@ -1872,19 +1963,12 @@ static void ShowMoveSelectionCategoryIcon(enum DamageCategory category)
 
 static void MoveSelectionDisplayMoveType(enum BattlerId battler)
 {
-    struct TextPrinterTemplate printerTemplate;
     struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
     enum Species speciesId = gBattleMons[battler].species;
     enum Move move = moveInfo->moves[gMoveSelectionCursor[battler]];
     enum Type type = GetMoveType(move);
     enum BattleMoveEffects effect = GetMoveEffect(move);
     enum DamageCategory category = GetBattleMoveCategory(move);
-    const u8 *typeText;
-    u8 fontId = FONT_NARROW;
-    u8 textY = 1;
-    u16 windowWidth;
-    u16 typeWidth;
-    u16 typeX;
 
     if (effect == EFFECT_TERA_BLAST)
     {
@@ -1916,44 +2000,11 @@ static void MoveSelectionDisplayMoveType(enum BattlerId battler)
     }
 
     ShowMoveSelectionCategoryIcon(category);
-
-    // Palette bank 10 is assigned to B_WIN_MOVE_TYPE.
-    gPlttBufferUnfaded[BG_PLTT_ID(10) + 13] = type == TYPE_NORMAL ? RGB(14, 14, 14) : gTypesInfo[type].teraTypeRGBValue;
-    gPlttBufferFaded[BG_PLTT_ID(10) + 13] = type == TYPE_NORMAL ? RGB(14, 14, 14) : gTypesInfo[type].teraTypeRGBValue;
-
-    typeText = gTypesInfo[type].name;
-    windowWidth = WindowWidthPx(B_WIN_MOVE_TYPE);
-    typeWidth = GetStringWidth(fontId, typeText, 0);
-
-    if (typeWidth + 24 > windowWidth)
-    {
-        fontId = FONT_SMALL_NARROW;
-        textY = 4;
-        typeWidth = GetStringWidth(fontId, typeText, 0);
-    }
-
-    typeX = windowWidth - typeWidth - 2;
+    ShowMoveSelectionTypeIcon(type);
 
     gPlttBufferUnfaded[BG_PLTT_ID(10) + 14] = RGB_WHITE;
     gPlttBufferFaded[BG_PLTT_ID(10) + 14] = RGB_WHITE;
     FillWindowPixelBuffer(B_WIN_MOVE_TYPE, PIXEL_FILL(14));
-
-    memset(&printerTemplate, 0, sizeof(printerTemplate));
-    printerTemplate.windowId = B_WIN_MOVE_TYPE;
-    printerTemplate.fontId = fontId;
-    printerTemplate.y = textY;
-    printerTemplate.currentY = textY;
-    printerTemplate.letterSpacing = 0;
-    printerTemplate.lineSpacing = 0;
-    printerTemplate.color.foreground = 13;
-    printerTemplate.color.background = 14;
-    printerTemplate.color.shadow = 15;
-    printerTemplate.currentChar = typeText;
-    printerTemplate.x = typeX;
-    printerTemplate.currentX = typeX;
-
-    AddTextPrinter(&printerTemplate, 0, NULL);
-
     PutWindowTilemap(B_WIN_MOVE_TYPE);
     CopyWindowToVram(B_WIN_MOVE_TYPE, COPYWIN_FULL);
 }
