@@ -494,7 +494,7 @@ static const u8 sTextColor_MenuInfo[] = {TEXT_DYNAMIC_COLOR_1, TEXT_COLOR_WHITE,
 
 // Platinum's main menu active border cycles through 8 colors from mint green to warm yellow-green
 static const u16 sPlatinumBorderPulseSteps[8][3] = {
-    { RGB(7, 14, 14),  RGB(13, 30, 20), RGB(18, 31, 26) }, // Slot 0: Mint Green
+    { RGB(9, 11, 11),  RGB(9, 23, 13), RGB(14, 31, 18) }, // Slot 0: Mint Green
     { RGB(8, 14, 13),  RGB(15, 30, 19), RGB(22, 31, 24) }, // Slot 1
     { RGB(9, 14, 12),  RGB(17, 30, 18), RGB(24, 31, 23) }, // Slot 2
     { RGB(10, 14, 10), RGB(20, 30, 16), RGB(26, 31, 22) }, // Slot 3
@@ -1549,6 +1549,7 @@ static void HighlightSelectedMainMenuItem(enum PartyMenuType menuType, u8 select
         }
         break;
     }
+    ScheduleBgCopyTilemapToVram(0); //redraw palette once menu option unselected
 }
 
 #define tPlayerSpriteId data[2]
