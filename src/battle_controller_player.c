@@ -1845,7 +1845,7 @@ static const struct OamData sOamData_MoveSelectionTypeIcon =
     .bpp = ST_OAM_4BPP,
     .shape = SPRITE_SHAPE(32x16),
     .size = SPRITE_SIZE(32x16),
-    .priority = 1,
+    .priority = 0,
 };
 
 static const struct SpriteTemplate sSpriteTemplate_MoveSelectionTypeIcon =
