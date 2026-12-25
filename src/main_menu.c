@@ -492,18 +492,18 @@ static const u8 sTextColor_Headers[] = {TEXT_DYNAMIC_COLOR_1, TEXT_DYNAMIC_COLOR
 static const u8 sTextColor_MenuInfo[] = {TEXT_DYNAMIC_COLOR_1, TEXT_COLOR_WHITE, TEXT_DYNAMIC_COLOR_3};
 
 
-// Platinum's main menu active border cycles through 8 colors from mint green to a deep Teal-Emerald
-static const u16 sPlatinumBorderPulseSteps[8][3] = {
-    { RGB(11, 13, 13), RGB(14, 27, 18), RGB(21, 31, 24) }, // Step 0: Bright Mint peak
-    { RGB(10, 12, 12), RGB(12, 24, 16), RGB(18, 29, 21) }, // Step 1
-    { RGB(9,  12, 11), RGB(10, 21, 14), RGB(15, 27, 19) }, // Step 2
-    { RGB(9,  11, 11), RGB(8,  19, 13), RGB(12, 24, 16) }, // Step 3
-    { RGB(8,  11, 10), RGB(7,  17, 11), RGB(9,  21, 14) }, // Step 4
-    { RGB(8,  10, 10), RGB(5,  14, 10), RGB(7,  19, 13) }, // Step 5
-    { RGB(7,  10, 9),  RGB(4,  12, 8),  RGB(5,  17, 12) }, // Step 6
-    { RGB(6,  9,  8),  RGB(3,  10, 7),  RGB(4,  15, 11) }, // Step 7: Deep Teal-Emerald trough
-};
+// Platinum's main menu active border cycles through 8 colors from mint green to a warm yellow
 
+static const u16 sPlatinumBorderPulseSteps[8][3] = {  
+    { RGB(11, 13, 13), RGB(14, 27, 18), RGB(21, 31, 24) }, // Step 0: Bright Mint
+    { RGB(11, 13, 12), RGB(16, 26, 15), RGB(22, 30, 20) }, // Step 1
+    { RGB(11, 12, 11), RGB(18, 25, 13), RGB(24, 29, 16) }, // Step 2
+    { RGB(12, 12, 10), RGB(20, 24, 10), RGB(26, 28, 12) }, // Step 3
+    { RGB(12, 12, 9),  RGB(21, 22, 8),  RGB(28, 27, 9)  }, // Step 4
+    { RGB(12, 11, 8),  RGB(22, 20, 6),  RGB(29, 25, 6)  }, // Step 5
+    { RGB(13, 11, 7),  RGB(23, 19, 4),  RGB(30, 24, 4)  }, // Step 6
+    { RGB(13, 11, 6),  RGB(23, 17, 3),  RGB(31, 22, 2)  }, // Step 7: Warm Gold-Yellow trough
+};
 
 static const struct BgTemplate sMainMenuBgTemplates[] = {
     {
@@ -871,8 +871,8 @@ static u32 InitMainMenu(bool8 returningFromOptionsMenu)
 
 static void UpdateBorderPulse(u8 timer)
 {
-    // Advance 1 step every 2 frames: 0 - 7 - 0 over 32 frames
-    u8 idx = (timer >> 1) & 0x0F;
+    // Advance 1 step every 4 frames: 0 - 7 - 0 over 64 frames
+    u8 idx = (timer >> 2) & 0x0F;
     if (idx >= 8)
         idx = 15 - idx;
 
