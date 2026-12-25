@@ -235,6 +235,7 @@ static void Task_NewGameBirchSpeech_SlidePlatformAway(u8);
 static void Task_NewGameBirchSpeech_StartPlayerFadeIn(u8);
 static void Task_NewGameBirchSpeech_BoyOrGirl(u8);
 static void LoadMainMenuWindowFrameTiles(u8, u16);
+static void LoadMainMenuStdWindowFrameTiles(u8, u16);
 static void DrawMainMenuWindowBorder(const struct WindowTemplate *, u16, u8);
 static void Task_HighlightSelectedMainMenuItem(u8);
 static void Task_NewGameBirchSpeech_WaitToShowGenderMenu(u8);
@@ -838,7 +839,7 @@ static u32 InitMainMenu(bool8 returningFromOptionsMenu)
     ChangeBgY(1, 0, BG_COORD_SET);
     InitWindows(sWindowTemplates_MainMenu);
     DeactivateAllTextPrinters();
-    LoadMainMenuWindowFrameTiles(0, MAIN_MENU_BORDER_TILE);
+    LoadMainMenuStdWindowFrameTiles(0, MAIN_MENU_BORDER_TILE);
 
     SetGpuReg(REG_OFFSET_WIN0H, 0);
     SetGpuReg(REG_OFFSET_WIN0V, 0);
@@ -875,7 +876,7 @@ static void UpdateBorderPulse(u8 timer)
     if (idx >= 8)
         idx = 15 - idx;
 
-    LoadPalette(sPlatinumBorderPulseSteps[idx], BG_PLTT_ID(3) + 2, PLTT_SIZEOF(3));
+    LoadPalette(sPlatinumBorderPulseSteps[idx], BG_PLTT_ID(3) + 3, PLTT_SIZEOF(1));
 }
 
 static void Task_MainMenuCheckSaveFile(u8 taskId)
@@ -1470,12 +1471,14 @@ static void HighlightSelectedMainMenuItem(enum PartyMenuType menuType, u8 select
         {
         case 0:
         default:
-            SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(0));
-            break;
+         SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(0));
+         DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[0], MAIN_MENU_BORDER_TILE, 3);
+        break;
         case 1:
-            SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(1));
-            break;
-        }
+         SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(1));
+         DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[1], MAIN_MENU_BORDER_TILE, 3);
+        break;
+       }
         break;
     case HAS_SAVED_GAME:
         switch (selectedMenuItem)
@@ -1483,17 +1486,17 @@ static void HighlightSelectedMainMenuItem(enum PartyMenuType menuType, u8 select
         case 0:
         default:
             SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(2));
+            DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[2], MAIN_MENU_BORDER_TILE, 3);
             break;
         case 1:
             SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(3));
+            DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[3], MAIN_MENU_BORDER_TILE, 3);
             break;
         case 2:
             SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(4));
+            DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[4], MAIN_MENU_BORDER_TILE, 3);
             break;
         }
-        DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[2], MAIN_MENU_BORDER_TILE, (selectedMenuItem == 0) ? 3 : 2);
-        DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[2], MAIN_MENU_BORDER_TILE, (selectedMenuItem == 1) ? 3 : 2);
-        DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[2], MAIN_MENU_BORDER_TILE, (selectedMenuItem == 2) ? 3 : 2);
         break;
     case HAS_MYSTERY_GIFT:
         switch (selectedMenuItem)
@@ -3150,11 +3153,17 @@ static void MainMenu_FormatSavegameBadges(void)
 
 static void LoadMainMenuWindowFrameTiles(u8 bgId, u16 tileOffset)
 {
-    LoadBgTiles(bgId, sStdMainMenuTextWindow_Gfx, 0x120, tileOffset);
-    LoadPalette(sStdMainMenuTextWindow_Pal, BG_PLTT_ID(2), PLTT_SIZE_4BPP); //Load standard pt window border regardless of user choice
-    LoadPalette(sStdMainMenuTextWindow_Pal, BG_PLTT_ID(3), PLTT_SIZE_4BPP); //Palette for active border
+    LoadBgTiles(bgId, GetWindowFrameTilesPal(gSaveBlock2Ptr->optionsWindowFrameType)->tiles, 0x120, tileOffset);
+    LoadPalette(GetWindowFrameTilesPal(gSaveBlock2Ptr->optionsWindowFrameType)->pal, BG_PLTT_ID(2), PLTT_SIZE_4BPP);
 } 
 
+//Load standard platinum window frame and palette for main menu - intro will use user selected window frame and corresponding palette
+static void LoadMainMenuStdWindowFrameTiles(u8 bgId, u16 tileOffset) 
+{
+  LoadBgTiles(bgId, sStdMainMenuTextWindow_Gfx, 0x120, tileOffset);
+  LoadPalette(sStdMainMenuTextWindow_Pal, BG_PLTT_ID(2), PLTT_SIZE_4BPP);
+  LoadPalette(sStdMainMenuTextWindow_Pal, BG_PLTT_ID(3), PLTT_SIZE_4BPP);
+}
 
 static void DrawMainMenuWindowBorder(const struct WindowTemplate *template, u16 baseTileNum, u8 paletteNum)
 {
