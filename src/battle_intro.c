@@ -19,7 +19,6 @@ void BattleIntroSlide2(u8);
 void BattleIntroSlide3(u8);
 static void BattleIntroSlideLink(u8);
 static void BattleIntroSlidePartner(u8);
-static void BattleIntroNoSlide(u8);
 
 #define tState data[0]
 #define tEnvironment data[1]
@@ -332,9 +331,18 @@ void BattleIntroSlide3(u8 taskId)
     {
     case 0:
         SetGpuReg(REG_OFFSET_BLDCNT, BLDCNT_TGT1_BG1 | BLDCNT_EFFECT_BLEND | BLDCNT_TGT2_BG3 | BLDCNT_TGT2_OBJ);
-        SetGpuReg(REG_OFFSET_BLDALPHA, BLDALPHA_BLEND(8, 8));
+        if (gTasks[taskId].tEnvironment == BATTLE_ENVIRONMENT_INDOOR)
+        {
+            // Fade the Indoor entry animation out over its background.
+            SetGpuReg(REG_OFFSET_BLDALPHA, BLDALPHA_BLEND(16, 0));
+            gTasks[taskId].data[4] = BLDALPHA_BLEND(16, 0);
+        }
+        else
+        {
+            SetGpuReg(REG_OFFSET_BLDALPHA, BLDALPHA_BLEND(8, 8));
+            gTasks[taskId].data[4] = BLDALPHA_BLEND(8, 8);
+        }
         SetGpuReg(REG_OFFSET_BLDY, 0);
-        gTasks[taskId].data[4] = BLDALPHA_BLEND(8, 8);
         if (gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_RECORDED_LINK))
         {
             gTasks[taskId].data[2] = 16;
@@ -371,10 +379,15 @@ void BattleIntroSlide3(u8 taskId)
         }
         else
         {
-            if ((gTasks[taskId].data[4] & 0xF) && --gTasks[taskId].data[5] == 0)
+            if (((gTasks[taskId].tEnvironment == BATTLE_ENVIRONMENT_INDOOR
+                  && gTasks[taskId].data[4] != BLDALPHA_BLEND(0, 16))
+                 || (gTasks[taskId].tEnvironment != BATTLE_ENVIRONMENT_INDOOR
+                     && (gTasks[taskId].data[4] & 0xF)))
+                && --gTasks[taskId].data[5] == 0)
             {
                 gTasks[taskId].data[4] += 0xFF;
-                gTasks[taskId].data[5] = 6;
+                gTasks[taskId].data[5] =
+                    gTasks[taskId].tEnvironment == BATTLE_ENVIRONMENT_INDOOR ? 5 : 6;
             }
         }
 

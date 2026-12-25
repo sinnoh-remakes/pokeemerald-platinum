@@ -108,6 +108,8 @@ static const u8 sMapSectionToThemeId[MAPSEC_COUNT - KANTO_MAPSEC_COUNT - 1] =
     [MAPSEC_OREBURGH_MINE] = MAPPOPUP_THEME_WOOD,
     [MAPSEC_RAVAGED_PATH] = MAPPOPUP_THEME_WOOD,
     [MAPSEC_MT_CORONET_NORTH] = MAPPOPUP_THEME_WOOD,
+    [MAPSEC_MT_CORONET] = MAPPOPUP_THEME_WOOD,
+    [MAPSEC_MT_CORONET_SOUTH] = MAPPOPUP_THEME_WOOD,
     [MAPSEC_LAKE_VERITY] = MAPPOPUP_THEME_WOOD,
     [MAPSEC_LAKEFRONT_VERITY] = MAPPOPUP_THEME_WOOD,
     [MAPSEC_VALLEY_WINDWORKS] = MAPPOPUP_THEME_WOOD,
@@ -255,6 +257,8 @@ static const u8 sRegionMapSectionId_To_PopUpThemeIdMapping_BW[] =
     [MAPSEC_OREBURGH_MINE] = MAPPOPUP_THEME_BW_DEFAULT,
     [MAPSEC_RAVAGED_PATH] = MAPPOPUP_THEME_BW_DEFAULT,
     [MAPSEC_MT_CORONET_NORTH] = MAPPOPUP_THEME_BW_DEFAULT,
+    [MAPSEC_MT_CORONET] = MAPPOPUP_THEME_BW_DEFAULT,
+    [MAPSEC_MT_CORONET_SOUTH] = MAPPOPUP_THEME_BW_DEFAULT,
     [MAPSEC_LAKE_VERITY] = MAPPOPUP_THEME_BW_DEFAULT,
     [MAPSEC_LAKEFRONT_VERITY] = MAPPOPUP_THEME_BW_DEFAULT,
     [MAPSEC_VALLEY_WINDWORKS] = MAPPOPUP_THEME_BW_DEFAULT,
@@ -597,6 +601,7 @@ static void MapNamePopupAppendFloorNum(u8 *map_name, s8 floorNum)
 
 static bool32 IsCeladonDeptStore(const struct MapHeader *mapHeader)
 {
+#if IS_FRLG
     if (mapHeader->regionMapSectionId != MAPSEC_CELADON_CITY)
         return FALSE;
     if (mapHeader->mapLayoutId != LAYOUT_CELADON_CITY_DEPARTMENT_STORE_1F
@@ -610,6 +615,9 @@ static bool32 IsCeladonDeptStore(const struct MapHeader *mapHeader)
         return FALSE;
     }
     return TRUE;
+#else
+    return FALSE;
+#endif
 }
 
 u8 *GetPopUpMapName(u8 *dest, const struct MapHeader *mapHeader)

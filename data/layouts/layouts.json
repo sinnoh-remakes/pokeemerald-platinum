@@ -9545,6 +9545,16 @@
       "blockdata_filepath": "data/layouts/Route207/map.bin"
     },
     {
+      "id": "LAYOUT_ROUTE_208",
+      "name": "Route208_Layout",
+      "width": 71,
+      "height": 35,
+      "primary_tileset": "gTileset_Outdoor_208",
+      "secondary_tileset": "gTileset_208_Outdoor",
+      "border_filepath": "data/layouts/Route208/border.bin",
+      "blockdata_filepath": "data/layouts/Route208/map.bin"
+    },
+    {
       "id": "LAYOUT_ROUTE211_WEST",
       "name": "Route211West_Layout",
       "width": 36,
@@ -9613,6 +9623,16 @@
       "secondary_tileset": "gTileset_Placeholder",
       "border_filepath": "data/layouts/MtCoronet_N1F1/border.bin",
       "blockdata_filepath": "data/layouts/MtCoronet_N1F1/map.bin"
+    },
+    {
+      "id": "LAYOUT_MT_CORONET_S1F",
+      "name": "MtCoronet_S1F_Layout",
+      "width": 32,
+      "height": 29,
+      "primary_tileset": "gTileset_CaveCoronetNorth",
+      "secondary_tileset": "gTileset_Petalburg",
+      "border_filepath": "data/layouts/MtCoronet_S1F/border.bin",
+      "blockdata_filepath": "data/layouts/MtCoronet_S1F/map.bin"
     },
     {
       "id": "LAYOUT_LAKEFRONT_VERITY",

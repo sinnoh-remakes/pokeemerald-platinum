@@ -14,6 +14,8 @@ enum MapType
     MAP_TYPE_INDOOR,
     MAP_TYPE_SECRET_BASE,
     MAP_TYPE_NIGHT,
+    MAP_TYPE_FOREST,
+    MAP_TYPE_GALACTIC,
 };
 
 enum MapBattleScene

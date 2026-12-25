@@ -976,12 +976,25 @@
 #define TRAINER_PT_HELEN_3                  969
 #define TRAINER_PT_HELEN_4                  970
 
+// Add additional platinum trainers above
+#define TRAINER_PT_MAYLENE                  971
+#define TRAINER_PT_WAKE                     972
+#define TRAINER_PT_FANTINA                  973
+#define TRAINER_PT_BYRON                    974
+#define TRAINER_PT_CANDICE                  975
+#define TRAINER_PT_VOLKNER                  976
+#define TRAINER_PT_AARON                    977
+#define TRAINER_PT_BERTHA                   978
+#define TRAINER_PT_FLINT                    979
+#define TRAINER_PT_LUCIAN                   980
+#define TRAINER_PT_CYNTHIA                  981
+
 // NOTE: Because each Trainer uses a flag to determine when they are defeated, there is only space for 9 additional trainers before trainer flag space overflows
 //       More space can be made by shifting flags around in constants/flags.h or changing how trainer flags are handled
 //       MAX_TRAINERS_COUNT can be increased but will take up additional saveblock space
 
-#define TRAINERS_COUNT_EMERALD     971
-#define MAX_TRAINERS_COUNT_EMERALD 971
+#define TRAINERS_COUNT_EMERALD     982
+#define MAX_TRAINERS_COUNT_EMERALD 982
 
 #if IS_FRLG
 #define TRAINERS_COUNT                      TRAINERS_COUNT_FRLG
