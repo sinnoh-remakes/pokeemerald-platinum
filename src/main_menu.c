@@ -492,9 +492,9 @@ static const u8 sTextColor_Headers[] = {TEXT_DYNAMIC_COLOR_1, TEXT_DYNAMIC_COLOR
 static const u8 sTextColor_MenuInfo[] = {TEXT_DYNAMIC_COLOR_1, TEXT_COLOR_WHITE, TEXT_DYNAMIC_COLOR_3};
 
 
-// Platinum's active border cycles through 8 colors from mint green to warm yellow-green
+// Platinum's main menu active border cycles through 8 colors from mint green to warm yellow-green
 static const u16 sPlatinumBorderPulseSteps[8][3] = {
-    { RGB(7, 14, 14),  RGB(13, 30, 20), RGB(21, 31, 25) }, // Slot 0: Mint Green
+    { RGB(7, 14, 14),  RGB(13, 30, 20), RGB(18, 31, 26) }, // Slot 0: Mint Green
     { RGB(8, 14, 13),  RGB(15, 30, 19), RGB(22, 31, 24) }, // Slot 1
     { RGB(9, 14, 12),  RGB(17, 30, 18), RGB(24, 31, 23) }, // Slot 2
     { RGB(10, 14, 10), RGB(20, 30, 16), RGB(26, 31, 22) }, // Slot 3
