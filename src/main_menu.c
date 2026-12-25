@@ -876,7 +876,8 @@ static void UpdateBorderPulse(u8 timer)
     if (idx >= 8)
         idx = 15 - idx;
 
-    LoadPalette(sPlatinumBorderPulseSteps[idx][0], BG_PLTT_ID(3) + 2, PLTT_SIZEOF(1));
+    LoadPalette(&sPlatinumBorderPulseSteps[idx][0], BG_PLTT_ID(3) + 2, PLTT_SIZEOF(1));
+    LoadPalette(&sPlatinumBorderPulseSteps[idx][1], BG_PLTT_ID(3) + 7, PLTT_SIZEOF(1));
 }
 
 static void Task_MainMenuCheckSaveFile(u8 taskId)
