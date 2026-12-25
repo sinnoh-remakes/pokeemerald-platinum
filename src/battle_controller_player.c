@@ -1834,7 +1834,8 @@ static void MoveSelectionDisplayPPNumber(enum BattlerId battler)
 static u8 sMoveSelectionCategoryIconSpriteId;
 static bool8 sMoveSelectionCategoryIconSpriteIdInitialized;
 
-static u8 sMoveSelectionTypeIconSpriteId = MAX_SPRITES;
+static u8 sMoveSelectionTypeIconSpriteId;
+static bool8 sMoveSelectionTypeIconSpriteIdInitialized;
 
 #define TAG_MOVE_SELECTION_TYPE_ICON 0xE870
 
@@ -1859,6 +1860,12 @@ static const struct SpriteTemplate sSpriteTemplate_MoveSelectionTypeIcon =
 
 static void HideMoveSelectionTypeIcon(void)
 {
+    if (!sMoveSelectionTypeIconSpriteIdInitialized)
+    {
+        sMoveSelectionTypeIconSpriteId = MAX_SPRITES;
+        sMoveSelectionTypeIconSpriteIdInitialized = TRUE;
+    }
+
     if (sMoveSelectionTypeIconSpriteId < MAX_SPRITES
      && gSprites[sMoveSelectionTypeIconSpriteId].inUse
      && gSprites[sMoveSelectionTypeIconSpriteId].template == &sSpriteTemplate_MoveSelectionTypeIcon)
