@@ -1904,7 +1904,8 @@ static void ShowMoveSelectionTypeIcon(enum Type type)
     sheet.size = 0x100;
     sheet.tag = TAG_MOVE_SELECTION_TYPE_ICON;
 
-    if (LoadSpriteSheet(&sheet) == 0xFFFF)
+    LoadSpriteSheet(&sheet);
+    if (GetSpriteTileStartByTag(TAG_MOVE_SELECTION_TYPE_ICON) == TAG_NONE)
     {
         Free(gfx);
         return;
