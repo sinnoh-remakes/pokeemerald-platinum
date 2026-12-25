@@ -727,7 +727,84 @@ void BattleMoveSelection_Hide(void)
     ResetMoveSelectionSpriteIds();
 }
 
-void BattleMoveSelection_Show(const enum Type types[MAX_MON_MOVES], u8 cursorPosition)
+
+
+
+
+void BattleMoveSelection_SetVisible(bool8 visible)
+{
+    u32 i;
+    u32 j;
+
+    for (i = 0; i < MAX_MON_MOVES; i++)
+    {
+        for (j = 0; j < 2; j++)
+        {
+            u8 spriteId = sMoveSelectionButtonSpriteIds[i][j];
+
+            if (spriteId < MAX_SPRITES && gSprites[spriteId].inUse)
+                gSprites[spriteId].invisible = !visible;
+        }
+    }
+
+    for (i = 0; i < MOVE_SELECTION_WINDOW_PIECE_COUNT; i++)
+    {
+        u8 spriteId = sMoveSelectionWindowSpriteIds[i];
+
+        if (spriteId < MAX_SPRITES && gSprites[spriteId].inUse)
+            gSprites[spriteId].invisible = !visible;
+    }
+
+    for (i = 0; i < 2; i++)
+    {
+        u8 spriteId = sMoveSelectionCursorSpriteIds[i];
+
+        if (spriteId < MAX_SPRITES && gSprites[spriteId].inUse)
+            gSprites[spriteId].invisible = !visible;
+    }
+}
+
+void BattleMoveSelection_SetMosaic(bool8 mosaic)
+{
+    u32 i;
+    u32 j;
+
+    for (i = 0; i < MAX_MON_MOVES; i++)
+    {
+        for (j = 0; j < 2; j++)
+        {
+            u8 spriteId = sMoveSelectionButtonSpriteIds[i][j];
+
+            if (spriteId < MAX_SPRITES && gSprites[spriteId].inUse)
+                gSprites[spriteId].oam.mosaic = mosaic;
+        }
+    }
+
+    for (i = 0; i < MOVE_SELECTION_WINDOW_PIECE_COUNT; i++)
+    {
+        u8 spriteId = sMoveSelectionWindowSpriteIds[i];
+
+        if (spriteId < MAX_SPRITES && gSprites[spriteId].inUse)
+            gSprites[spriteId].oam.mosaic = mosaic;
+    }
+
+    for (i = 0; i < 2; i++)
+    {
+        u8 spriteId = sMoveSelectionCursorSpriteIds[i];
+
+        if (spriteId < MAX_SPRITES && gSprites[spriteId].inUse)
+            gSprites[spriteId].oam.mosaic = mosaic;
+    }
+
+    if (gCategoryIconSpriteId < MAX_SPRITES && gSprites[gCategoryIconSpriteId].inUse)
+        gSprites[gCategoryIconSpriteId].oam.mosaic = mosaic;
+}
+
+
+
+
+
+bool8 BattleMoveSelection_Show(const enum Type types[MAX_MON_MOVES], u8 cursorPosition)
 {
     bool8 neededTypes[MOVE_SELECTION_TYPE_COUNT] = {FALSE};
     u8 slotTypes[MAX_MON_MOVES];
@@ -751,7 +828,7 @@ void BattleMoveSelection_Show(const enum Type types[MAX_MON_MOVES], u8 cursorPos
     }
 
     if (!hasMoves)
-        return;
+        return FALSE;
 
     sMoveSelectionBg1Priority = GetBgAttribute(1, BG_ATTR_PRIORITY);
     SetBgAttribute(1, BG_ATTR_PRIORITY, 2);
@@ -762,12 +839,12 @@ void BattleMoveSelection_Show(const enum Type types[MAX_MON_MOVES], u8 cursorPos
 
     for (i = 0; i < MOVE_SELECTION_TYPE_COUNT; i++)
     {
-        if (neededTypes[i])
-            LoadMoveSelectionButtonGfx(i);
+        if (neededTypes[i] && !LoadMoveSelectionButtonGfx(i))
+            goto fail;
     }
 
-    LoadMoveSelectionCursorGfx();
-    LoadMoveSelectionWindowGfx();
+    if (!LoadMoveSelectionCursorGfx() || !LoadMoveSelectionWindowGfx())
+        goto fail;
 
     for (i = 0; i < MAX_MON_MOVES; i++)
     {
@@ -793,6 +870,9 @@ void BattleMoveSelection_Show(const enum Type types[MAX_MON_MOVES], u8 cursorPos
         sMoveSelectionButtonSpriteIds[i][1] =
             CreateMoveSelectionSprite(&gfx->rightTemplate, x + 72, y + 16, 20);
 
+        if (sMoveSelectionButtonSpriteIds[i][0] == MAX_SPRITES
+         || sMoveSelectionButtonSpriteIds[i][1] == MAX_SPRITES)
+            goto fail;
     }
 
     if (sMoveSelectionWindowGfxLoaded)
@@ -820,6 +900,11 @@ void BattleMoveSelection_Show(const enum Type types[MAX_MON_MOVES], u8 cursorPos
                 MOVE_SELECTION_WINDOW_CENTER_Y,
                 MOVE_SELECTION_WINDOW_SUBPRIORITY
             );
+
+        if (sMoveSelectionWindowSpriteIds[0] == MAX_SPRITES
+         || sMoveSelectionWindowSpriteIds[1] == MAX_SPRITES
+         || sMoveSelectionWindowSpriteIds[2] == MAX_SPRITES)
+            goto fail;
     }
 
     if (sMoveSelectionCursorGfxLoaded)
@@ -829,11 +914,23 @@ void BattleMoveSelection_Show(const enum Type types[MAX_MON_MOVES], u8 cursorPos
         sMoveSelectionCursorSpriteIds[1] =
             CreateMoveSelectionSprite(&sMoveSelectionCursorRightTemplate, 154, 132, 5);
 
+        if (sMoveSelectionCursorSpriteIds[0] == MAX_SPRITES
+         || sMoveSelectionCursorSpriteIds[1] == MAX_SPRITES)
+            goto fail;
+
         if (sMoveSelectionCursorSpriteIds[0] != MAX_SPRITES)
             StartSpriteAnim(&gSprites[sMoveSelectionCursorSpriteIds[0]], 0);
         if (sMoveSelectionCursorSpriteIds[1] != MAX_SPRITES)
             StartSpriteAnim(&gSprites[sMoveSelectionCursorSpriteIds[1]], 0);
 
-        BattleMoveSelection_SetCursor(cursorPosition);
+        if (!BattleMoveSelection_SetCursor(cursorPosition))
+            goto fail;
     }
+
+    BattleMoveSelection_SetVisible(FALSE);
+    return TRUE;
+
+fail:
+    BattleMoveSelection_Hide();
+    return FALSE;
 }

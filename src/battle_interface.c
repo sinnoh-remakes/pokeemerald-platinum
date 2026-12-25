@@ -3190,13 +3190,20 @@ void TryToAddMoveInfoWindow(void)
 
 void TryToHideMoveInfoWindow(void)
 {
-    gSprites[gBattleStruct->moveInfoSpriteId].sHide = TRUE;
+    u8 spriteId = gBattleStruct->moveInfoSpriteId;
+
+    if (spriteId >= MAX_SPRITES || !gSprites[spriteId].inUse)
+        return;
+
+    // Skip the slide-out frames so the empty popup cannot linger.
+    gSprites[spriteId].sHide = TRUE;
+    gSprites[spriteId].x = LAST_BALL_WIN_X_0;
 }
 
 static void DestroyMoveInfoWinGfx(struct Sprite *sprite)
 {
     // Keep the custom move-selection graphics visible until this window finishes hiding.
-    BattleMoveSelection_Hide();
+
     FreeSpriteTilesByTag(MOVE_INFO_WINDOW_TAG);
     if (GetSpriteTileStartByTag(TAG_LAST_BALL_WINDOW) == 0xFFFF)
         FreeSpritePaletteByTag(TAG_ABILITY_POP_UP);

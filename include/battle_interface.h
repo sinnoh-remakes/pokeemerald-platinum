@@ -148,8 +148,10 @@ void UpdateNickInHealthbox(u8 healthboxSpriteId, struct Pokemon *mon);
 void CreateItemPopUp(enum BattlerId battlerId);
 void FreeAbilityPopUpGfx(void);
 
-void BattleMoveSelection_Show(const enum Type types[MAX_MON_MOVES], u8 cursorPosition);
+bool8 BattleMoveSelection_Show(const enum Type types[MAX_MON_MOVES], u8 cursorPosition);
 bool32 BattleMoveSelection_SetCursor(u8 cursorPosition);
+void BattleMoveSelection_SetVisible(bool8 visible);
+void BattleMoveSelection_SetMosaic(bool8 mosaic);
 void BattleMoveSelection_Hide(void);
 
 #endif // GUARD_BATTLE_INTERFACE_H
