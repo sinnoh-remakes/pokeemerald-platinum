@@ -1488,15 +1488,15 @@ static void HighlightSelectedMainMenuItem(enum PartyMenuType menuType, u8 select
         case 0:
         default:
             SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(2));
-            DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[2], MAIN_MENU_BORDER_TILE, (selectedMenuItem == 2) ? 3 : 2);
+            DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[2], MAIN_MENU_BORDER_TILE, (selectedMenuItem == 0) ? 3 : 2);
             break;
         case 1:
             SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(3));
-            DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[3], MAIN_MENU_BORDER_TILE, (selectedMenuItem == 3) ? 3 : 2);
+            DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[3], MAIN_MENU_BORDER_TILE, (selectedMenuItem == 1) ? 3 : 2);
             break;
         case 2:
             SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(4));
-            DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[4], MAIN_MENU_BORDER_TILE, (selectedMenuItem == 4) ? 3 : 2);
+            DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[4], MAIN_MENU_BORDER_TILE, (selectedMenuItem == 2) ? 3 : 2);
             break;
         }
         break;
