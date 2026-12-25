@@ -1920,7 +1920,7 @@ static void ShowMoveSelectionTypeIcon(enum Type type)
     }
 
     sMoveSelectionTypeIconSpriteId =
-        CreateSpriteUnchecked(&sSpriteTemplate_MoveSelectionTypeIcon, 200, 144, 1);
+        CreateSpriteUnchecked(&sSpriteTemplate_MoveSelectionTypeIcon, 214, 144, 1);
     if (sMoveSelectionTypeIconSpriteId == MAX_SPRITES)
     {
         FreeSpriteTilesByTag(TAG_MOVE_SELECTION_TYPE_ICON);
