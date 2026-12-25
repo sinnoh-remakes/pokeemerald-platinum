@@ -492,17 +492,17 @@ static const u8 sTextColor_Headers[] = {TEXT_DYNAMIC_COLOR_1, TEXT_DYNAMIC_COLOR
 static const u8 sTextColor_MenuInfo[] = {TEXT_DYNAMIC_COLOR_1, TEXT_COLOR_WHITE, TEXT_DYNAMIC_COLOR_3};
 
 
-// Platinum's main menu active border cycles through 8 colors from mint green to warm yellow-green
+// Platinum's main menu active border cycles through 8 colors from mint green to a deep Teal-Emerald
 static const u16 sPlatinumBorderPulseSteps[8][3] = {
-    { RGB(9, 11, 11),  RGB(9, 23, 13), RGB(14, 31, 18) }, // Slot 0: Mint Green
-    { RGB(8, 14, 13),  RGB(15, 30, 19), RGB(22, 31, 24) }, // Slot 1
-    { RGB(9, 14, 12),  RGB(17, 30, 18), RGB(24, 31, 23) }, // Slot 2
-    { RGB(10, 14, 10), RGB(20, 30, 16), RGB(26, 31, 22) }, // Slot 3
-    { RGB(11, 14, 9),  RGB(22, 30, 15), RGB(27, 31, 21) }, // Slot 4
-    { RGB(12, 14, 8),  RGB(24, 30, 14), RGB(29, 31, 20) }, // Slot 5
-    { RGB(12, 14, 7),  RGB(26, 30, 13), RGB(30, 31, 19) }, // Slot 6
-    { RGB(13, 14, 6),  RGB(28, 30, 12), RGB(31, 31, 18) }, // Slot 7: Yellow-Green
- };
+    { RGB(11, 13, 13), RGB(14, 27, 18), RGB(21, 31, 24) }, // Step 0: Bright Mint peak
+    { RGB(10, 12, 12), RGB(12, 24, 16), RGB(18, 29, 21) }, // Step 1
+    { RGB(9,  12, 11), RGB(10, 21, 14), RGB(15, 27, 19) }, // Step 2
+    { RGB(9,  11, 11), RGB(8,  19, 13), RGB(12, 24, 16) }, // Step 3
+    { RGB(8,  11, 10), RGB(7,  17, 11), RGB(9,  21, 14) }, // Step 4
+    { RGB(8,  10, 10), RGB(5,  14, 10), RGB(7,  19, 13) }, // Step 5
+    { RGB(7,  10, 9),  RGB(4,  12, 8),  RGB(5,  17, 12) }, // Step 6
+    { RGB(6,  9,  8),  RGB(3,  10, 7),  RGB(4,  15, 11) }, // Step 7: Deep Teal-Emerald trough
+};
 
 
 static const struct BgTemplate sMainMenuBgTemplates[] = {
@@ -871,12 +871,12 @@ static u32 InitMainMenu(bool8 returningFromOptionsMenu)
 
 static void UpdateBorderPulse(u8 timer)
 {
-    // Advance 1 step every 4 frames: 0 - 7 - 0 over 64 frames
-    u8 idx = (timer >> 2) & 0x0F;
+    // Advance 1 step every 2 frames: 0 - 7 - 0 over 32 frames
+    u8 idx = (timer >> 1) & 0x0F;
     if (idx >= 8)
         idx = 15 - idx;
 
-    LoadPalette(&sPlatinumBorderPulseSteps[idx][0], BG_PLTT_ID(3) + 2, PLTT_SIZEOF(1));
+    LoadPalette(&sPlatinumBorderPulseSteps[idx][2], BG_PLTT_ID(3) + 2, PLTT_SIZEOF(1));
     LoadPalette(&sPlatinumBorderPulseSteps[idx][1], BG_PLTT_ID(3) + 7, PLTT_SIZEOF(1));
 }
 
