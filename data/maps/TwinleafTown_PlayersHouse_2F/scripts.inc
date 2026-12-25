@@ -353,7 +353,7 @@ TwinleafTown_PlayersHouse_2F_Text_RightRight:
 	.string "Oh, right, right! We're going to go see\n"
 	.string "Prof. Rowan to get some Pokémon.\p"
 	.string "I'll be waiting outside.\p"
-	.string "OK, {PLAYER}? If' you're late, I'm\n"
+	.string "OK, {PLAYER}? If you're late, I'm\n"
 	.string "fining you ¥10 million!$"
 
 TwinleafTown_PlayersHouse_2F_Text_Controls:
