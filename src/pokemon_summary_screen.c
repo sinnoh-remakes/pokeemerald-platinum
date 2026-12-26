@@ -73,6 +73,7 @@
 #define CONFIG_FATEFUL_ENCOUNTER_MARK                   TRUE
 #define CONFIG_ITEM_NAME_TEXT_ALIGN                     TEXT_ALIGN_CENTER
 #define CONFIG_MERRP_ICON_SYSTEM                        FALSE // https://github.com/aarant/pokeemerald/tree/icons
+#define TAG_SUMMARY_MON 5502
 
 // Make sure gBallIconTable in src/data/item_icon_table.h is ordered correctly.  Default does not match RHH
 
@@ -2391,9 +2392,11 @@ static void Task_SwitchFromMoveDetails(u8 taskId)
             break;
         case 2:
             sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_MON] = LoadMonGfxAndSprite(&sMonSummaryScreen->currentMon, &data[1]);
-            gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_MON]].callback = SpriteCallbackDummy;
             if (sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_MON] != SPRITE_NONE)
+            {
+                gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_MON]].callback = SpriteCallbackDummy;
                 data[0]++;
+            }
             break;
         case 3:
             PutWindowTilemap(PSS_LABEL_PANE_LEFT_TOP);
@@ -4165,10 +4168,10 @@ static u8 LoadMonGfxAndSprite(struct Pokemon *mon, s16 *state)
             summary->species2,
             IsMonShiny(&sMonSummaryScreen->currentMon),
             summary->pid);
-        FreeSpritePaletteByTag(5501);
-        LoadSpritePaletteWithTag(pal, 5501);
+        FreeSpritePaletteByTag(TAG_SUMMARY_MON);
+        LoadSpritePaletteWithTag(pal, TAG_SUMMARY_MON);
         SetMultiuseSpriteTemplateToPokemon(summary->species2, B_POSITION_OPPONENT_LEFT);
-        gMultiuseSpriteTemplate.paletteTag = 5501;
+        gMultiuseSpriteTemplate.paletteTag = TAG_SUMMARY_MON;
         (*state)++;
         return 0xFF;
     }
