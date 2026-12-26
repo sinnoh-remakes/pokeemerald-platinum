@@ -4452,7 +4452,7 @@ const u16 gTilesetPalettes_PorytilesManaged_Hearthome_Outdoor_West[][16] =
     INCBIN_U16("data/tilesets/secondary/hearthome_outdoor_west/porytiles_bin/palettes/12.gbapal"),
 };
 
-const u32 gTilesetTiles_PorytilesManaged_Hearthome_Outdoor_West[] = INCBIN_U32("data/tilesets/secondary/porytiles_bin/hearthome_outdoor_west/tiles.4bpp.lz");
+const u32 gTilesetTiles_PorytilesManaged_Hearthome_Outdoor_West[] = INCBIN_U32("data/tilesets/secondary/hearthome_outdoor_west/porytiles_bin/tiles.4bpp.lz");
 
 const u16 gTilesetPalettes_PorytilesManaged_Hearthome_Outdoor_East[][16] =
 {

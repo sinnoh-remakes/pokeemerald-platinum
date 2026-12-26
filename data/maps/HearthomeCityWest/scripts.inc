@@ -1,2 +1,2 @@
-HearthomeCity_MapScripts::
+HearthomeCityWest_MapScripts::
 	.byte 0
