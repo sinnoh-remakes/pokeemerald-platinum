@@ -4,7 +4,7 @@ FallarborTown_Mart_MapScripts::
 FallarborTown_Mart_EventScript_Clerk::
 	lock
 	faceplayer
-	message gText_PokemartClerkGreeting
+	message gText_HowMayIServeYou
 	waitmessage
 	pokemart FallarborTown_Mart_Pokemart
 	msgbox gText_PleaseComeAgain, MSGBOX_DEFAULT

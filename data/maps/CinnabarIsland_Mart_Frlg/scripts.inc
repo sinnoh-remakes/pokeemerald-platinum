@@ -12,7 +12,7 @@ CinnabarIsland_Mart_EventScript_Scientist::
 CinnabarIsland_Mart_EventScript_Clerk::
 	lock
 	faceplayer
-	message gText_PokemartClerkGreeting
+	message gText_HowMayIServeYou
 	waitmessage
 	pokemart CinnabarIsland_Mart_Items
 	msgbox gText_PleaseComeAgain

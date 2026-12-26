@@ -4,7 +4,7 @@ FortreeCity_Mart_MapScripts::
 FortreeCity_Mart_EventScript_Clerk::
 	lock
 	faceplayer
-	message gText_PokemartClerkGreeting
+	message gText_HowMayIServeYou
 	waitmessage
 	pokemart FortreeCity_Mart_Pokemart
 	msgbox gText_PleaseComeAgain, MSGBOX_DEFAULT

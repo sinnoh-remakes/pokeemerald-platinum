@@ -187,19 +187,17 @@ static const struct YesNoFuncTable sShopPurchaseYesNoFuncs =
     BuyMenuReturnToItemList
 };
 
-static const u8 sText_ShopSeeYa[] = _("SEE YA!");
-
 static const struct MenuAction sShopMenuActions_BuySellQuit[] =
 {
     { gText_ShopBuy, {.void_u8=Task_HandleShopMenuBuy} },
     { gText_ShopSell, {.void_u8=Task_HandleShopMenuSell} },
-    { sText_ShopSeeYa, {.void_u8=Task_HandleShopMenuQuit} }
+    { gText_ShopSeeYa, {.void_u8=Task_HandleShopMenuQuit} }
 };
 
 static const struct MenuAction sShopMenuActions_BuyQuit[] =
 {
     { gText_ShopBuy, {.void_u8=Task_HandleShopMenuBuy} },
-    { sText_ShopSeeYa, {.void_u8=Task_HandleShopMenuQuit} }
+    { gText_ShopSeeYa, {.void_u8=Task_HandleShopMenuQuit} }
 };
 
 static const struct WindowTemplate sShopMenuWindowTemplates[] =

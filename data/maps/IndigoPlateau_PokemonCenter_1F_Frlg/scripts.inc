@@ -41,7 +41,7 @@ IndigoPlateau_PokemonCenter_1F_EventScript_GymGuy::
 IndigoPlateau_PokemonCenter_1F_EventScript_Clerk::
 	lock
 	faceplayer
-	message gText_PokemartClerkGreeting
+	message gText_HowMayIServeYou
 	waitmessage
 	pokemart IndigoPlateau_PokemonCenter_1F_Items
 	msgbox gText_PleaseComeAgain

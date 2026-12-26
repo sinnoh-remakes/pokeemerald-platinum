@@ -12,7 +12,7 @@ FuchsiaCity_Mart_EventScript_Gentleman::
 FuchsiaCity_Mart_EventScript_Clerk::
 	lock
 	faceplayer
-	message gText_PokemartClerkGreeting
+	message gText_HowMayIServeYou
 	waitmessage
 	pokemart FuchsiaCity_Mart_Items
 	msgbox gText_PleaseComeAgain

@@ -16,7 +16,7 @@ LavenderTown_Mart_EventScript_Youngster::
 LavenderTown_Mart_EventScript_Clerk::
 	lock
 	faceplayer
-	message gText_PokemartClerkGreeting
+	message gText_HowMayIServeYou
 	waitmessage
 	pokemart LavenderTown_Mart_Items
 	msgbox gText_PleaseComeAgain
