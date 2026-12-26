@@ -85,8 +85,7 @@ static void PlayerBufferRunCommand(enum BattlerId battler);
 static void MoveSelectionDisplayPPNumber(enum BattlerId battler);
 static void MoveSelectionDisplayPPString(enum BattlerId battler);
 static void MoveSelectionDisplayMoveType(enum BattlerId battler);
-static void HideMoveSelectionTypeIcon(void);
-static void ShowMoveSelectionTypeIcon(enum Type type);
+static void DrawMoveSelectionTypeIcon(enum Type type);
 static void HideMoveSelectionCategoryIcon(void);
 static void BeginMoveSelectionCleanup(enum BattlerId battler);
 static void ShowMoveSelectionCategoryIcon(enum DamageCategory category);
@@ -1834,104 +1833,76 @@ static void MoveSelectionDisplayPPNumber(enum BattlerId battler)
 static u8 sMoveSelectionCategoryIconSpriteId;
 static bool8 sMoveSelectionCategoryIconSpriteIdInitialized;
 
-static u8 sMoveSelectionTypeIconSpriteId;
-static bool8 sMoveSelectionTypeIconSpriteIdInitialized;
-
-#define TAG_MOVE_SELECTION_TYPE_ICON 0xE870
-
-static const struct OamData sOamData_MoveSelectionTypeIcon =
+static void DrawMoveSelectionTypeIcon(enum Type type)
 {
-    .affineMode = ST_OAM_AFFINE_OFF,
-    .objMode = ST_OAM_OBJ_NORMAL,
-    .bpp = ST_OAM_4BPP,
-    .shape = SPRITE_SHAPE(32x16),
-    .size = SPRITE_SIZE(32x16),
-    .priority = 0,
-};
-
-static const struct SpriteTemplate sSpriteTemplate_MoveSelectionTypeIcon =
-{
-    .tileTag = TAG_MOVE_SELECTION_TYPE_ICON,
-    .paletteTag = TAG_MOVE_SELECTION_TYPE_ICON,
-    .oam = &sOamData_MoveSelectionTypeIcon,
-    .anims = gDummySpriteAnimTable,
-    .callback = SpriteCallbackDummy,
-};
-
-static void HideMoveSelectionTypeIcon(void)
-{
-    if (!sMoveSelectionTypeIconSpriteIdInitialized)
-    {
-        sMoveSelectionTypeIconSpriteId = MAX_SPRITES;
-        sMoveSelectionTypeIconSpriteIdInitialized = TRUE;
-    }
-
-    if (sMoveSelectionTypeIconSpriteId < MAX_SPRITES
-     && gSprites[sMoveSelectionTypeIconSpriteId].inUse
-     && gSprites[sMoveSelectionTypeIconSpriteId].template == &sSpriteTemplate_MoveSelectionTypeIcon)
-        DestroySprite(&gSprites[sMoveSelectionTypeIconSpriteId]);
-
-    sMoveSelectionTypeIconSpriteId = MAX_SPRITES;
-    FreeSpriteTilesByTag(TAG_MOVE_SELECTION_TYPE_ICON);
-    FreeSpritePaletteByTag(TAG_MOVE_SELECTION_TYPE_ICON);
-}
-
-static void ShowMoveSelectionTypeIcon(enum Type type)
-{
-    struct SpriteSheet sheet;
-    struct SpritePalette palette;
+    u8 icon[0x100];
+    u16 palette[16];
     u8 *gfx;
     u32 gfxSize;
-
-    HideMoveSelectionTypeIcon();
+    u32 used = 0;
+    u32 i;
+    u8 backgroundIndex;
+    u32 windowWidth = WindowWidthPx(B_WIN_MOVE_TYPE);
 
     if (type >= NUMBER_OF_MON_TYPES
      || gTypesInfo[type].palette < 13
-     || gTypesInfo[type].palette > 15)
-        return;
+     || gTypesInfo[type].palette > 15
+     || windowWidth < 32)
+        goto clearWindow;
 
     gfxSize = GetDecompressedDataSize(gMoveTypes_Gfx);
-    if (gfxSize < ((u32)type + 1) * 0x100)
-        return;
+    if (gfxSize < ((u32)type + 1) * sizeof(icon))
+        goto clearWindow;
 
     gfx = Alloc(gfxSize);
     if (gfx == NULL)
-        return;
+        goto clearWindow;
 
     DecompressDataWithHeaderWram(gMoveTypes_Gfx, gfx);
-
-    sheet.data = gfx + type * 0x100;
-    sheet.size = 0x100;
-    sheet.tag = TAG_MOVE_SELECTION_TYPE_ICON;
-
-    LoadSpriteSheet(&sheet);
-    if (GetSpriteTileStartByTag(TAG_MOVE_SELECTION_TYPE_ICON) == TAG_NONE)
-    {
-        Free(gfx);
-        return;
-    }
+    memcpy(icon, gfx + type * sizeof(icon), sizeof(icon));
     Free(gfx);
 
-    palette.data = &gMoveTypes_Pal[(gTypesInfo[type].palette - 13) * 16];
-    palette.tag = TAG_MOVE_SELECTION_TYPE_ICON;
-    if (LoadSpritePalette(&palette) == 0xFF)
+    // Find an unused palette index for the icon's transparent pixels.
+    for (i = 0; i < sizeof(icon); i++)
+        used |= (1u << (icon[i] & 0xF)) | (1u << (icon[i] >> 4));
+
+    for (backgroundIndex = 1; backgroundIndex < 16; backgroundIndex++)
     {
-        FreeSpriteTilesByTag(TAG_MOVE_SELECTION_TYPE_ICON);
-        return;
+        if (!(used & (1u << backgroundIndex)))
+            break;
     }
 
-    sMoveSelectionTypeIconSpriteId =
-        CreateSpriteUnchecked(&sSpriteTemplate_MoveSelectionTypeIcon, 214, 144, 1);
-    if (sMoveSelectionTypeIconSpriteId == MAX_SPRITES)
+    if (backgroundIndex == 16)
+        goto clearWindow;
+
+    for (i = 0; i < sizeof(icon); i++)
     {
-        FreeSpriteTilesByTag(TAG_MOVE_SELECTION_TYPE_ICON);
-        FreeSpritePaletteByTag(TAG_MOVE_SELECTION_TYPE_ICON);
+        if (!(icon[i] & 0x0F))
+            icon[i] |= backgroundIndex;
+        if (!(icon[i] & 0xF0))
+            icon[i] |= backgroundIndex << 4;
     }
+
+    memcpy(palette, &gMoveTypes_Pal[(gTypesInfo[type].palette - 13) * 16], sizeof(palette));
+    palette[backgroundIndex] = RGB_WHITE;
+    LoadPalette(palette, BG_PLTT_ID(10), PLTT_SIZE_4BPP);
+
+    FillWindowPixelBuffer(B_WIN_MOVE_TYPE, PIXEL_FILL(backgroundIndex));
+    BlitBitmapToWindow(B_WIN_MOVE_TYPE, icon, windowWidth - 32, 0, 32, 16);
+    PutWindowTilemap(B_WIN_MOVE_TYPE);
+    CopyWindowToVram(B_WIN_MOVE_TYPE, COPYWIN_FULL);
+    return;
+
+clearWindow:
+    gPlttBufferUnfaded[BG_PLTT_ID(10) + 14] = RGB_WHITE;
+    gPlttBufferFaded[BG_PLTT_ID(10) + 14] = RGB_WHITE;
+    FillWindowPixelBuffer(B_WIN_MOVE_TYPE, PIXEL_FILL(14));
+    PutWindowTilemap(B_WIN_MOVE_TYPE);
+    CopyWindowToVram(B_WIN_MOVE_TYPE, COPYWIN_FULL);
 }
 
 static void HideMoveSelectionCategoryIcon(void)
 {
-    HideMoveSelectionTypeIcon();
     if (!sMoveSelectionCategoryIconSpriteIdInitialized)
     {
         sMoveSelectionCategoryIconSpriteId = MAX_SPRITES;
@@ -1943,6 +1914,10 @@ static void HideMoveSelectionCategoryIcon(void)
         DestroySprite(&gSprites[sMoveSelectionCategoryIconSpriteId]);
 
     sMoveSelectionCategoryIconSpriteId = MAX_SPRITES;
+
+    FillWindowPixelBuffer(B_WIN_MOVE_TYPE, PIXEL_FILL(0));
+    ClearWindowTilemap(B_WIN_MOVE_TYPE);
+    CopyWindowToVram(B_WIN_MOVE_TYPE, COPYWIN_GFX);
 }
 
 static void ShowMoveSelectionCategoryIcon(enum DamageCategory category)
@@ -2008,13 +1983,7 @@ static void MoveSelectionDisplayMoveType(enum BattlerId battler)
     }
 
     ShowMoveSelectionCategoryIcon(category);
-    ShowMoveSelectionTypeIcon(type);
-
-    gPlttBufferUnfaded[BG_PLTT_ID(10) + 14] = RGB_WHITE;
-    gPlttBufferFaded[BG_PLTT_ID(10) + 14] = RGB_WHITE;
-    FillWindowPixelBuffer(B_WIN_MOVE_TYPE, PIXEL_FILL(14));
-    PutWindowTilemap(B_WIN_MOVE_TYPE);
-    CopyWindowToVram(B_WIN_MOVE_TYPE, COPYWIN_FULL);
+    DrawMoveSelectionTypeIcon(type);
 }
 
 static void TryMoveSelectionDisplayMoveDescription(enum BattlerId battler)
