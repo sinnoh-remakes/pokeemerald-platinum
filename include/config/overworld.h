@@ -115,10 +115,8 @@
 #define BATTLE_PYRAMID_RANDOM_ENCOUNTERS    FALSE    // If set to TRUE, battle pyramid Pokemon will be generated randomly based on the round's challenge instead of hardcoded in src/data/battle_frontier/battle_pyramid_level_50_wild_mons.h (or open_level_wild_mons.h)
 
 // Map pop-up config
-#define OW_POPUP_GENERATION        GEN_3    // Different generations display location names in overworld pop-ups differently.
-                                            // Only choices are GEN_3 and GEN_5, all others will default to Gen3 pop-ups.
-                                            // Due to changes in project scope, as detailed in docs/team_procedures/scope.md,
-                                            // no other overworld popups will be implemented in expansion.
+#define OW_POPUP_GENERATION        GEN_4    // GEN_3: Emerald, GEN_4: Diamond/Pearl/Platinum, GEN_5: Black/White.
+                                            // Selects the location name popup style used by the overworld.
 
 // Gen5 map pop-up config
 // Constants

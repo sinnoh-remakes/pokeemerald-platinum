@@ -25,6 +25,9 @@
 #include "config/general.h"
 #include "config/overworld.h"
 
+#define MAP_POPUP_TEXT_SHADOW_COLOR 15
+#define MAP_POPUP_DS_TEXT_PADDING 8
+
 // enums
 enum MapPopUp_Themes
 {
@@ -371,6 +374,49 @@ static const u8 sRegionMapSectionId_To_PopUpThemeIdMapping_BW[] =
     [MAPSEC_TRAINER_HILL - KANTO_MAPSEC_COUNT] = MAPPOPUP_THEME_BW_DEFAULT,
 };
 
+enum MapPopUp_Themes_Ds
+{
+    MAPPOPUP_THEME_DEFAULT,
+    MAPPOPUP_THEME_CAVE,
+    MAPPOPUP_THEME_CITY_TOWN,
+    MAPPOPUP_THEME_FOREST,
+    MAPPOPUP_THEME_ROUTE,
+    MAPPOPUP_THEME_ROUTE_LAKE,
+    MAPPOPUP_THEME_ROUTE_MOUNTAIN,
+    MAPPOPUP_THEME_SANDY,
+    MAPPOPUP_THEME_SEA,
+    MAPPOPUP_THEME_VILLAGE_TOWN,
+    MAPPOPUP_THEME_COUNT,
+};
+
+static const u8 sMapPopUp_DsTiles[MAPPOPUP_THEME_COUNT][MAP_POPUP_DS_WIDTH * MAP_POPUP_DS_HEIGHT / 2] =
+{
+    [MAPPOPUP_THEME_DEFAULT]        = INCGFX_U8("graphics/map_popup/ds/default.png", ".4bpp"),
+    [MAPPOPUP_THEME_CAVE]           = INCGFX_U8("graphics/map_popup/ds/cave.png", ".4bpp"),
+    [MAPPOPUP_THEME_CITY_TOWN]      = INCGFX_U8("graphics/map_popup/ds/city_town.png", ".4bpp"),
+    [MAPPOPUP_THEME_FOREST]         = INCGFX_U8("graphics/map_popup/ds/forest.png", ".4bpp"),
+    [MAPPOPUP_THEME_ROUTE]          = INCGFX_U8("graphics/map_popup/ds/route.png", ".4bpp"),
+    [MAPPOPUP_THEME_ROUTE_LAKE]     = INCGFX_U8("graphics/map_popup/ds/route_lake.png", ".4bpp"),
+    [MAPPOPUP_THEME_ROUTE_MOUNTAIN] = INCGFX_U8("graphics/map_popup/ds/route_mountain.png", ".4bpp"),
+    [MAPPOPUP_THEME_SANDY]          = INCGFX_U8("graphics/map_popup/ds/sandy.png", ".4bpp"),
+    [MAPPOPUP_THEME_SEA]            = INCGFX_U8("graphics/map_popup/ds/sea.png", ".4bpp"),
+    [MAPPOPUP_THEME_VILLAGE_TOWN]   = INCGFX_U8("graphics/map_popup/ds/village_town.png", ".4bpp"),
+};
+
+static const u16 sMapPopUp_DsPalette[MAPPOPUP_THEME_COUNT][16] =
+{
+    [MAPPOPUP_THEME_DEFAULT]        = INCGFX_U16("graphics/map_popup/ds/default.png", ".gbapal"),
+    [MAPPOPUP_THEME_CAVE]           = INCGFX_U16("graphics/map_popup/ds/cave.png", ".gbapal"),
+    [MAPPOPUP_THEME_CITY_TOWN]      = INCGFX_U16("graphics/map_popup/ds/city_town.png", ".gbapal"),
+    [MAPPOPUP_THEME_FOREST]         = INCGFX_U16("graphics/map_popup/ds/forest.png", ".gbapal"),
+    [MAPPOPUP_THEME_ROUTE]          = INCGFX_U16("graphics/map_popup/ds/route.png", ".gbapal"),
+    [MAPPOPUP_THEME_ROUTE_LAKE]     = INCGFX_U16("graphics/map_popup/ds/route_lake.png", ".gbapal"),
+    [MAPPOPUP_THEME_ROUTE_MOUNTAIN] = INCGFX_U16("graphics/map_popup/ds/route_mountain.png", ".gbapal"),
+    [MAPPOPUP_THEME_SANDY]          = INCGFX_U16("graphics/map_popup/ds/sandy.png", ".gbapal"),
+    [MAPPOPUP_THEME_SEA]            = INCGFX_U16("graphics/map_popup/ds/sea.png", ".gbapal"),
+    [MAPPOPUP_THEME_VILLAGE_TOWN]   = INCGFX_U16("graphics/map_popup/ds/village_town.png", ".gbapal"),
+};
+
 static const u8 sText_PyramidFloor1[] = _("PYRAMID FLOOR 1");
 static const u8 sText_PyramidFloor2[] = _("PYRAMID FLOOR 2");
 static const u8 sText_PyramidFloor3[] = _("PYRAMID FLOOR 3");
@@ -632,6 +678,32 @@ u8 *GetPopUpMapName(u8 *dest, const struct MapHeader *mapHeader)
     return dest;
 }
 
+static void PrintDsMapNamePopUpText(const u8 *mapName)
+{
+    struct TextPrinterTemplate printerTemplate = {0};
+    u8 fontId = FONT_NORMAL;
+    u8 x = MAP_POPUP_DS_TEXT_PADDING;
+    u8 y = (MAP_POPUP_DS_HEIGHT - GetFontAttribute(fontId, FONTATTR_MAX_LETTER_HEIGHT)) / 2;
+
+    printerTemplate.currentChar = mapName;
+    printerTemplate.type = WINDOW_TEXT_PRINTER;
+    printerTemplate.windowId = GetMapNamePopUpWindowId();
+    printerTemplate.fontId = fontId;
+    printerTemplate.x = x;
+    printerTemplate.y = y;
+    printerTemplate.currentX = x;
+    printerTemplate.currentY = y;
+    printerTemplate.letterSpacing = GetFontAttribute(fontId, FONTATTR_LETTER_SPACING);
+    printerTemplate.lineSpacing = GetFontAttribute(fontId, FONTATTR_LINE_SPACING);
+    printerTemplate.color.background = TEXT_COLOR_TRANSPARENT;
+    printerTemplate.color.foreground = TEXT_COLOR_WHITE;
+    printerTemplate.color.shadow = MAP_POPUP_TEXT_SHADOW_COLOR;
+    printerTemplate.color.accent = TEXT_COLOR_TRANSPARENT;
+
+    AddTextPrinter(&printerTemplate, TEXT_SKIP_DRAW, NULL);
+    CopyWindowToVram(GetMapNamePopUpWindowId(), COPYWIN_FULL);
+}
+
 static void ShowMapNamePopUpWindow(void)
 {
     u8 mapDisplayHeader[MAP_POPUP_STRING_BUFFER_LENGTH];
@@ -664,7 +736,6 @@ static void ShowMapNamePopUpWindow(void)
     {
         if (OW_POPUP_BW_ALPHA_BLEND && !IsWeatherAlphaBlend())
             SetGpuRegBits(REG_OFFSET_WININ, WININ_WIN0_CLR);
-
         mapNamePopUpWindowId = AddMapNamePopUpWindow();
         secondaryPopUpWindowId = AddSecondaryPopUpWindow();
     }
@@ -687,6 +758,10 @@ static void ShowMapNamePopUpWindow(void)
         AddTextPrinterParameterized(mapNamePopUpWindowId, FONT_SHORT, mapDisplayHeader, 8, 2, TEXT_SKIP_DRAW, NULL);
         CopyWindowToVram(mapNamePopUpWindowId, COPYWIN_FULL);
         UpdateSecondaryPopUpWindow(secondaryPopUpWindowId);
+    }
+    else if (OW_POPUP_GENERATION == GEN_4)
+    {
+        PrintDsMapNamePopUpText(withoutPrefixPtr);
     }
     else
     {
@@ -729,6 +804,83 @@ static void DrawMapNamePopUpFrame(u8 bg, u8 x, u8 y, u8 deltaX, u8 deltaY, u8 un
         FillBgTilemapBufferRect(bg, TILE_BOT_EDGE_START + i, i - 1 + x, y + deltaY, 1, 1, 14);
 }
 
+// Some Sinnoh layouts need a more specific style than their map type provides.
+static u8 GetMapNamePopUpThemeId(void)
+{
+    switch (gMapHeader.mapLayoutId)
+    {
+    case LAYOUT_JUBILIFE_CITY:
+    case LAYOUT_OREBURGH_CITY_NORTH:
+    case LAYOUT_OREBURGH_CITY_SOUTH:
+    case LAYOUT_ETERNA_CITY_NORTH:
+    case LAYOUT_ETERNA_CITY_SOUTH:
+        return MAPPOPUP_THEME_CITY_TOWN;
+
+    case LAYOUT_TWINLEAF_TOWN:
+    case LAYOUT_SANDGEM_TOWN:
+    case LAYOUT_FLOAROMA_TOWN:
+        return MAPPOPUP_THEME_VILLAGE_TOWN;
+
+    case LAYOUT_ETERNA_FOREST_1:
+    case LAYOUT_ETERNA_FOREST_2:
+        return MAPPOPUP_THEME_FOREST;
+
+    // The forest outskirts use the route style.
+    case LAYOUT_ETERNA_FOREST_OUTER1:
+    case LAYOUT_ETERNA_FOREST_OUTER2:
+        return MAPPOPUP_THEME_ROUTE;
+
+    // Lake Verity uses the lake style.
+    case LAYOUT_LAKE_VERITY:
+        return MAPPOPUP_THEME_ROUTE_LAKE;
+
+    // Floaroma Meadow uses the park style.
+    case LAYOUT_FLOAROMA_MEADOW:
+        return MAPPOPUP_THEME_SANDY;
+
+    case LAYOUT_VALLEY_WINDWORKS_INDOOR:
+        return MAPPOPUP_THEME_DEFAULT;
+    }
+
+    switch (gMapHeader.mapType)
+    {
+    case MAP_TYPE_TOWN:
+        return MAPPOPUP_THEME_VILLAGE_TOWN;
+
+    case MAP_TYPE_CITY:
+        return MAPPOPUP_THEME_CITY_TOWN;
+
+    case MAP_TYPE_ROUTE:
+        switch (gMapHeader.regionMapSectionId)
+        {
+        case MAPSEC_ROUTE_206:
+        case MAPSEC_ROUTE_207:
+        case MAPSEC_ROUTE_211_WEST:
+            return MAPPOPUP_THEME_ROUTE_MOUNTAIN;
+
+        case MAPSEC_ROUTE_111:
+        case MAPSEC_DESERT_RUINS:
+            return MAPPOPUP_THEME_SANDY;
+
+        default:
+            return MAPPOPUP_THEME_ROUTE;
+        }
+
+    case MAP_TYPE_UNDERGROUND:
+        return MAPPOPUP_THEME_CAVE;
+
+    case MAP_TYPE_UNDERWATER:
+    case MAP_TYPE_OCEAN_ROUTE:
+        return MAPPOPUP_THEME_SEA;
+
+    case MAP_TYPE_FOREST:
+        return MAPPOPUP_THEME_FOREST;
+
+    default:
+        return MAPPOPUP_THEME_DEFAULT;
+    }
+}
+
 static void LoadMapNamePopUpWindowBg(void)
 {
     u8 popUpThemeId;
@@ -744,7 +896,7 @@ static void LoadMapNamePopUpWindowBg(void)
         if (regionMapSectionId > KANTO_MAPSEC_END)
             regionMapSectionId -= KANTO_MAPSEC_COUNT;
         else
-            regionMapSectionId = 0; // Discard kanto region sections;
+            regionMapSectionId = 0; // Discard Kanto region sections.
     }
 
     if (OW_POPUP_GENERATION == GEN_5)
@@ -752,29 +904,35 @@ static void LoadMapNamePopUpWindowBg(void)
         popUpThemeId = sRegionMapSectionId_To_PopUpThemeIdMapping_BW[regionMapSectionId];
         switch (popUpThemeId)
         {
-        // add additional gen 5-style pop-up themes as cases here
+        // Add additional Gen 5-style pop-up themes as cases here.
         default: // MAPPOPUP_THEME_BW_DEFAULT
             if (OW_POPUP_BW_COLOR == OW_POPUP_BW_COLOR_WHITE)
                 LoadPalette(sMapPopUpTilesPalette_BW_White, BG_PLTT_ID(14), sizeof(sMapPopUpTilesPalette_BW_White));
             else
                 LoadPalette(sMapPopUpTilesPalette_BW_Black, BG_PLTT_ID(14), sizeof(sMapPopUpTilesPalette_BW_Black));
-
             CopyToWindowPixelBuffer(popupWindowId, sMapPopUpTilesPrimary_BW, sizeof(sMapPopUpTilesPrimary_BW), 0);
             CopyToWindowPixelBuffer(secondaryPopUpWindowId, sMapPopUpTilesSecondary_BW, sizeof(sMapPopUpTilesSecondary_BW), 0);
             break;
         }
-
         PutWindowTilemap(popupWindowId);
         PutWindowTilemap(secondaryPopUpWindowId);
+    }
+    else if (OW_POPUP_GENERATION == GEN_4)
+    {
+        u8 dsThemeId = GetMapNamePopUpThemeId();
+        LoadPalette(sMapPopUp_DsPalette[dsThemeId], BG_PLTT_ID(14), sizeof(sMapPopUp_DsPalette[0]));
+        PutWindowTilemap(popupWindowId);
+        // Clear pixels left by the previous popup.
+        FillWindowPixelBuffer(popupWindowId, 0);
+        BlitBitmapToWindow(popupWindowId, sMapPopUp_DsTiles[dsThemeId], 0, 0, MAP_POPUP_DS_WIDTH, MAP_POPUP_DS_HEIGHT);
     }
     else
     {
         popUpThemeId = sMapSectionToThemeId[regionMapSectionId];
         LoadBgTiles(GetWindowAttribute(popupWindowId, WINDOW_BG), sMapPopUp_OutlineTable[popUpThemeId], 0x400, 0x21D);
         CallWindowFunction(popupWindowId, DrawMapNamePopUpFrame);
-        PutWindowTilemap(popupWindowId);
         if (gMapHeader.weather == WEATHER_UNDERWATER_BUBBLES)
-            LoadPalette(&sMapPopUp_Palette_Underwater, BG_PLTT_ID(14), sizeof(sMapPopUp_Palette_Underwater));
+            LoadPalette(sMapPopUp_Palette_Underwater, BG_PLTT_ID(14), sizeof(sMapPopUp_Palette_Underwater));
         else
             LoadPalette(sMapPopUp_PaletteTable[popUpThemeId], BG_PLTT_ID(14), sizeof(sMapPopUp_PaletteTable[0]));
         BlitBitmapToWindow(popupWindowId, sMapPopUp_Table[popUpThemeId], 0, 0, 80, 24);
