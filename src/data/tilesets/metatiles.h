@@ -627,3 +627,12 @@ const u16 gMetatileAttributes_PorytilesManaged_208_Outdoor[] = INCBIN_U16("data/
 
 const u16 gMetatiles_PorytilesManaged_Outdoor_Hearthome[] = INCBIN_U16("data/tilesets/primary/outdoor_hearthome/porytiles_bin/metatiles.bin");
 const u16 gMetatileAttributes_PorytilesManaged_Outdoor_Hearthome[] = INCBIN_U16("data/tilesets/primary/outdoor_hearthome/porytiles_bin/metatile_attributes.bin");
+
+const u16 gMetatiles_Hearthome_Outdoor_West[] = INCBIN_U16("data/tilesets/secondary/hearthome_outdoor_west/porytiles_bin/metatiles.bin");
+const u16 gMetatileAttributes_Hearthome_Outdoor_West[] = INCBIN_U16("data/tilesets/secondary/hearthome_outdoor_west/porytiles_bin/metatile_attributes.bin");
+
+const u16 gMetatiles_Hearthome_Outdoor_East[] = INCBIN_U16("data/tilesets/secondary/hearthome_outdoor_east/porytiles_bin/metatiles.bin");
+const u16 gMetatileAttributes_Hearthome_Outdoor_East[] = INCBIN_U16("data/tilesets/secondary/hearthome_outdoor_east/porytiles_bin/metatile_attributes.bin");
+
+const u16 gMetatiles_Hearthome_Outdoor_South[] = INCBIN_U16("data/tilesets/secondary/hearthome_outdoor_south/porytiles_bin/metatiles.bin");
+const u16 gMetatileAttributes_Hearthome_Outdoor_South[] = INCBIN_U16("data/tilesets/secondary/hearthome_outdoor_south/porytiles_bin/metatile_attributes.bin");

@@ -9435,14 +9435,34 @@
       "blockdata_filepath": "data/layouts/EternaCitySouth/map.bin"
     },
     {
-      "id": "LAYOUT_HEARTHOME_CITY",
-      "name": "HearthomeCity_Layout",
-      "width": 68,
-      "height": 59,
+      "id": "LAYOUT_HEARTHOME_CITY_WEST",
+      "name": "HearthomeCityWest_Layout",
+      "width": 42,
+      "height": 40,
       "primary_tileset": "gTileset_Outdoor_Hearthome",
-      "secondary_tileset": "gTileset_Placeholder",
-      "border_filepath": "data/layouts/HearthomeCity/border.bin",
-      "blockdata_filepath": "data/layouts/HearthomeCity/map.bin"
+      "secondary_tileset": "gTileset_Hearthome_Outdoor_West",
+      "border_filepath": "data/layouts/HearthomeCityWest/border.bin",
+      "blockdata_filepath": "data/layouts/HearthomeCityWest/map.bin"
+    },
+    {
+      "id": "LAYOUT_HEARTHOME_CITY_SOUTH",
+      "name": "HearthomeCitySouth_Layout",
+      "width": 68,
+      "height": 19,
+      "primary_tileset": "gTileset_Outdoor_Hearthome",
+      "secondary_tileset": "gTileset_Hearthome_Outdoor_South",
+      "border_filepath": "data/layouts/HearthomeCitySouth/border.bin",
+      "blockdata_filepath": "data/layouts/HearthomeCitySouth/map.bin"
+    },
+    {
+      "id": "LAYOUT_HEARTHOME_CITY_EAST",
+      "name": "HearthomeCityEast_Layout",
+      "width": 26,
+      "height": 40,
+      "primary_tileset": "gTileset_Outdoor_Hearthome",
+      "secondary_tileset": "gTileset_Hearthome_Outdoor_East",
+      "border_filepath": "data/layouts/HearthomeCityEast/border.bin",
+      "blockdata_filepath": "data/layouts/HearthomeCityEast/map.bin"
     },
     {
       "id": "LAYOUT_ROUTE201",

@@ -98,7 +98,9 @@
     "FloaromaTown",
     "EternaCityNorth",
     "EternaCitySouth",
-    "HearthomeCity"
+    "HearthomeCityWest",
+    "HearthomeCityEast",
+    "HearthomeCitySouth"
   ],
   "gMapGroup_Routes": [
     "Route201",

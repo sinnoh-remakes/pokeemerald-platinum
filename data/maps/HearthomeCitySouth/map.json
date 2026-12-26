@@ -1,7 +1,7 @@
 {
-  "id": "MAP_HEARTHOME_CITY",
-  "name": "HearthomeCity",
-  "layout": "LAYOUT_HEARTHOME_CITY",
+  "id": "MAP_HEARTHOME_CITY_SOUTH",
+  "name": "HearthomeCitySouth",
+  "layout": "LAYOUT_HEARTHOME_CITY_SOUTH",
   "music": "MUS_DP_HEARTHOME_DAY",
   "region_map_section": "MAPSEC_HEARTHOME_CITY",
   "requires_flash": false,
@@ -12,7 +12,18 @@
   "allow_running": true,
   "show_map_name": true,
   "battle_scene": "MAP_BATTLE_SCENE_NORMAL",
-  "connections": null,
+  "connections": [
+    {
+      "map": "MAP_HEARTHOME_CITY_WEST",
+      "offset": 0,
+      "direction": "up"
+    },
+    {
+      "map": "MAP_HEARTHOME_CITY_EAST",
+      "offset": 42,
+      "direction": "up"
+    }
+  ],
   "object_events": [],
   "warp_events": [],
   "coord_events": [],

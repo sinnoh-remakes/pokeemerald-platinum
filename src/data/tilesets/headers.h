@@ -2344,3 +2344,36 @@ const struct Tileset gTileset_Outdoor_Hearthome =
     .metatileAttributes = gMetatileAttributes_PorytilesManaged_Outdoor_Hearthome,
     .callback = InitTilesetAnim_PorytilesManaged_OutdoorHearthome,
 };
+
+const struct Tileset gTileset_Hearthome_Outdoor_West =
+{
+    .isCompressed = TRUE,
+    .isSecondary = TRUE,
+    .tiles = gTilesetTiles_Hearthome_PorytilesManaged_Outdoor_West,
+    .palettes = gTilesetPalettes_Hearthome_PorytilesManaged_Outdoor_West,
+    .metatiles = gMetatiles_Hearthome_PorytilesManaged_Outdoor_West,
+    .metatileAttributes = gMetatileAttributes_Hearthome_PorytilesManaged_Outdoor_West,
+    .callback = NULL,
+};
+
+const struct Tileset gTileset_Hearthome_Outdoor_East =
+{
+    .isCompressed = TRUE,
+    .isSecondary = TRUE,
+    .tiles = gTilesetTiles_Hearthome_PorytilesManaged_Outdoor_East,
+    .palettes = gTilesetPalettes_Hearthome_PorytilesManaged_Outdoor_East,
+    .metatiles = gMetatiles_Hearthome_PorytilesManaged_Outdoor_East,
+    .metatileAttributes = gMetatileAttributes_Hearthome_PorytilesManaged_Outdoor_East,
+    .callback = NULL,
+};
+
+const struct Tileset gTileset_Hearthome_Outdoor_South =
+{
+    .isCompressed = TRUE,
+    .isSecondary = TRUE,
+    .tiles = gTilesetTiles_Hearthome_PorytilesManaged_Outdoor_South,
+    .palettes = gTilesetPalettes_Hearthome_PorytilesManaged_Outdoor_South,
+    .metatiles = gMetatiles_Hearthome_PorytilesManaged_Outdoor_South,
+    .metatileAttributes = gMetatileAttributes_Hearthome_PorytilesManaged_Outdoor_South,
+    .callback = NULL,
+};
