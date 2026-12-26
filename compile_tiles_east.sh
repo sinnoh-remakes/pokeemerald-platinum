@@ -13,8 +13,8 @@ porytiles-legacy compile-secondary -Wall -o ./data/tilesets/secondary/208_outdoo
 echo "==> Compiling primary   tileset: outdoor_hearthome"
 porytiles-legacy compile-primary -Wall -o ./data/tilesets/primary/outdoor_hearthome/porytiles_bin ./data/tilesets/primary/outdoor_hearthome/porytiles_src ./include/constants/metatile_behaviors.h
 echo " -> Compiling secondary tileset: hearthome_outdoor_west"
-porytiles-legacy compile-secondary -Wall -o ./data/tilesets/secondary/hearthome_outdoor_west ./data/tilesets/secondary/hearthome_outdoor_west/porytiles_src ./data/tilesets/primary/outdoor_hearthome/porytiles_src ./include/constants/metatile_behaviors.h
+porytiles-legacy compile-secondary -Wall -o ./data/tilesets/secondary/hearthome_outdoor_west/porytiles_bin ./data/tilesets/secondary/hearthome_outdoor_west/porytiles_src ./data/tilesets/primary/outdoor_hearthome/porytiles_src ./include/constants/metatile_behaviors.h
 echo " -> Compiling secondary tileset: hearthome_outdoor_east"
-porytiles-legacy compile-secondary -Wall -o ./data/tilesets/secondary/hearthome_outdoor_east ./data/tilesets/secondary/hearthome_outdoor_east/porytiles_src ./data/tilesets/primary/outdoor_hearthome/porytiles_src ./include/constants/metatile_behaviors.h
+porytiles-legacy compile-secondary -Wall -o ./data/tilesets/secondary/hearthome_outdoor_east/porytiles_bin ./data/tilesets/secondary/hearthome_outdoor_east/porytiles_src ./data/tilesets/primary/outdoor_hearthome/porytiles_src ./include/constants/metatile_behaviors.h
 echo " -> Compiling secondary tileset: hearthome_outdoor_south"
-porytiles-legacy compile-secondary -Wall -o ./data/tilesets/secondary/hearthome_outdoor_south ./data/tilesets/secondary/hearthome_outdoor_south/porytiles_src ./data/tilesets/primary/outdoor_hearthome/porytiles_src ./include/constants/metatile_behaviors.h
+porytiles-legacy compile-secondary -Wall -o ./data/tilesets/secondary/hearthome_outdoor_south/porytiles_bin ./data/tilesets/secondary/hearthome_outdoor_south/porytiles_src ./data/tilesets/primary/outdoor_hearthome/porytiles_src ./include/constants/metatile_behaviors.h
