@@ -9437,8 +9437,8 @@
     {
       "id": "LAYOUT_HEARTHOME_CITY",
       "name": "HearthomeCity_Layout",
-      "width": 64,
-      "height": 48,
+      "width": 68,
+      "height": 59,
       "primary_tileset": "gTileset_Outdoor_Hearthome",
       "secondary_tileset": "gTileset_Placeholder",
       "border_filepath": "data/layouts/HearthomeCity/border.bin",
