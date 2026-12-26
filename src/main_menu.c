@@ -27,6 +27,7 @@
 #include "pokedex.h"
 #include "pokemon.h"
 #include "random.h"
+#include "rowan_tv.h"
 #include "rtc.h"
 #include "save.h"
 #include "scanline_effect.h"
@@ -291,6 +292,7 @@ static void SpriteCB_MovePlayerDownWhileShrinking(struct Sprite *);
 static void Task_NewGameBirchSpeech_WaitForPlayerShrink(u8);
 static void Task_NewGameBirchSpeech_FadePlayerToWhite(u8);
 static void Task_NewGameBirchSpeech_Cleanup(u8);
+static void Task_NewGameBirchSpeech_StartRowanTV(u8);
 static void SpriteCB_Null(struct Sprite *);
 static void SpriteCB_RowanTop(struct Sprite *);
 static void SpriteCB_RowanBottom(struct Sprite *);
@@ -2633,11 +2635,20 @@ static void Task_NewGameBirchSpeech_Cleanup(u8 taskId)
 {
     if (!gPaletteFade.active)
     {
+        BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
+        gTasks[taskId].func = Task_NewGameBirchSpeech_StartRowanTV;
+    }
+}
+
+static void Task_NewGameBirchSpeech_StartRowanTV(u8 taskId)
+{
+    if (!gPaletteFade.active)
+    {
         FreeAllWindowBuffers();
         FreeAndDestroyMonPicSprite(gTasks[taskId].tLotadSpriteId);
         ResetAllPicSprites();
-        SetMainCallback2(CB2_NewGame);
         DestroyTask(taskId);
+        StartRowanTV(CB2_NewGame);
     }
 }
 

@@ -6,6 +6,16 @@ TwinleafTown_PlayersHouse_2F_OnTransition:
 	call_if_eq VAR_TWINLEAF_INTRO_STATE, 0, TwinleafTown_PlayersHouse_2F_Init
 	end
 
+TwinleafTown_PlayersHouse_2F_EventScript_RowanTvOutro::
+	lock
+	msgbox TwinleafTown_PlayersHouse_2F_Text_RowanTvOutro1, MSGBOX_DEFAULT
+	msgbox TwinleafTown_PlayersHouse_2F_Text_RowanTvOutro2, MSGBOX_DEFAULT
+	messageautoscroll TwinleafTown_PlayersHouse_2F_Text_RowanTvOutro3
+	waitmessage
+	release
+	end
+
+
 TwinleafTown_PlayersHouse_2F_Init::
 	setrespawn HEAL_LOCATION_TWINLEAF_TOWN
 	applymovement LOCALID_PLAYER, Common_Movement_FaceUp
@@ -327,6 +337,18 @@ TwinleafTown_PlayersHouse_2F_EventScript_TV::
 TwinleafTown_PlayersHouse_2F_EventScript_GameCube::
 	msgbox TwinleafTown_PlayersHouse_2F_Text_Wii, MSGBOX_SIGN
 	end
+
+TwinleafTown_PlayersHouse_2F_Text_RowanTvOutro1:
+	.string "That concludes our special program,\n"
+	.string "“Let's Ask Prof. Rowan!”$"
+
+TwinleafTown_PlayersHouse_2F_Text_RowanTvOutro2:
+	.string "Brought to you by Jubilife TV on\n"
+	.string "Nationwide Net!$"
+
+TwinleafTown_PlayersHouse_2F_Text_RowanTvOutro3:
+	.string "See you next week, same time,\n"
+	.string "same channel!\p$"
 
 TwinleafTown_PlayersHouse_2F_Text_ThereYouAre:
 	.string "{RIVAL}: There you are!$"
