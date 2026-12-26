@@ -348,7 +348,7 @@ TwinleafTown_PlayersHouse_2F_Text_RowanTvOutro2:
 
 TwinleafTown_PlayersHouse_2F_Text_RowanTvOutro3:
 	.string "See you next week, same time,\n"
-	.string "same channel!\\p$"
+	.string "same channel!\p$"
 
 TwinleafTown_PlayersHouse_2F_Text_ThereYouAre:
 	.string "{RIVAL}: There you are!$"
