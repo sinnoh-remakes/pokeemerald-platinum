@@ -42,6 +42,7 @@
 #define ROWAN_TV_TEXT_LEFT            (ROWAN_TV_SCREEN_LEFT + 2)
 #define ROWAN_TV_TEXT_TOP             20
 #define ROWAN_TV_TEXT_LINE_HEIGHT     16
+#define ROWAN_TV_DISMISS_DELAY_FRAMES  (8 * 60)
 
 static const u32 sRowanTvSandgemTiles[] =
     INCBIN_U32("graphics/rowan_tv/sandgem_town.4bpp");
@@ -139,7 +140,7 @@ struct RowanTvTextLine
     u8 yOffset;
 };
 
-static const u8 sRowanTvTextLine0[] = _("“Pokemon are by our side, always.");
+static const u8 sRowanTvTextLine0[] = _("“Pokémon are by our side, always.");
 static const u8 sRowanTvTextLine1[] = _("I hope you will understand the meaning");
 static const u8 sRowanTvTextLine2[] = _("of those words.”");
 static const u8 sRowanTvTextLine3[] = _("That was the comment left by");
@@ -399,15 +400,23 @@ static void RowanTvMainCallback(void)
 static void Task_RowanTvFadeIn(u8 taskId)
 {
     if (!gPaletteFade.active)
+    {
+        gTasks[taskId].data[0] = 0;
         gTasks[taskId].func = Task_RowanTvWait;
+    }
 }
 
 static void Task_RowanTvWait(u8 taskId)
 {
-    if (JOY_NEW(A_BUTTON | B_BUTTON | SELECT_BUTTON | START_BUTTON
-             | DPAD_UP | DPAD_DOWN | DPAD_LEFT | DPAD_RIGHT
-             | L_BUTTON | R_BUTTON))
+    if (gTasks[taskId].data[0] < ROWAN_TV_DISMISS_DELAY_FRAMES)
     {
+        gTasks[taskId].data[0]++;
+        return;
+    }
+
+    if (JOY_NEW(A_BUTTON | B_BUTTON))
+    {
+        FadeOutBGM(4);
         BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, 0);
         gTasks[taskId].func = Task_RowanTvFadeOut;
     }
