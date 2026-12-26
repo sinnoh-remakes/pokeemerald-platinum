@@ -2,6 +2,7 @@
 #include "bg.h"
 #include "dma3.h"
 #include "fieldmap.h"
+#include "field_screen_effect.h"
 #include "gpu_regs.h"
 #include "main.h"
 #include "malloc.h"
@@ -9,12 +10,15 @@
 #include "rowan_tv.h"
 #include "scanline_effect.h"
 #include "sprite.h"
+#include "script.h"
 #include "sound.h"
 #include "task.h"
 #include "text.h"
 #include "constants/characters.h"
 #include "constants/songs.h"
 #include "gba/io_reg.h"
+
+extern const u8 TwinleafTown_PlayersHouse_2F_EventScript_RowanTvOutro[];
 
 #define ROWAN_TV_BG_SCANLINES          1
 #define ROWAN_TV_BG_FRAME              2
@@ -171,6 +175,7 @@ static u16 *sRowanTvPictureTilemap;
 static void Task_RowanTvFadeIn(u8 taskId);
 static void Task_RowanTvWait(u8 taskId);
 static void Task_RowanTvFadeOut(u8 taskId);
+static void Task_RowanTvOutro(u8 taskId);
 static void RowanTvMainCallback(void);
 static void RowanTvVBlankCallback(void);
 static void CleanupRowanTvScene(void);
@@ -430,6 +435,32 @@ static void Task_RowanTvFadeOut(u8 taskId)
         CleanupRowanTvScene();
         ReturnFromRowanTv();
     }
+}
+
+static void Task_RowanTvOutro(u8 taskId)
+{
+    if (gTasks[taskId].data[0] == 0)
+    {
+        if (!ArePlayerFieldControlsLocked())
+        {
+            ScriptContext_SetupScript(TwinleafTown_PlayersHouse_2F_EventScript_RowanTvOutro);
+            gTasks[taskId].data[0] = 1;
+        }
+    }
+    else if (!ArePlayerFieldControlsLocked())
+    {
+        // messageautoscroll changes these flags for the final timed message.
+        gTextFlags.autoScroll = FALSE;
+        gTextFlags.forceMidTextSpeed = FALSE;
+        DestroyTask(taskId);
+    }
+}
+
+void FieldCB_RowanTvOutro(void)
+{
+    // Keep the usual room-entry fade and movement, then start the broadcast outro.
+    FieldCB_DefaultWarpExit();
+    CreateTask(Task_RowanTvOutro, 0x50);
 }
 
 static void CB2_ShowRowanTV(void)
