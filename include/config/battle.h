@@ -185,6 +185,7 @@
                                                    // Additionally, the charging animation will occur 
 
 // Ability settings
+#define B_SHOW_ABILITY_POPUPS 0 // If set to 0, ability activation popups are disabled.
 #define B_GALE_WINGS                    GEN_LATEST // In Gen7+, Gale Wings requires full HP to trigger.
 #define B_STANCE_CHANGE_FAIL            GEN_LATEST // In Gen7+, Stance Change fails if the Pokémon is unable to use a move due to confusion, paralysis, etc.
 #define B_SHADOW_TAG_ESCAPE             GEN_LATEST // In Gen4+, if both sides have a Pokémon with Shadow Tag, all battlers can escape. Previously, neither side could escape this situation.
