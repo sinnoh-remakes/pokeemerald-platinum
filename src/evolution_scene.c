@@ -981,7 +981,7 @@ static void Task_EvolutionScene(u8 taskId)
             if (!gPaletteFade.active)
             {
                 FreeAllWindowBuffers();
-                ShowSelectMovePokemonSummaryScreen(gParties[B_TRAINER_PLAYER], gTasks[taskId].tPartyId,
+                ShowSelectMovePokemonSummaryScreen(gParties[B_TRAINER_PLAYER], gTasks[taskId].tPartyId, PARTY_SIZE - 1,
                             CB2_EvolutionSceneLoadGraphics,
                             gMoveToLearn);
                 gTasks[taskId].tLearnMoveState++;
@@ -1373,7 +1373,7 @@ static void Task_TradeEvolutionScene(u8 taskId)
                 {
                     ShowSelectMovePokemonSummaryScreen(
                                 gParties[B_TRAINER_OPPONENT_A], 
-                                TRADEMON_FROM_PC,
+                                TRADEMON_FROM_PC, PARTY_SIZE - 1,
                                 CB2_TradeEvolutionSceneLoadGraphics,
                                 gMoveToLearn
                             );
@@ -1382,7 +1382,7 @@ static void Task_TradeEvolutionScene(u8 taskId)
                 {
                     ShowSelectMovePokemonSummaryScreen(
                                 gParties[B_TRAINER_PLAYER], 
-                                gTasks[taskId].tPartyId,
+                                gTasks[taskId].tPartyId, PARTY_SIZE - 1,
                                 CB2_TradeEvolutionSceneLoadGraphics,
                                 gMoveToLearn
                             );
