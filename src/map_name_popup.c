@@ -712,9 +712,12 @@ static void ShowMapNamePopUpWindow(void)
 {
     u8 mapDisplayHeader[MAP_POPUP_STRING_BUFFER_LENGTH];
     u8 *withoutPrefixPtr;
-    u8 x;
     const u8 *mapDisplayHeaderSource;
+#if OW_POPUP_GENERATION == GEN_3
+    u8 x;
+#elif OW_POPUP_GENERATION == GEN_5
     u8 mapNamePopUpWindowId, secondaryPopUpWindowId;
+#endif
 
     if (CurrentBattlePyramidLocation() != PYRAMID_LOCATION_NONE)
     {
@@ -736,44 +739,40 @@ static void ShowMapNamePopUpWindow(void)
         GetPopUpMapName(withoutPrefixPtr, &gMapHeader);
     }
 
-    if (OW_POPUP_GENERATION == GEN_5)
-    {
-        if (OW_POPUP_BW_ALPHA_BLEND && !IsWeatherAlphaBlend())
-            SetGpuRegBits(REG_OFFSET_WININ, WININ_WIN0_CLR);
-        mapNamePopUpWindowId = AddMapNamePopUpWindow();
-        secondaryPopUpWindowId = AddSecondaryPopUpWindow();
-    }
-    else
-    {
-        AddMapNamePopUpWindow();
-    }
+#if OW_POPUP_GENERATION == GEN_5
+    if (OW_POPUP_BW_ALPHA_BLEND && !IsWeatherAlphaBlend())
+        SetGpuRegBits(REG_OFFSET_WININ, WININ_WIN0_CLR);
+    mapNamePopUpWindowId = AddMapNamePopUpWindow();
+    secondaryPopUpWindowId = AddSecondaryPopUpWindow();
+#else
+    AddMapNamePopUpWindow();
+#endif
 
     LoadMapNamePopUpWindowBg();
 
+#if OW_POPUP_GENERATION != GEN_4
     mapDisplayHeader[0] = EXT_CTRL_CODE_BEGIN;
     mapDisplayHeader[1] = EXT_CTRL_CODE_BACKGROUND;
     mapDisplayHeader[2] = TEXT_COLOR_TRANSPARENT;
     mapDisplayHeader[3] = EXT_CTRL_CODE_BEGIN;
     mapDisplayHeader[4] = EXT_CTRL_CODE_ACCENT;
     mapDisplayHeader[5] = TEXT_COLOR_TRANSPARENT;
+#endif
 
-    if (OW_POPUP_GENERATION == GEN_5)
-    {
-        AddTextPrinterParameterized(mapNamePopUpWindowId, FONT_SHORT, mapDisplayHeader, 8, 2, TEXT_SKIP_DRAW, NULL);
-        CopyWindowToVram(mapNamePopUpWindowId, COPYWIN_FULL);
-        UpdateSecondaryPopUpWindow(secondaryPopUpWindowId);
-    }
-    else if (OW_POPUP_GENERATION == GEN_4)
-    {
-        PrintDsMapNamePopUpText(withoutPrefixPtr);
-    }
-    else
+#if OW_POPUP_GENERATION == GEN_5
+    AddTextPrinterParameterized(mapNamePopUpWindowId, FONT_SHORT, mapDisplayHeader, 8, 2, TEXT_SKIP_DRAW, NULL);
+    CopyWindowToVram(mapNamePopUpWindowId, COPYWIN_FULL);
+    UpdateSecondaryPopUpWindow(secondaryPopUpWindowId);
+#elif OW_POPUP_GENERATION == GEN_4
+    PrintDsMapNamePopUpText(withoutPrefixPtr);
+#else
     {
         u32 fontId = GetFontIdToFit(withoutPrefixPtr, FONT_NORMAL, -1, 80);
         x = GetStringCenterAlignXOffset(fontId, withoutPrefixPtr, 80);
         AddTextPrinterParameterized(GetMapNamePopUpWindowId(), fontId, mapDisplayHeader, x, 3, TEXT_SKIP_DRAW, NULL);
         CopyWindowToVram(GetMapNamePopUpWindowId(), COPYWIN_FULL);
     }
+#endif
 }
 
 #define TILE_TOP_EDGE_START 0x21D
@@ -889,14 +888,16 @@ static u8 GetMapNamePopUpThemeId(void)
 
 static void LoadMapNamePopUpWindowBg(void)
 {
-    u8 popUpThemeId;
     u8 popupWindowId = GetMapNamePopUpWindowId();
+#if OW_POPUP_GENERATION != GEN_4
+    u8 popUpThemeId;
     mapsec_u16_t regionMapSectionId = gMapHeader.regionMapSectionId;
-    u8 secondaryPopUpWindowId;
+#endif
+#if OW_POPUP_GENERATION == GEN_5
+    u8 secondaryPopUpWindowId = GetSecondaryPopUpWindowId();
+#endif
 
-    if (OW_POPUP_GENERATION == GEN_5)
-        secondaryPopUpWindowId = GetSecondaryPopUpWindowId();
-
+#if OW_POPUP_GENERATION != GEN_4
     if (regionMapSectionId >= KANTO_MAPSEC_START)
     {
         if (regionMapSectionId > KANTO_MAPSEC_END)
@@ -904,26 +905,25 @@ static void LoadMapNamePopUpWindowBg(void)
         else
             regionMapSectionId = 0; // Discard Kanto region sections.
     }
+#endif
 
-    if (OW_POPUP_GENERATION == GEN_5)
+#if OW_POPUP_GENERATION == GEN_5
+    popUpThemeId = sRegionMapSectionId_To_PopUpThemeIdMapping_BW[regionMapSectionId];
+    switch (popUpThemeId)
     {
-        popUpThemeId = sRegionMapSectionId_To_PopUpThemeIdMapping_BW[regionMapSectionId];
-        switch (popUpThemeId)
-        {
-        // Add additional Gen 5-style pop-up themes as cases here.
-        default: // MAPPOPUP_THEME_BW_DEFAULT
-            if (OW_POPUP_BW_COLOR == OW_POPUP_BW_COLOR_WHITE)
-                LoadPalette(sMapPopUpTilesPalette_BW_White, BG_PLTT_ID(14), sizeof(sMapPopUpTilesPalette_BW_White));
-            else
-                LoadPalette(sMapPopUpTilesPalette_BW_Black, BG_PLTT_ID(14), sizeof(sMapPopUpTilesPalette_BW_Black));
-            CopyToWindowPixelBuffer(popupWindowId, sMapPopUpTilesPrimary_BW, sizeof(sMapPopUpTilesPrimary_BW), 0);
-            CopyToWindowPixelBuffer(secondaryPopUpWindowId, sMapPopUpTilesSecondary_BW, sizeof(sMapPopUpTilesSecondary_BW), 0);
-            break;
-        }
-        PutWindowTilemap(popupWindowId);
-        PutWindowTilemap(secondaryPopUpWindowId);
+    // Add additional Gen 5-style pop-up themes as cases here.
+    default: // MAPPOPUP_THEME_BW_DEFAULT
+        if (OW_POPUP_BW_COLOR == OW_POPUP_BW_COLOR_WHITE)
+            LoadPalette(sMapPopUpTilesPalette_BW_White, BG_PLTT_ID(14), sizeof(sMapPopUpTilesPalette_BW_White));
+        else
+            LoadPalette(sMapPopUpTilesPalette_BW_Black, BG_PLTT_ID(14), sizeof(sMapPopUpTilesPalette_BW_Black));
+        CopyToWindowPixelBuffer(popupWindowId, sMapPopUpTilesPrimary_BW, sizeof(sMapPopUpTilesPrimary_BW), 0);
+        CopyToWindowPixelBuffer(secondaryPopUpWindowId, sMapPopUpTilesSecondary_BW, sizeof(sMapPopUpTilesSecondary_BW), 0);
+        break;
     }
-    else if (OW_POPUP_GENERATION == GEN_4)
+    PutWindowTilemap(popupWindowId);
+    PutWindowTilemap(secondaryPopUpWindowId);
+#elif OW_POPUP_GENERATION == GEN_4
     {
         u8 dsThemeId = GetMapNamePopUpThemeId();
         LoadPalette(sMapPopUp_DsPalette[dsThemeId], BG_PLTT_ID(14), sizeof(sMapPopUp_DsPalette[0]));
@@ -931,15 +931,14 @@ static void LoadMapNamePopUpWindowBg(void)
         FillWindowPixelBuffer(popupWindowId, 0);
         BlitBitmapToWindow(popupWindowId, sMapPopUp_DsTiles[dsThemeId], 0, 0, MAP_POPUP_DS_WIDTH, MAP_POPUP_DS_HEIGHT);
     }
+#else
+    popUpThemeId = sMapSectionToThemeId[regionMapSectionId];
+    LoadBgTiles(GetWindowAttribute(popupWindowId, WINDOW_BG), sMapPopUp_OutlineTable[popUpThemeId], 0x400, 0x21D);
+    CallWindowFunction(popupWindowId, DrawMapNamePopUpFrame);
+    if (gMapHeader.weather == WEATHER_UNDERWATER_BUBBLES)
+        LoadPalette(sMapPopUp_Palette_Underwater, BG_PLTT_ID(14), sizeof(sMapPopUp_Palette_Underwater));
     else
-    {
-        popUpThemeId = sMapSectionToThemeId[regionMapSectionId];
-        LoadBgTiles(GetWindowAttribute(popupWindowId, WINDOW_BG), sMapPopUp_OutlineTable[popUpThemeId], 0x400, 0x21D);
-        CallWindowFunction(popupWindowId, DrawMapNamePopUpFrame);
-        if (gMapHeader.weather == WEATHER_UNDERWATER_BUBBLES)
-            LoadPalette(sMapPopUp_Palette_Underwater, BG_PLTT_ID(14), sizeof(sMapPopUp_Palette_Underwater));
-        else
-            LoadPalette(sMapPopUp_PaletteTable[popUpThemeId], BG_PLTT_ID(14), sizeof(sMapPopUp_PaletteTable[0]));
-        BlitBitmapToWindow(popupWindowId, sMapPopUp_Table[popUpThemeId], 0, 0, 80, 24);
-    }
+        LoadPalette(sMapPopUp_PaletteTable[popUpThemeId], BG_PLTT_ID(14), sizeof(sMapPopUp_PaletteTable[0]));
+    BlitBitmapToWindow(popupWindowId, sMapPopUp_Table[popUpThemeId], 0, 0, 80, 24);
+#endif
 }
