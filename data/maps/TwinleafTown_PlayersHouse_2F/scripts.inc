@@ -340,7 +340,7 @@ TwinleafTown_PlayersHouse_2F_EventScript_GameCube::
 
 TwinleafTown_PlayersHouse_2F_Text_RowanTvOutro1:
 	.string "That concludes our special program,\n"
-	.string "\"Let's Ask Prof. Rowan!\"$"
+	.string "“Let's Ask Prof. Rowan!”$"
 
 TwinleafTown_PlayersHouse_2F_Text_RowanTvOutro2:
 	.string "Brought to you by Jubilife TV on\n"
