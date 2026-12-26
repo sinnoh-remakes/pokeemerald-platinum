@@ -2,7 +2,7 @@
   "map_sections": [
     {
       "id": "MAPSEC_TWINLEAF_TOWN",
-      "name": "TWINLEAF TOWN",
+      "name": "Twinleaf Town",
       "x": 2,
       "y": 14,
       "width": 1,
@@ -10,7 +10,7 @@
     },
     {
       "id": "MAPSEC_SANDGEM_TOWN",
-      "name": "SANDGEM TOWN",
+      "name": "Sandgem Town",
       "x": 4,
       "y": 13,
       "width": 1,
@@ -18,7 +18,7 @@
     },
     {
       "id": "MAPSEC_JUBILIFE_CITY",
-      "name": "JUBILIFE CITY",
+      "name": "Jubilife City",
       "x": 3,
       "y": 11,
       "width": 2,
@@ -26,7 +26,7 @@
     },
     {
       "id": "MAPSEC_OREBURGH_CITY",
-      "name": "OREBURGH CITY",
+      "name": "Oreburgh City",
       "x": 7,
       "y": 11,
       "width": 1,
@@ -34,7 +34,7 @@
     },
     {
       "id": "MAPSEC_FLOAROMA_TOWN",
-      "name": "FLOAROMA TOWN",
+      "name": "Floaroma Town",
       "x": 4,
       "y": 8,
       "width": 1,
@@ -42,7 +42,7 @@
     },
     {
       "id": "MAPSEC_ETERNA_CITY",
-      "name": "ETERNA CITY",
+      "name": "Eterna City",
       "x": 7,
       "y": 6,
       "width": 2,
@@ -50,7 +50,7 @@
     },
     {
       "id": "MAPSEC_ROUTE_201",
-      "name": "ROUTE 201",
+      "name": "Route 201",
       "x": 2,
       "y": 13,
       "width": 2,
@@ -58,7 +58,7 @@
     },
     {
       "id": "MAPSEC_ROUTE_202",
-      "name": "ROUTE 202",
+      "name": "Route 202",
       "x": 4,
       "y": 12,
       "width": 1,
@@ -66,7 +66,7 @@
     },
     {
       "id": "MAPSEC_ROUTE_203",
-      "name": "ROUTE 203",
+      "name": "Route 203",
       "x": 5,
       "y": 11,
       "width": 2,
@@ -74,7 +74,7 @@
     },
     {
       "id": "MAPSEC_ROUTE_204",
-      "name": "ROUTE 204",
+      "name": "Route 204",
       "x": 4,
       "y": 9,
       "width": 1,
@@ -82,7 +82,7 @@
     },
     {
       "id": "MAPSEC_ROUTE_205_NORTH",
-      "name": "ROUTE 205",
+      "name": "Route 205",
       "x": 5,
       "y": 6,
       "width": 2,
@@ -90,7 +90,7 @@
     },
     {
       "id": "MAPSEC_ROUTE_205_SOUTH",
-      "name": "ROUTE 205",
+      "name": "Route 205",
       "x": 5,
       "y": 6,
       "width": 2,
@@ -98,7 +98,7 @@
     },
     {
       "id": "MAPSEC_ROUTE_206",
-      "name": "ROUTE 206",
+      "name": "Route 206",
       "x": 7,
       "y": 8,
       "width": 1,
@@ -106,7 +106,7 @@
     },
     {
       "id": "MAPSEC_ROUTE_207",
-      "name": "ROUTE 207",
+      "name": "Route 207",
       "x": 7,
       "y": 10,
       "width": 2,
@@ -114,7 +114,7 @@
     },
     {
       "id": "MAPSEC_ROUTE_211_WEST",
-      "name": "ROUTE 211",
+      "name": "Route 211",
       "x": 9,
       "y": 6,
       "width": 3,
@@ -122,7 +122,7 @@
     },
     {
       "id": "MAPSEC_ROUTE_219",
-      "name": "ROUTE 219",
+      "name": "Route 219",
       "x": 4,
       "y": 14,
       "width": 1,
@@ -130,7 +130,7 @@
     },
     {
       "id": "MAPSEC_CYCLING_ROAD",
-      "name": "CYCLING ROAD",
+      "name": "Cycling Road",
       "x": 7,
       "y": 8,
       "width": 1,
@@ -138,7 +138,7 @@
     },
     {
       "id": "MAPSEC_OREBURGH_GATE",
-      "name": "OREBURGH GATE",
+      "name": "Oreburgh Gate",
       "x": 6,
       "y": 11,
       "width": 1,
@@ -146,7 +146,7 @@
     },
     {
       "id": "MAPSEC_OREBURGH_MINE",
-      "name": "OREBURGH MINE",
+      "name": "Oreburgh Mine",
       "x": 7,
       "y": 12,
       "width": 1,
@@ -154,7 +154,7 @@
     },
     {
       "id": "MAPSEC_RAVAGED_PATH",
-      "name": "RAVAGED PATH",
+      "name": "Ravaged Path",
       "x": 4,
       "y": 10,
       "width": 1,
@@ -162,7 +162,7 @@
     },
     {
       "id": "MAPSEC_MT_CORONET_NORTH",
-      "name": "MT CORONET",
+      "name": "Mt Coronet",
       "x": 10,
       "y": 3,
       "width": 1,
@@ -170,7 +170,7 @@
     },
     {
       "id": "MAPSEC_MT_CORONET",
-      "name": "MT CORONET",
+      "name": "Mt Coronet",
       "x": 8,
       "y": 9,
       "width": 2,
@@ -178,7 +178,7 @@
     },
     {
       "id": "MAPSEC_MT_CORONET_SOUTH",
-      "name": "MT CORONET",
+      "name": "Mt Coronet",
       "x": 8,
       "y": 10,
       "width": 1,
@@ -186,7 +186,7 @@
     },
     {
       "id": "MAPSEC_LAKE_VERITY",
-      "name": "LAKE VERITY",
+      "name": "Lake Verity",
       "x": 0,
       "y": 13,
       "width": 2,
@@ -194,7 +194,7 @@
     },
     {
       "id": "MAPSEC_LAKEFRONT_VERITY",
-      "name": "VERITY LAKEFRONT",
+      "name": "Verity Lakefront",
       "x": 1,
       "y": 13,
       "width": 1,
@@ -202,7 +202,7 @@
     },
     {
       "id": "MAPSEC_VALLEY_WINDWORKS",
-      "name": "VALLEY WINDWORKS",
+      "name": "Valley Windworks",
       "x": 5,
       "y": 8,
       "width": 1,
@@ -210,7 +210,7 @@
     },
     {
       "id": "MAPSEC_FLOAROMA_MEADOW",
-      "name": "FLOAROMA MEADOW",
+      "name": "Floaroma Meadow",
       "x": 4,
       "y": 7,
       "width": 1,
@@ -218,7 +218,7 @@
     },
     {
       "id": "MAPSEC_ETERNA_FOREST",
-      "name": "ETERNA FOREST",
+      "name": "Eterna Forest",
       "x": 5,
       "y": 6,
       "width": 1,
@@ -226,7 +226,7 @@
     },
     {
       "id": "MAPSEC_HEARTHOME_CITY",
-      "name": "HEARTHOME CITY",
+      "name": "Hearthome City",
       "x": 11,
       "y": 10,
       "width": 2,
@@ -234,7 +234,7 @@
     },
     {
       "id": "MAPSEC_SOLACEON_TOWN",
-      "name": "SOLACEON TOWN",
+      "name": "Solaceon Town",
       "x": 14,
       "y": 8,
       "width": 1,
@@ -242,7 +242,7 @@
     },
     {
       "id": "MAPSEC_CELESTIC_TOWN",
-      "name": "CELESTIC TOWN",
+      "name": "Celestic Town",
       "x": 12,
       "y": 6,
       "width": 1,
@@ -250,7 +250,7 @@
     },
     {
       "id": "MAPSEC_VEILSTONE_CITY",
-      "name": "VEILSTONE CITY",
+      "name": "Veilstone City",
       "x": 17,
       "y": 7,
       "width": 1,
@@ -258,7 +258,7 @@
     },
     {
       "id": "MAPSEC_PASTORIA_CITY",
-      "name": "PASTORIA CITY",
+      "name": "Pastoria City",
       "x": 14,
       "y": 13,
       "width": 2,
@@ -266,7 +266,7 @@
     },
     {
       "id": "MAPSEC_CANALAVE_CITY",
-      "name": "CANALAVE CITY",
+      "name": "Canalave City",
       "x": 0,
       "y": 10,
       "width": 1,
@@ -274,7 +274,7 @@
     },
     {
       "id": "MAPSEC_SNOWPOINT_CITY",
-      "name": "SNOWPOINT CITY",
+      "name": "Snowpoint City",
       "x": 10,
       "y": 0,
       "width": 1,
@@ -282,7 +282,7 @@
     },
     {
       "id": "MAPSEC_SUNYSHORE_CITY",
-      "name": "SUNYSHORE CITY",
+      "name": "Sunyshore City",
       "x": 20,
       "y": 11,
       "width": 2,
@@ -290,7 +290,7 @@
     },
     {
       "id": "MAPSEC_ROUTE_205",
-      "name": "ROUTE 205",
+      "name": "Route 205",
       "x": 5,
       "y": 6,
       "width": 2,
@@ -298,7 +298,7 @@
     },
     {
       "id": "MAPSEC_ROUTE_208",
-      "name": "ROUTE 208",
+      "name": "Route 208",
       "x": 10,
       "y": 10,
       "width": 1,
@@ -306,7 +306,7 @@
     },
     {
       "id": "MAPSEC_ROUTE_209",
-      "name": "ROUTE 209",
+      "name": "Route 209",
       "x": 13,
       "y": 9,
       "width": 2,
@@ -314,7 +314,7 @@
     },
     {
       "id": "MAPSEC_ROUTE_210",
-      "name": "ROUTE 210",
+      "name": "Route 210",
       "x": 13,
       "y": 6,
       "width": 2,
@@ -322,7 +322,7 @@
     },
     {
       "id": "MAPSEC_ROUTE_211",
-      "name": "ROUTE 211",
+      "name": "Route 211",
       "x": 9,
       "y": 6,
       "width": 3,
@@ -330,7 +330,7 @@
     },
     {
       "id": "MAPSEC_ROUTE_212",
-      "name": "ROUTE 212",
+      "name": "Route 212",
       "x": 11,
       "y": 11,
       "width": 3,
@@ -338,7 +338,7 @@
     },
     {
       "id": "MAPSEC_ROUTE_213",
-      "name": "ROUTE 213",
+      "name": "Route 213",
       "x": 16,
       "y": 13,
       "width": 2,
@@ -346,7 +346,7 @@
     },
     {
       "id": "MAPSEC_ROUTE_214",
-      "name": "ROUTE 214",
+      "name": "Route 214",
       "x": 17,
       "y": 9,
       "width": 1,
@@ -354,7 +354,7 @@
     },
     {
       "id": "MAPSEC_ROUTE_215",
-      "name": "ROUTE 215",
+      "name": "Route 215",
       "x": 15,
       "y": 7,
       "width": 2,
@@ -362,7 +362,7 @@
     },
     {
       "id": "MAPSEC_ROUTE_216",
-      "name": "ROUTE 216",
+      "name": "Route 216",
       "x": 8,
       "y": 3,
       "width": 2,
@@ -370,7 +370,7 @@
     },
     {
       "id": "MAPSEC_ROUTE_217",
-      "name": "ROUTE 217",
+      "name": "Route 217",
       "x": 8,
       "y": 1,
       "width": 1,
@@ -378,7 +378,7 @@
     },
     {
       "id": "MAPSEC_ROUTE_218",
-      "name": "ROUTE 218",
+      "name": "Route 218",
       "x": 1,
       "y": 11,
       "width": 2,
@@ -386,7 +386,7 @@
     },
     {
       "id": "MAPSEC_ROUTE_220",
-      "name": "ROUTE 220",
+      "name": "Route 220",
       "x": 5,
       "y": 14,
       "width": 1,
@@ -394,7 +394,7 @@
     },
     {
       "id": "MAPSEC_ROUTE_221",
-      "name": "ROUTE 221",
+      "name": "Route 221",
       "x": 6,
       "y": 14,
       "width": 1,
@@ -402,7 +402,7 @@
     },
     {
       "id": "MAPSEC_ROUTE_222",
-      "name": "ROUTE 222",
+      "name": "Route 222",
       "x": 18,
       "y": 11,
       "width": 2,
@@ -410,7 +410,7 @@
     },
     {
       "id": "MAPSEC_ROUTE_223",
-      "name": "ROUTE 223",
+      "name": "Route 223",
       "x": 21,
       "y": 9,
       "width": 1,
@@ -418,7 +418,7 @@
     },
     {
       "id": "MAPSEC_ROUTE_224",
-      "name": "ROUTE 224",
+      "name": "Route 224",
       "x": 22,
       "y": 6,
       "width": 1,
@@ -426,7 +426,7 @@
     },
     {
       "id": "MAPSEC_ROUTE_225",
-      "name": "ROUTE 225",
+      "name": "Route 225",
       "x": 15,
       "y": 1,
       "width": 1,
@@ -434,7 +434,7 @@
     },
     {
       "id": "MAPSEC_ROUTE_226",
-      "name": "ROUTE 226",
+      "name": "Route 226",
       "x": 17,
       "y": 1,
       "width": 1,
@@ -442,7 +442,7 @@
     },
     {
       "id": "MAPSEC_ROUTE_227",
-      "name": "ROUTE 227",
+      "name": "Route 227",
       "x": 18,
       "y": 1,
       "width": 1,
@@ -450,7 +450,7 @@
     },
     {
       "id": "MAPSEC_ROUTE_228",
-      "name": "ROUTE 228",
+      "name": "Route 228",
       "x": 19,
       "y": 1,
       "width": 1,
@@ -458,7 +458,7 @@
     },
     {
       "id": "MAPSEC_ROUTE_229",
-      "name": "ROUTE 229",
+      "name": "Route 229",
       "x": 19,
       "y": 3,
       "width": 2,
@@ -466,7 +466,7 @@
     },
     {
       "id": "MAPSEC_ROUTE_230",
-      "name": "ROUTE 230",
+      "name": "Route 230",
       "x": 16,
       "y": 3,
       "width": 3,
@@ -474,7 +474,7 @@
     },
     {
       "id": "MAPSEC_FIGHT_AREA",
-      "name": "FIGHT AREA",
+      "name": "Fight Area",
       "x": 15,
       "y": 3,
       "width": 1,
@@ -482,7 +482,7 @@
     },
     {
       "id": "MAPSEC_SURVIVAL_AREA",
-      "name": "SURVIVAL AREA",
+      "name": "Survival Area",
       "x": 16,
       "y": 1,
       "width": 1,
@@ -490,7 +490,7 @@
     },
     {
       "id": "MAPSEC_RESORT_AREA",
-      "name": "RESORT AREA",
+      "name": "Resort Area",
       "x": 20,
       "y": 4,
       "width": 1,
@@ -498,7 +498,7 @@
     },
     {
       "id": "MAPSEC_LAKE_VALOR",
-      "name": "LAKE VALOR",
+      "name": "Lake Valor",
       "x": 16,
       "y": 11,
       "width": 2,
@@ -506,7 +506,7 @@
     },
     {
       "id": "MAPSEC_LAKE_ACUITY",
-      "name": "LAKE ACUITY",
+      "name": "Lake Acuity",
       "x": 8,
       "y": 0,
       "width": 2,
@@ -514,7 +514,7 @@
     },
     {
       "id": "MAPSEC_FUEGO_IRONWORKS",
-      "name": "FUEGO IRONWORKS",
+      "name": "Fuego Ironworks",
       "x": 3,
       "y": 8,
       "width": 1,
@@ -522,7 +522,7 @@
     },
     {
       "id": "MAPSEC_OLD_CHATEAU",
-      "name": "OLD CHATEAU",
+      "name": "Old Chateau",
       "x": 5,
       "y": 6,
       "width": 1,
@@ -530,7 +530,7 @@
     },
     {
       "id": "MAPSEC_WAYWARD_CAVE",
-      "name": "WAYWARD CAVE",
+      "name": "Wayward Cave",
       "x": 6,
       "y": 9,
       "width": 1,
@@ -538,7 +538,7 @@
     },
     {
       "id": "MAPSEC_MT_STARK",
-      "name": "STARK MOUNTAIN",
+      "name": "Stark Mountain",
       "x": 18,
       "y": 0,
       "width": 1,
@@ -546,7 +546,7 @@
     },
     {
       "id": "MAPSEC_IRON_ISLAND",
-      "name": "IRON ISLAND",
+      "name": "Iron Island",
       "x": 1,
       "y": 5,
       "width": 1,
@@ -554,7 +554,7 @@
     },
     {
       "id": "MAPSEC_VERITY_LAKEFRONT",
-      "name": "VERITY LAKEFRONT",
+      "name": "Verity Lakefront",
       "x": 1,
       "y": 13,
       "width": 1,
@@ -562,7 +562,7 @@
     },
     {
       "id": "MAPSEC_VALOR_LAKEFRONT",
-      "name": "VALOR LAKEFRONT",
+      "name": "Valor Lakefront",
       "x": 17,
       "y": 11,
       "width": 1,
@@ -570,7 +570,7 @@
     },
     {
       "id": "MAPSEC_ACUITY_LAKEFRONT",
-      "name": "ACUITY LAKEFRONT",
+      "name": "Acuity Lakefront",
       "x": 9,
       "y": 0,
       "width": 1,
@@ -578,7 +578,7 @@
     },
     {
       "id": "MAPSEC_POKEMON_LEAGUE",
-      "name": "POKEMON LEAGUE",
+      "name": "Pokemon League",
       "x": 21,
       "y": 7,
       "width": 1,
@@ -586,7 +586,7 @@
     },
     {
       "id": "MAPSEC_SOLACEON_RUINS",
-      "name": "SOLACEON RUINS",
+      "name": "Solaceon Ruins",
       "x": 14,
       "y": 8,
       "width": 1,
@@ -594,7 +594,7 @@
     },
     {
       "id": "MAPSEC_GREAT_MARSH",
-      "name": "GREAT MARSH",
+      "name": "Great Marsh",
       "x": 14,
       "y": 12,
       "width": 1,
@@ -602,7 +602,7 @@
     },
     {
       "id": "MAPSEC_TROPHY_GARDEN",
-      "name": "TROPHY GARDEN",
+      "name": "Trophy Garden",
       "x": 13,
       "y": 12,
       "width": 1,
@@ -610,7 +610,7 @@
     },
     {
       "id": "MAPSEC_POKEMON_MANSION",
-      "name": "POK\u00e9MON MANSION",
+      "name": "Pokémon Mansion",
       "x": 12,
       "y": 12,
       "width": 1,
@@ -618,7 +618,7 @@
     },
     {
       "id": "MAPSEC_AMITY_SQUARE",
-      "name": "AMITY SQUARE",
+      "name": "Amity Square",
       "x": 12,
       "y": 10,
       "width": 1,
@@ -626,7 +626,7 @@
     },
     {
       "id": "MAPSEC_GALACTIC_HQ",
-      "name": "GALACTIC HQ",
+      "name": "Galactic HQ",
       "x": 17,
       "y": 7,
       "width": 1,
@@ -634,7 +634,7 @@
     },
     {
       "id": "MAPSEC_LOST_TOWER",
-      "name": "LOST TOWER",
+      "name": "Lost Tower",
       "x": 14,
       "y": 9,
       "width": 1,
@@ -642,7 +642,7 @@
     },
     {
       "id": "MAPSEC_SNOWPOINT_TEMPLE",
-      "name": "SNOWPOINT TEMPLE",
+      "name": "Snowpoint Temple",
       "x": 10,
       "y": 0,
       "width": 1,
@@ -650,7 +650,7 @@
     },
     {
       "id": "MAPSEC_SPEAR_PILLAR",
-      "name": "SPEAR PILLAR",
+      "name": "Spear Pillar",
       "x": 10,
       "y": 3,
       "width": 1,
@@ -658,7 +658,7 @@
     },
     {
       "id": "MAPSEC_HALL_OF_ORIGIN",
-      "name": "HALL OF ORIGIN",
+      "name": "Hall of Origin",
       "x": 10,
       "y": 3,
       "width": 1,
@@ -666,7 +666,7 @@
     },
     {
       "id": "MAPSEC_SENDOFF_SPRING",
-      "name": "SENDOFF SPRING",
+      "name": "Sendoff Spring",
       "x": 18,
       "y": 9,
       "width": 1,
@@ -674,7 +674,7 @@
     },
     {
       "id": "MAPSEC_TURNBACK_CAVE",
-      "name": "TURNBACK CAVE",
+      "name": "Turnback Cave",
       "x": 18,
       "y": 9,
       "width": 1,
@@ -682,7 +682,7 @@
     },
     {
       "id": "MAPSEC_SPRING_PATH",
-      "name": "SPRING PATH",
+      "name": "Spring Path",
       "x": 18,
       "y": 9,
       "width": 1,
@@ -690,7 +690,7 @@
     },
     {
       "id": "MAPSEC_FULLMOON_ISLAND",
-      "name": "FULLMOON ISLAND",
+      "name": "Fullmoon Island",
       "x": 1,
       "y": 7,
       "width": 1,
@@ -698,7 +698,7 @@
     },
     {
       "id": "MAPSEC_NEWMOON_ISLAND",
-      "name": "NEWMOON ISLAND",
+      "name": "Newmoon Island",
       "x": 4,
       "y": 2,
       "width": 1,
@@ -706,7 +706,7 @@
     },
     {
       "id": "MAPSEC_SEABREAK_PATH",
-      "name": "SEABREAK PATH",
+      "name": "Seabreak Path",
       "x": 22,
       "y": 5,
       "width": 1,
@@ -714,7 +714,7 @@
     },
     {
       "id": "MAPSEC_FLOWER_PARADISE",
-      "name": "FLOWER PARADISE",
+      "name": "Flower Paradise",
       "x": 22,
       "y": 4,
       "width": 1,
@@ -722,7 +722,7 @@
     },
     {
       "id": "MAPSEC_MANIAC_TUNNEL",
-      "name": "MANIAC TUNNEL",
+      "name": "Maniac Tunnel",
       "x": 16,
       "y": 9,
       "width": 1,
@@ -730,7 +730,7 @@
     },
     {
       "id": "MAPSEC_IRON_RUINS",
-      "name": "IRON RUINS",
+      "name": "Iron Ruins",
       "x": 1,
       "y": 5,
       "width": 1,
@@ -738,7 +738,7 @@
     },
     {
       "id": "MAPSEC_ICEBERG_RUINS",
-      "name": "ICEBERG RUINS",
+      "name": "Iceberg Ruins",
       "x": 9,
       "y": 3,
       "width": 1,
@@ -746,7 +746,7 @@
     },
     {
       "id": "MAPSEC_ROCK_PEAK_RUINS",
-      "name": "ROCK PEAK RUINS",
+      "name": "Rock Peak Ruins",
       "x": 19,
       "y": 2,
       "width": 1,
@@ -784,7 +784,7 @@
     },
     {
       "id": "MAPSEC_PAL_PARK",
-      "name": "PAL PARK",
+      "name": "Pal Park",
       "x": 7,
       "y": 14,
       "width": 1,
@@ -792,7 +792,7 @@
     },
     {
       "id": "MAPSEC_DISTORTION_WORLD",
-      "name": "DISTORTION WORLD",
+      "name": "Distortion World",
       "x": 18,
       "y": 9,
       "width": 1,
@@ -800,7 +800,7 @@
     },
     {
       "id": "MAPSEC_GLOBAL_TERMINAL",
-      "name": "GLOBAL TERMINAL",
+      "name": "Global Terminal",
       "x": 3,
       "y": 11,
       "width": 1,
