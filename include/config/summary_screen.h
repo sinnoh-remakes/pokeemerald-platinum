@@ -2,7 +2,9 @@
 #define GUARD_CONFIG_SUMMARY_SCREEN_H
 
 // Settings
+#define P_SUMMARY_SCREEN_MOVE_NAMES_ALL_CAPS TRUE // If TRUE, displays move names in all caps on the Summary Screen.
 #define P_SUMMARY_SCREEN_NATURE_COLORS   FALSE   // If TRUE, nature-based stat boosts and reductions will be red and blue in the summary screen.
+#define P_SUMMARY_SCREEN_NATURE_ARROWS   FALSE   // If TRUE, displays arrows showing nature-based stat boosts and reductions.
 #define P_SUMMARY_SCREEN_RENAME          FALSE   // If TRUE, an option to change Pokémon nicknames replaces the cancel prompt on the summary screen info page.
 
 // IV/EV settings
