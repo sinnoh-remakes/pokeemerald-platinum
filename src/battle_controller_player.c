@@ -2657,34 +2657,7 @@ static void PlayerHandlePause(enum BattlerId battler)
 
 
 
-static const u8 sBattleMenuMosaicOutSizes[] = {1, 3, 6};
-static const u8 sBattleMenuMosaicInSizes[] = {3, 1, 0};
-static u8 sBattleMenuMosaicStep;
 static bool8 sBattleMoveMenuVisible;
-
-static void SetBattleMenuObjMosaicSize(u8 size)
-{
-    u16 mosaic = GetGpuReg(REG_OFFSET_MOSAIC);
-
-    mosaic = (mosaic & 0x00FF)
-           | ((size & 0xF) << 8)
-           | ((size & 0xF) << 12);
-    SetGpuReg(REG_OFFSET_MOSAIC, mosaic);
-}
-
-static void SetBattleActionMenuMosaic(bool8 mosaic)
-{
-    s32 i;
-
-    for (i = 0; i < ARRAY_COUNT(sBattleActionButtonSpriteIds); i++)
-    {
-        if (IsBattleActionButtonSpriteActive(sBattleActionButtonSpriteIds[i], i))
-            gSprites[sBattleActionButtonSpriteIds[i]].oam.mosaic = mosaic;
-    }
-
-    if (IsBattleActionMenuSpriteActive(sBattleActionCursorSpriteId, &sBattleActionCursorSpriteTemplate))
-        gSprites[sBattleActionCursorSpriteId].oam.mosaic = mosaic;
-}
 
 static void FinishBattleActionMenuInput(enum BattlerId battler)
 {
@@ -2710,78 +2683,10 @@ static void FinishBattleActionMenuInput(enum BattlerId battler)
     gBattlerControllerFuncs[battler] = HandleInputChooseAction;
 }
 
-static void HandleBattleActionMenuMosaicIn(enum BattlerId battler)
-{
-    if (sBattleMenuMosaicStep < ARRAY_COUNT(sBattleMenuMosaicInSizes))
-    {
-        SetBattleMenuObjMosaicSize(sBattleMenuMosaicInSizes[sBattleMenuMosaicStep++]);
-
-        if (sBattleMenuMosaicStep == ARRAY_COUNT(sBattleMenuMosaicInSizes))
-        {
-            SetBattleActionMenuMosaic(FALSE);
-            SetBattleMenuObjMosaicSize(0);
-            FinishBattleActionMenuInput(battler);
-        }
-    }
-}
-
-static void HandleBattleMoveMenuMosaicOutForAction(enum BattlerId battler)
-{
-    if (sBattleMenuMosaicStep < ARRAY_COUNT(sBattleMenuMosaicOutSizes))
-    {
-        SetBattleMenuObjMosaicSize(sBattleMenuMosaicOutSizes[sBattleMenuMosaicStep++]);
-        return;
-    }
-
-    BattleMoveSelection_SetMosaic(FALSE);
-    SetBattleMenuObjMosaicSize(0);
-
-    HideMoveSelectionCategoryIcon();
-    HideGimmickTriggerSprite();
-    TryToHideMoveInfoWindow();
-    BattleMoveSelection_Hide();
-    ClearMoveSelectionWindows();
-    sBattleMoveMenuVisible = FALSE;
-
-    gBattle_BG0_X = 0;
-    gBattle_BG0_Y = DISPLAY_HEIGHT;
-    ShowBattleActionMenuSprites();
-    ActionSelectionCreateCursorAt(gActionSelectionCursor[battler], 0);
-
-    SetBattleActionMenuMosaic(TRUE);
-    SetBattleMenuObjMosaicSize(sBattleMenuMosaicOutSizes[ARRAY_COUNT(sBattleMenuMosaicOutSizes) - 1]);
-    sBattleMenuMosaicStep = 0;
-    gBattlerControllerFuncs[battler] = HandleBattleActionMenuMosaicIn;
-}
-
-static void HandleBattleMoveSelectionMosaicIn(enum BattlerId battler)
-{
-    if (sBattleMenuMosaicStep < ARRAY_COUNT(sBattleMenuMosaicInSizes))
-    {
-        SetBattleMenuObjMosaicSize(sBattleMenuMosaicInSizes[sBattleMenuMosaicStep++]);
-
-        if (sBattleMenuMosaicStep == ARRAY_COUNT(sBattleMenuMosaicInSizes))
-        {
-            BattleMoveSelection_SetMosaic(FALSE);
-            SetBattleMenuObjMosaicSize(0);
-            gBattlerControllerFuncs[battler] = HandleInputChooseMove;
-        }
-    }
-}
-
 static void HandleChooseActionAfterDma3(enum BattlerId battler)
 {
     if (!IsDma3ManagerBusyWithBgCopy() && !gPaletteFade.active)
     {
-        if (IsPlatinumActionMenuEnabled() && sBattleMoveMenuVisible)
-        {
-            BattleMoveSelection_SetMosaic(TRUE);
-            SetBattleMenuObjMosaicSize(sBattleMenuMosaicOutSizes[0]);
-            sBattleMenuMosaicStep = 1;
-            gBattlerControllerFuncs[battler] = HandleBattleMoveMenuMosaicOutForAction;
-            return;
-        }
-
         HideMoveSelectionCategoryIcon();
         HideGimmickTriggerSprite();
         TryToHideMoveInfoWindow();
@@ -2879,22 +2784,11 @@ void HandleChooseMoveAfterDma3(enum BattlerId battler)
         gBattle_BG0_X = 0;
         gBattle_BG0_Y = DISPLAY_HEIGHT * 2;
 
+        BattleMoveSelection_SetVisible(TRUE);
+        MoveSelectionDisplayMoveType(battler);
         if (IsPlatinumActionMenuEnabled())
-        {
-            BattleMoveSelection_SetMosaic(TRUE);
-            SetBattleMenuObjMosaicSize(sBattleMenuMosaicOutSizes[ARRAY_COUNT(sBattleMenuMosaicOutSizes) - 1]);
-            BattleMoveSelection_SetVisible(TRUE);
-            MoveSelectionDisplayMoveType(battler);
             sBattleMoveMenuVisible = TRUE;
-            sBattleMenuMosaicStep = 0;
-            gBattlerControllerFuncs[battler] = HandleBattleMoveSelectionMosaicIn;
-        }
-        else
-        {
-            BattleMoveSelection_SetVisible(TRUE);
-            MoveSelectionDisplayMoveType(battler);
-            gBattlerControllerFuncs[battler] = HandleInputChooseMove;
-        }
+        gBattlerControllerFuncs[battler] = HandleInputChooseMove;
     }
 }
 
@@ -2953,21 +2847,6 @@ static void HandleChooseMoveAfterActionMenuHidden(enum BattlerId battler)
 
 
 
-static void HandleBattleActionMenuMosaicOutForMove(enum BattlerId battler)
-{
-    if (sBattleMenuMosaicStep < ARRAY_COUNT(sBattleMenuMosaicOutSizes))
-    {
-        SetBattleMenuObjMosaicSize(sBattleMenuMosaicOutSizes[sBattleMenuMosaicStep++]);
-        return;
-    }
-
-    SetBattleActionMenuMosaic(FALSE);
-    SetBattleMenuObjMosaicSize(0);
-    HideBattleActionMenuSpritesForMoveSelection();
-    sBattleActionMenuHiddenVBlankCounter = gMain.vblankCounter1;
-    gBattlerControllerFuncs[battler] = HandleChooseMoveAfterActionMenuHidden;
-}
-
 void PlayerHandleChooseMove(enum BattlerId battler)
 {
     if (gBattleTypeFlags & BATTLE_TYPE_PALACE)
@@ -2980,21 +2859,9 @@ void PlayerHandleChooseMove(enum BattlerId battler)
         InitMoveSelectionsVarsAndStrings(battler);
         gBattleStruct->gimmick.playerSelect = FALSE;
 
-        if (IsPlatinumActionMenuEnabled()
-         && sBattleActionMenuSpritesActive
-         && sBattleActionMenuIsVisible)
-        {
-            SetBattleActionMenuMosaic(TRUE);
-            SetBattleMenuObjMosaicSize(sBattleMenuMosaicOutSizes[0]);
-            sBattleMenuMosaicStep = 1;
-            gBattlerControllerFuncs[battler] = HandleBattleActionMenuMosaicOutForMove;
-        }
-        else
-        {
-            HideBattleActionMenuSpritesForMoveSelection();
-            sBattleActionMenuHiddenVBlankCounter = gMain.vblankCounter1;
-            gBattlerControllerFuncs[battler] = HandleChooseMoveAfterActionMenuHidden;
-        }
+        HideBattleActionMenuSpritesForMoveSelection();
+        sBattleActionMenuHiddenVBlankCounter = gMain.vblankCounter1;
+        gBattlerControllerFuncs[battler] = HandleChooseMoveAfterActionMenuHidden;
     }
 }
 

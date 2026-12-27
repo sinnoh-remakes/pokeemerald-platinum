@@ -764,46 +764,6 @@ void BattleMoveSelection_SetVisible(bool8 visible)
     }
 }
 
-void BattleMoveSelection_SetMosaic(bool8 mosaic)
-{
-    u32 i;
-    u32 j;
-
-    for (i = 0; i < MAX_MON_MOVES; i++)
-    {
-        for (j = 0; j < 2; j++)
-        {
-            u8 spriteId = sMoveSelectionButtonSpriteIds[i][j];
-
-            if (spriteId < MAX_SPRITES && gSprites[spriteId].inUse)
-                gSprites[spriteId].oam.mosaic = mosaic;
-        }
-    }
-
-    for (i = 0; i < MOVE_SELECTION_WINDOW_PIECE_COUNT; i++)
-    {
-        u8 spriteId = sMoveSelectionWindowSpriteIds[i];
-
-        if (spriteId < MAX_SPRITES && gSprites[spriteId].inUse)
-            gSprites[spriteId].oam.mosaic = mosaic;
-    }
-
-    for (i = 0; i < 2; i++)
-    {
-        u8 spriteId = sMoveSelectionCursorSpriteIds[i];
-
-        if (spriteId < MAX_SPRITES && gSprites[spriteId].inUse)
-            gSprites[spriteId].oam.mosaic = mosaic;
-    }
-
-    if (gCategoryIconSpriteId < MAX_SPRITES && gSprites[gCategoryIconSpriteId].inUse)
-        gSprites[gCategoryIconSpriteId].oam.mosaic = mosaic;
-}
-
-
-
-
-
 bool8 BattleMoveSelection_Show(const enum Type types[MAX_MON_MOVES], u8 cursorPosition)
 {
     bool8 neededTypes[MOVE_SELECTION_TYPE_COUNT] = {FALSE};
