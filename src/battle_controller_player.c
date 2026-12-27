@@ -2657,8 +2657,6 @@ static void PlayerHandlePause(enum BattlerId battler)
 
 
 
-static bool8 sBattleMoveMenuVisible;
-
 static void FinishBattleActionMenuInput(enum BattlerId battler)
 {
     if (gBattleStruct->aiDelayTimer != 0)
@@ -2692,7 +2690,6 @@ static void HandleChooseActionAfterDma3(enum BattlerId battler)
         TryToHideMoveInfoWindow();
         BattleMoveSelection_Hide();
         ClearMoveSelectionWindows();
-        sBattleMoveMenuVisible = FALSE;
 
         gBattle_BG0_X = 0;
         gBattle_BG0_Y = DISPLAY_HEIGHT;
@@ -2786,8 +2783,6 @@ void HandleChooseMoveAfterDma3(enum BattlerId battler)
 
         BattleMoveSelection_SetVisible(TRUE);
         MoveSelectionDisplayMoveType(battler);
-        if (IsPlatinumActionMenuEnabled())
-            sBattleMoveMenuVisible = TRUE;
         gBattlerControllerFuncs[battler] = HandleInputChooseMove;
     }
 }
