@@ -1011,12 +1011,11 @@ JubilifeCity_EventScript_ClownGrow::
 	goto_if_eq VAR_JUBILIFE_CITY_STATE, 1, JubilifeCity_EventScript_ClownStickAround
 	goto_if_set FLAG_JUBILIFE_CLOWN_GROW, JubilifeCity_EventScript_ClownGrowDone
 	msgbox JubilifeCity_Text_ClownGrowQuestion, MSGBOX_YESNO
-	@ FODO: Play incorrect answer sound
+	waitse @ Do not get rid of the delays in those 3 scripts. Otherwise the sound that plays after choosing yes/no will completely overshadow SE_SUCCESS or SE_FAILURE
 	goto_if_eq VAR_RESULT, NO, JubilifeCity_EventScript_WrongAnswer
-	@ FODO: Play correct answer sound
+	playse SE_SUCCESS
 	msgbox JubilifeCity_Text_ClownGrowExplain, MSGBOX_DEFAULT
-	@ FODO: Implement Poketch ticket system
-	giveitem ITEM_POTION
+	giveitem ITEM_COUPON_1
 	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_ShowBagIsFull
 	setflag FLAG_JUBILIFE_CLOWN_GROW
 	release
@@ -1028,12 +1027,11 @@ JubilifeCity_EventScript_ClownItem::
 	goto_if_eq VAR_JUBILIFE_CITY_STATE, 1, JubilifeCity_EventScript_ClownStickAround
 	goto_if_set FLAG_JUBILIFE_CLOWN_ITEM, JubilifeCity_EventScript_ClownItemDone
 	msgbox JubilifeCity_Text_ClownItemQuestion, MSGBOX_YESNO
-	@ FODO: Play incorrect answer sound
+	waitse
 	goto_if_eq VAR_RESULT, NO, JubilifeCity_EventScript_WrongAnswer
-	@ FODO: Play correct answer sound
+	playse SE_SUCCESS
 	msgbox JubilifeCity_Text_ClownItemExplain, MSGBOX_DEFAULT
-	@ FODO: Implement Poketch ticket system
-	giveitem ITEM_POTION
+	giveitem ITEM_COUPON_3
 	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_ShowBagIsFull
 	setflag FLAG_JUBILIFE_CLOWN_ITEM
 	release
@@ -1045,12 +1043,11 @@ JubilifeCity_EventScript_ClownType::
 	goto_if_eq VAR_JUBILIFE_CITY_STATE, 1, JubilifeCity_EventScript_ClownStickAround
 	goto_if_set FLAG_JUBILIFE_CLOWN_TYPE, JubilifeCity_EventScript_ClownTypeDone
 	msgbox JubilifeCity_Text_ClownTypeQuestion, MSGBOX_YESNO
-	@ FODO: Play incorrect answer sound
+	waitse
 	goto_if_eq VAR_RESULT, NO, JubilifeCity_EventScript_WrongAnswer
-	@ FODO: Play correct answer sound
+	playse SE_SUCCESS
 	msgbox JubilifeCity_Text_ClownTypeExplain, MSGBOX_DEFAULT
-	@ FODO: Implement Poketch ticket system
-	giveitem ITEM_POTION
+	giveitem ITEM_COUPON_2
 	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_ShowBagIsFull
 	setflag FLAG_JUBILIFE_CLOWN_TYPE
 	release
@@ -1063,6 +1060,7 @@ JubilifeCity_EventScript_ClownStickAround::
 	end
 
 JubilifeCity_EventScript_WrongAnswer::
+	playse SE_FAILURE
 	msgbox JubilifeCity_Text_ClownWrongAnswer, MSGBOX_DEFAULT
 	closemessage
 	release
@@ -1171,6 +1169,9 @@ JubilifeCity_EventScript_PoketchCheck3::
 	msgbox JubilifeCity_Text_Poketch_Count, MSGBOX_DEFAULT
 	giveitem ITEM_POTION
 	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_ShowBagIsFull
+	removeitem ITEM_COUPON_1
+	removeitem ITEM_COUPON_2
+	removeitem ITEM_COUPON_3
 	msgbox JubilifeCity_Text_Poketch_Leave, MSGBOX_DEFAULT
 	closemessage
 	goto_if_eq VAR_FACING, DIR_NORTH, JubilifeCity_EventScript_PoketchLeaveNorth
