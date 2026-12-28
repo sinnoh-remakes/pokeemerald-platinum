@@ -148,7 +148,7 @@ static void BuyMenuAddItemIcon(enum Item, u8);
 static void BuyMenuAddMartFrameSprites(void);
 static void BuyMenuRemoveMartFrameSprites(void);
 static void BuyMenuAddQuantityArrows(void);
-static void BuyMenuRemoveQuantityArrows(void);
+static void BuyMenuRemoveQuantityArrows(bool8 freeResources);
 static void BuyMenuAddMartCursorSprites(void);
 static void BuyMenuRemoveMartCursorSprites(void);
 static void BuyMenuUpdateMartCursor(struct ListMenu *list);
@@ -608,7 +608,7 @@ static const struct OamData sOamData_MartCursor64x32 =
     .matrixNum = 0,
     .size = SPRITE_SIZE(64x32),
     .tileNum = 0,
-    .priority = 0,
+    .priority = 1,
     .paletteNum = 0,
     .affineParam = 0,
 };
@@ -625,7 +625,7 @@ static const struct OamData sOamData_MartCursor8x32 =
     .matrixNum = 0,
     .size = SPRITE_SIZE(8x32),
     .tileNum = 0,
-    .priority = 0,
+    .priority = 1,
     .paletteNum = 0,
     .affineParam = 0,
 };
@@ -664,7 +664,7 @@ static const struct CompressedSpriteSheet sMartCursorRightSpriteSheet =
 
 static const struct SpritePalette sMartCursorSpritePalette =
 {
-    .data = gShopMartCursorLeft_Pal,
+    .data = gShopMartCursor_Pal,
     .tag = TAG_MART_CURSOR_PALETTE,
 };
 
@@ -1357,7 +1357,7 @@ static void BuyMenuAddQuantityArrows(void)
 {
     if (sMartUpArrowSpriteId != SPRITE_NONE
      || sMartDownArrowSpriteId != SPRITE_NONE)
-        BuyMenuRemoveQuantityArrows();
+        BuyMenuRemoveQuantityArrows(TRUE);
 
     LoadCompressedSpriteSheet(&sMartUpArrowSpriteSheet);
     LoadSpritePalette(&sMartUpArrowSpritePalette);
@@ -1390,10 +1390,10 @@ static void BuyMenuAddQuantityArrows(void)
     // Do not leave partially loaded arrow graphics if sprite creation fails.
     if (sMartUpArrowSpriteId == SPRITE_NONE
      || sMartDownArrowSpriteId == SPRITE_NONE)
-        BuyMenuRemoveQuantityArrows();
+        BuyMenuRemoveQuantityArrows(TRUE);
 }
 
-static void BuyMenuRemoveQuantityArrows(void)
+static void BuyMenuRemoveQuantityArrows(bool8 freeResources)
 {
     if (sMartUpArrowSpriteId != SPRITE_NONE)
     {
@@ -1407,10 +1407,16 @@ static void BuyMenuRemoveQuantityArrows(void)
         sMartDownArrowSpriteId = SPRITE_NONE;
     }
 
-    FreeSpriteTilesByTag(TAG_MART_UP_ARROW);
-    FreeSpritePaletteByTag(TAG_MART_UP_ARROW);
-    FreeSpriteTilesByTag(TAG_MART_DOWN_ARROW);
-    FreeSpritePaletteByTag(TAG_MART_DOWN_ARROW);
+    // Keep the arrow sheets allocated when closing the quantity popup. The
+    // previous frame's OAM buffer can still reference them until VBlank, and
+    // immediately reusing those tiles can briefly display unrelated graphics.
+    if (freeResources)
+    {
+        FreeSpriteTilesByTag(TAG_MART_UP_ARROW);
+        FreeSpritePaletteByTag(TAG_MART_UP_ARROW);
+        FreeSpriteTilesByTag(TAG_MART_DOWN_ARROW);
+        FreeSpritePaletteByTag(TAG_MART_DOWN_ARROW);
+    }
 }
 
 static void BuyMenuAddMartCursorSprites(void)
@@ -1438,7 +1444,7 @@ static void BuyMenuAddMartCursorSprites(void)
         }
 
         StartSpriteAnim(&gSprites[sMartCursorSpriteIds[i]], 0);
-        gSprites[sMartCursorSpriteIds[i]].oam.priority = 0;
+        gSprites[sMartCursorSpriteIds[i]].oam.priority = 1;
     }
 }
 
@@ -1483,7 +1489,7 @@ static void BuyMenuSetMartCursorSelected(bool8 selected)
 
     // Palette color 1 is the cursor artwork; leave transparency untouched.
     paletteIndex = 0x100 + paletteNum * 16 + 1;
-    color = selected ? RGB(12, 12, 12) : gShopMartCursorLeft_Pal[1];
+    color = selected ? RGB(12, 12, 12) : gShopMartCursor_Pal[1];
 
     gPlttBufferUnfaded[paletteIndex] = color;
     gPlttBufferFaded[paletteIndex] = color;
@@ -1862,7 +1868,7 @@ static void Task_BuyHowManyDialogueHandleInput(u8 taskId)
         if (JOY_NEW(A_BUTTON))
         {
             PlaySE(SE_SELECT);
-            BuyMenuRemoveQuantityArrows();
+            BuyMenuRemoveQuantityArrows(FALSE);
             ClearStdWindowAndFrameToTransparent(WIN_QUANTITY_PRICE, FALSE);
             ClearStdWindowAndFrameToTransparent(WIN_QUANTITY_IN_BAG, FALSE);
             ClearWindowTilemap(WIN_QUANTITY_PRICE);
@@ -1876,7 +1882,7 @@ static void Task_BuyHowManyDialogueHandleInput(u8 taskId)
         else if (JOY_NEW(B_BUTTON))
         {
             PlaySE(SE_SELECT);
-            BuyMenuRemoveQuantityArrows();
+            BuyMenuRemoveQuantityArrows(FALSE);
             ClearStdWindowAndFrameToTransparent(WIN_QUANTITY_PRICE, FALSE);
             ClearStdWindowAndFrameToTransparent(WIN_QUANTITY_IN_BAG, FALSE);
             ClearWindowTilemap(WIN_QUANTITY_PRICE);
@@ -2046,7 +2052,7 @@ static void CB2_ExitBuyMenuNoFade(void)
     BuyMenuRemoveMartFrameSprites();
     BuyMenuRemoveMartCursorSprites();
     BuyMenuRemoveScrollIndicatorArrows();
-    BuyMenuRemoveQuantityArrows();
+    BuyMenuRemoveQuantityArrows(TRUE);
 
     // Upload an OAM buffer that no longer references the removed UI sprites.
     BuildOamBuffer();
