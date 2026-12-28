@@ -162,7 +162,7 @@
     },
     {
       "id": "MAPSEC_MT_CORONET_NORTH",
-      "name": "Mt Coronet",
+      "name": "Mt. Coronet",
       "x": 10,
       "y": 3,
       "width": 1,
@@ -170,7 +170,7 @@
     },
     {
       "id": "MAPSEC_MT_CORONET",
-      "name": "Mt Coronet",
+      "name": "Mt. Coronet",
       "x": 8,
       "y": 9,
       "width": 2,
@@ -178,7 +178,7 @@
     },
     {
       "id": "MAPSEC_MT_CORONET_SOUTH",
-      "name": "Mt Coronet",
+      "name": "Mt. Coronet",
       "x": 8,
       "y": 10,
       "width": 1,
@@ -578,7 +578,7 @@
     },
     {
       "id": "MAPSEC_POKEMON_LEAGUE",
-      "name": "Pokemon League",
+      "name": "Pokémon League",
       "x": 21,
       "y": 7,
       "width": 1,
