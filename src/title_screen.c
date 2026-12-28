@@ -801,8 +801,8 @@ static void Task_TitleScreenPhase2(u8 taskId)
                                     | DISPCNT_BG0_ON
                                     | DISPCNT_BG2_ON
                                     | DISPCNT_OBJ_ON);
-        CreatePressStartBanner(START_BANNER_X, 152);
-        CreateCopyrightBanner(80, 152);
+        CreatePressStartBanner(START_BANNER_X, 154);
+        CreateCopyrightBanner(80, 154);
         // Fade the shared Press Start/copyright sprite palette in from black.
         {
             u32 fadeMask = 0;
