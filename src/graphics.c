@@ -1764,7 +1764,7 @@ const u16 gShopMartDownArrow_Pal[] = INCGFX_U16("graphics/shop/mart_down_arrow.p
 const u32 gShopMartCursorLeft_Gfx[] = INCGFX_U32("graphics/shop/mart_cursor_left.png", ".4bpp.smol");
 const u32 gShopMartCursorMiddle_Gfx[] = INCGFX_U32("graphics/shop/mart_cursor_middle.png", ".4bpp.smol");
 const u32 gShopMartCursorRight_Gfx[] = INCGFX_U32("graphics/shop/mart_cursor_right.png", ".4bpp.smol");
-const u16 gShopMartCursorLeft_Pal[] = INCGFX_U16("graphics/shop/mart_cursor_left.png", ".gbapal");
+const u16 gShopMartCursor_Pal[] = INCGFX_U16("graphics/shop/mart_cursor_left.png", ".gbapal");
 
 // Pokeblock
 
