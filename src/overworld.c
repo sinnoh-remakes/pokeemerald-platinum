@@ -51,6 +51,7 @@
 #include "palette.h"
 #include "play_time.h"
 #include "random.h"
+#include "rowan_tv.h"
 #include "roamer.h"
 #include "rotating_gate.h"
 #include "rtc.h"
@@ -1998,8 +1999,8 @@ void CB2_NewGame(void)
     UnlockPlayerFieldControls();
     if (IS_FRLG)
         gFieldCallback = FieldCB_WarpExitFadeFromBlack;
-    // else
-    //     gFieldCallback = ExecuteTruckSequence;
+    else
+        gFieldCallback = FieldCB_RowanTvOutro;
     gFieldCallback2 = NULL;
     DoMapLoadLoop(&gMain.state);
     PlayerFaceDirection(DIR_NORTH);
