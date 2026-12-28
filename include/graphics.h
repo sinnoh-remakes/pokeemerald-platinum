@@ -2058,7 +2058,7 @@ extern const u16 gShopMartDownArrow_Pal[];
 extern const u32 gShopMartCursorLeft_Gfx[];
 extern const u32 gShopMartCursorMiddle_Gfx[];
 extern const u32 gShopMartCursorRight_Gfx[];
-extern const u16 gShopMartCursorLeft_Pal[];
+extern const u16 gShopMartCursor_Pal[];
 
 extern const u32 gBattleInterface_BallStatusBarGfx[];
 extern const u8 gBattleInterface_BallDisplayGfx[];
