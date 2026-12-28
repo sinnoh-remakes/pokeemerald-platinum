@@ -799,6 +799,9 @@ static void BeginMoveSelectionCleanup(enum BattlerId battler)
     // not have custom move-selection sprites to retire.
     if (gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL)
     {
+        HideMoveSelectionCategoryIcon();
+        HideGimmickTriggerSprite();
+        TryToHideMoveInfoWindow();
         BtlController_Complete(battler);
         return;
     }
@@ -925,7 +928,11 @@ void HandleInputChooseMove(enum BattlerId battler)
         else
         {
             BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_EXEC_SCRIPT, 0xFFFF);
+            if (gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL)
+                HideGimmickTriggerSprite();
             BtlController_Complete(battler);
+            if (gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL)
+                TryToHideMoveInfoWindow();
         }
     }
     else if (JOY_NEW(DPAD_LEFT) && !gBattleStruct->zmove.viewing)
@@ -2865,6 +2872,7 @@ void PlayerHandleChooseMove(enum BattlerId battler)
 
         // Preserve the original BG-based move menu used by the catching tutorial.
         InitMoveSelectionsVarsAndStrings(battler);
+        LoadTypeIcons(battler);
         gBattleStruct->gimmick.playerSelect = FALSE;
         TryToAddMoveInfoWindow();
 
