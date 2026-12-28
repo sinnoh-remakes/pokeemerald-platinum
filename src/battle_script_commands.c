@@ -11201,7 +11201,7 @@ void BS_TryInstruct(void)
 void BS_ShowAbilityPopup(void)
 {
     NATIVE_ARGS();
-#if B_SHOW_ABILITY_POPUPS
+#if B_ABILITY_POPUPS >= GEN_5
     CreateAbilityPopUp(gBattlerAbility, gBattleMons[gBattlerAbility].ability, (IsDoubleBattle()) != 0);
 #endif
     gBattlescriptCurrInstr = cmd->nextInstr;
@@ -11210,7 +11210,7 @@ void BS_ShowAbilityPopup(void)
 void BS_UpdateAbilityPopup(void)
 {
     NATIVE_ARGS();
-#if B_SHOW_ABILITY_POPUPS
+#if B_ABILITY_POPUPS >= GEN_5
     if (!gTestRunnerHeadless)
         UpdateAbilityPopup(gBattlerAbility);
 #endif

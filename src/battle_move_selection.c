@@ -45,8 +45,8 @@ enum
     MOVE_SELECTION_WINDOW_SUBPRIORITY = 30,
 };
 
-#define MOVE_SELECTION_LEFT_TAG(type)  (0xE800 + (type))
-#define MOVE_SELECTION_RIGHT_TAG(type) (0xE820 + (type))
+#define MOVE_SELECTION_BUTTON_LEFT_TAG  0xE800
+#define MOVE_SELECTION_BUTTON_RIGHT_TAG 0xE801
 #define MOVE_SELECTION_PALETTE_TAG(type) (0xE840 + (type))
 
 #define MOVE_SELECTION_CURSOR_LEFT_TAG  0xE860
@@ -57,131 +57,52 @@ enum
 #define MOVE_SELECTION_WINDOW_RIGHT_TAG    0xE865
 #define MOVE_SELECTION_WINDOW_PALETTE_TAG  0xE866
 
-static const u8 ALIGNED(4) sMoveSelectionButton_grassLeftGfx[] =
-    INCGFX_U8("graphics/battle_interface/move_selection/buttons/grass_left.png", ".4bpp");
-static const u8 ALIGNED(4) sMoveSelectionButton_grassRightGfx[] =
-    INCGFX_U8("graphics/battle_interface/move_selection/buttons/grass_right.png", ".4bpp");
+static const u8 ALIGNED(4) sMoveSelectionButtonLeftGfx[] =
+    INCGFX_U8("graphics/battle_interface/move_selection/buttons/left.png", ".4bpp");
+static const u8 ALIGNED(4) sMoveSelectionButtonRightGfx[] =
+    INCGFX_U8("graphics/battle_interface/move_selection/buttons/right.png", ".4bpp");
+
 static const u16 ALIGNED(4) sMoveSelectionButton_grassPalette[] =
-    INCGFX_U16("graphics/battle_interface/move_selection/buttons/grass_palette.png", ".gbapal");
-
-static const u8 ALIGNED(4) sMoveSelectionButton_electricLeftGfx[] =
-    INCGFX_U8("graphics/battle_interface/move_selection/buttons/electric_left.png", ".4bpp");
-static const u8 ALIGNED(4) sMoveSelectionButton_electricRightGfx[] =
-    INCGFX_U8("graphics/battle_interface/move_selection/buttons/electric_right.png", ".4bpp");
+    INCGFX_U16("graphics/battle_interface/move_selection/buttons/grass.pal", ".gbapal");
 static const u16 ALIGNED(4) sMoveSelectionButton_electricPalette[] =
-    INCGFX_U16("graphics/battle_interface/move_selection/buttons/electric_palette.png", ".gbapal");
-
-static const u8 ALIGNED(4) sMoveSelectionButton_dragonLeftGfx[] =
-    INCGFX_U8("graphics/battle_interface/move_selection/buttons/dragon_left.png", ".4bpp");
-static const u8 ALIGNED(4) sMoveSelectionButton_dragonRightGfx[] =
-    INCGFX_U8("graphics/battle_interface/move_selection/buttons/dragon_right.png", ".4bpp");
+    INCGFX_U16("graphics/battle_interface/move_selection/buttons/electric.pal", ".gbapal");
 static const u16 ALIGNED(4) sMoveSelectionButton_dragonPalette[] =
-    INCGFX_U16("graphics/battle_interface/move_selection/buttons/dragon_palette.png", ".gbapal");
-
-static const u8 ALIGNED(4) sMoveSelectionButton_iceLeftGfx[] =
-    INCGFX_U8("graphics/battle_interface/move_selection/buttons/ice_left.png", ".4bpp");
-static const u8 ALIGNED(4) sMoveSelectionButton_iceRightGfx[] =
-    INCGFX_U8("graphics/battle_interface/move_selection/buttons/ice_right.png", ".4bpp");
+    INCGFX_U16("graphics/battle_interface/move_selection/buttons/dragon.pal", ".gbapal");
 static const u16 ALIGNED(4) sMoveSelectionButton_icePalette[] =
-    INCGFX_U16("graphics/battle_interface/move_selection/buttons/ice_palette.png", ".gbapal");
-
-static const u8 ALIGNED(4) sMoveSelectionButton_fireLeftGfx[] =
-    INCGFX_U8("graphics/battle_interface/move_selection/buttons/fire_left.png", ".4bpp");
-static const u8 ALIGNED(4) sMoveSelectionButton_fireRightGfx[] =
-    INCGFX_U8("graphics/battle_interface/move_selection/buttons/fire_right.png", ".4bpp");
+    INCGFX_U16("graphics/battle_interface/move_selection/buttons/ice.pal", ".gbapal");
 static const u16 ALIGNED(4) sMoveSelectionButton_firePalette[] =
-    INCGFX_U16("graphics/battle_interface/move_selection/buttons/fire_palette.png", ".gbapal");
-
-static const u8 ALIGNED(4) sMoveSelectionButton_flyingLeftGfx[] =
-    INCGFX_U8("graphics/battle_interface/move_selection/buttons/flying_left.png", ".4bpp");
-static const u8 ALIGNED(4) sMoveSelectionButton_flyingRightGfx[] =
-    INCGFX_U8("graphics/battle_interface/move_selection/buttons/flying_right.png", ".4bpp");
+    INCGFX_U16("graphics/battle_interface/move_selection/buttons/fire.pal", ".gbapal");
 static const u16 ALIGNED(4) sMoveSelectionButton_flyingPalette[] =
-    INCGFX_U16("graphics/battle_interface/move_selection/buttons/flying_palette.png", ".gbapal");
-
-static const u8 ALIGNED(4) sMoveSelectionButton_darkLeftGfx[] =
-    INCGFX_U8("graphics/battle_interface/move_selection/buttons/dark_left.png", ".4bpp");
-static const u8 ALIGNED(4) sMoveSelectionButton_darkRightGfx[] =
-    INCGFX_U8("graphics/battle_interface/move_selection/buttons/dark_right.png", ".4bpp");
+    INCGFX_U16("graphics/battle_interface/move_selection/buttons/flying.pal", ".gbapal");
 static const u16 ALIGNED(4) sMoveSelectionButton_darkPalette[] =
-    INCGFX_U16("graphics/battle_interface/move_selection/buttons/dark_palette.png", ".gbapal");
-
-static const u8 ALIGNED(4) sMoveSelectionButton_groundLeftGfx[] =
-    INCGFX_U8("graphics/battle_interface/move_selection/buttons/ground_left.png", ".4bpp");
-static const u8 ALIGNED(4) sMoveSelectionButton_groundRightGfx[] =
-    INCGFX_U8("graphics/battle_interface/move_selection/buttons/ground_right.png", ".4bpp");
+    INCGFX_U16("graphics/battle_interface/move_selection/buttons/dark.pal", ".gbapal");
 static const u16 ALIGNED(4) sMoveSelectionButton_groundPalette[] =
-    INCGFX_U16("graphics/battle_interface/move_selection/buttons/ground_palette.png", ".gbapal");
-
-static const u8 ALIGNED(4) sMoveSelectionButton_fightingLeftGfx[] =
-    INCGFX_U8("graphics/battle_interface/move_selection/buttons/fighting_left.png", ".4bpp");
-static const u8 ALIGNED(4) sMoveSelectionButton_fightingRightGfx[] =
-    INCGFX_U8("graphics/battle_interface/move_selection/buttons/fighting_right.png", ".4bpp");
+    INCGFX_U16("graphics/battle_interface/move_selection/buttons/ground.pal", ".gbapal");
 static const u16 ALIGNED(4) sMoveSelectionButton_fightingPalette[] =
-    INCGFX_U16("graphics/battle_interface/move_selection/buttons/fighting_palette.png", ".gbapal");
-
-static const u8 ALIGNED(4) sMoveSelectionButton_normalLeftGfx[] =
-    INCGFX_U8("graphics/battle_interface/move_selection/buttons/normal_left.png", ".4bpp");
-static const u8 ALIGNED(4) sMoveSelectionButton_normalRightGfx[] =
-    INCGFX_U8("graphics/battle_interface/move_selection/buttons/normal_right.png", ".4bpp");
+    INCGFX_U16("graphics/battle_interface/move_selection/buttons/fighting.pal", ".gbapal");
 static const u16 ALIGNED(4) sMoveSelectionButton_normalPalette[] =
-    INCGFX_U16("graphics/battle_interface/move_selection/buttons/normal_palette.png", ".gbapal");
-
-static const u8 ALIGNED(4) sMoveSelectionButton_steelLeftGfx[] =
-    INCGFX_U8("graphics/battle_interface/move_selection/buttons/steel_left.png", ".4bpp");
-static const u8 ALIGNED(4) sMoveSelectionButton_steelRightGfx[] =
-    INCGFX_U8("graphics/battle_interface/move_selection/buttons/steel_right.png", ".4bpp");
+    INCGFX_U16("graphics/battle_interface/move_selection/buttons/normal.pal", ".gbapal");
 static const u16 ALIGNED(4) sMoveSelectionButton_steelPalette[] =
-    INCGFX_U16("graphics/battle_interface/move_selection/buttons/steel_palette.png", ".gbapal");
-
-static const u8 ALIGNED(4) sMoveSelectionButton_rockLeftGfx[] =
-    INCGFX_U8("graphics/battle_interface/move_selection/buttons/rock_left.png", ".4bpp");
-static const u8 ALIGNED(4) sMoveSelectionButton_rockRightGfx[] =
-    INCGFX_U8("graphics/battle_interface/move_selection/buttons/rock_right.png", ".4bpp");
+    INCGFX_U16("graphics/battle_interface/move_selection/buttons/steel.pal", ".gbapal");
 static const u16 ALIGNED(4) sMoveSelectionButton_rockPalette[] =
-    INCGFX_U16("graphics/battle_interface/move_selection/buttons/rock_palette.png", ".gbapal");
-
-static const u8 ALIGNED(4) sMoveSelectionButton_poisonLeftGfx[] =
-    INCGFX_U8("graphics/battle_interface/move_selection/buttons/poison_left.png", ".4bpp");
-static const u8 ALIGNED(4) sMoveSelectionButton_poisonRightGfx[] =
-    INCGFX_U8("graphics/battle_interface/move_selection/buttons/poison_right.png", ".4bpp");
+    INCGFX_U16("graphics/battle_interface/move_selection/buttons/rock.pal", ".gbapal");
 static const u16 ALIGNED(4) sMoveSelectionButton_poisonPalette[] =
-    INCGFX_U16("graphics/battle_interface/move_selection/buttons/poison_palette.png", ".gbapal");
-
-static const u8 ALIGNED(4) sMoveSelectionButton_psychicLeftGfx[] =
-    INCGFX_U8("graphics/battle_interface/move_selection/buttons/psychic_left.png", ".4bpp");
-static const u8 ALIGNED(4) sMoveSelectionButton_psychicRightGfx[] =
-    INCGFX_U8("graphics/battle_interface/move_selection/buttons/psychic_right.png", ".4bpp");
+    INCGFX_U16("graphics/battle_interface/move_selection/buttons/poison.pal", ".gbapal");
 static const u16 ALIGNED(4) sMoveSelectionButton_psychicPalette[] =
-    INCGFX_U16("graphics/battle_interface/move_selection/buttons/psychic_palette.png", ".gbapal");
-
-static const u8 ALIGNED(4) sMoveSelectionButton_waterLeftGfx[] =
-    INCGFX_U8("graphics/battle_interface/move_selection/buttons/water_left.png", ".4bpp");
-static const u8 ALIGNED(4) sMoveSelectionButton_waterRightGfx[] =
-    INCGFX_U8("graphics/battle_interface/move_selection/buttons/water_right.png", ".4bpp");
+    INCGFX_U16("graphics/battle_interface/move_selection/buttons/psychic.pal", ".gbapal");
 static const u16 ALIGNED(4) sMoveSelectionButton_waterPalette[] =
-    INCGFX_U16("graphics/battle_interface/move_selection/buttons/water_palette.png", ".gbapal");
-
-static const u8 ALIGNED(4) sMoveSelectionButton_ghostLeftGfx[] =
-    INCGFX_U8("graphics/battle_interface/move_selection/buttons/ghost_left.png", ".4bpp");
-static const u8 ALIGNED(4) sMoveSelectionButton_ghostRightGfx[] =
-    INCGFX_U8("graphics/battle_interface/move_selection/buttons/ghost_right.png", ".4bpp");
+    INCGFX_U16("graphics/battle_interface/move_selection/buttons/water.pal", ".gbapal");
 static const u16 ALIGNED(4) sMoveSelectionButton_ghostPalette[] =
-    INCGFX_U16("graphics/battle_interface/move_selection/buttons/ghost_palette.png", ".gbapal");
-
-static const u8 ALIGNED(4) sMoveSelectionButton_bugLeftGfx[] =
-    INCGFX_U8("graphics/battle_interface/move_selection/buttons/bug_left.png", ".4bpp");
-static const u8 ALIGNED(4) sMoveSelectionButton_bugRightGfx[] =
-    INCGFX_U8("graphics/battle_interface/move_selection/buttons/bug_right.png", ".4bpp");
+    INCGFX_U16("graphics/battle_interface/move_selection/buttons/ghost.pal", ".gbapal");
 static const u16 ALIGNED(4) sMoveSelectionButton_bugPalette[] =
-    INCGFX_U16("graphics/battle_interface/move_selection/buttons/bug_palette.png", ".gbapal");
+    INCGFX_U16("graphics/battle_interface/move_selection/buttons/bug.pal", ".gbapal");
 
 static const u8 ALIGNED(4) sMoveSelectionCursorLeftGfx[] =
     INCGFX_U8("graphics/battle_interface/move_selection/cursor/left.png", ".4bpp");
 static const u8 ALIGNED(4) sMoveSelectionCursorRightGfx[] =
     INCGFX_U8("graphics/battle_interface/move_selection/cursor/right.png", ".4bpp");
 static const u16 ALIGNED(4) sMoveSelectionCursorPalette[] =
-    INCGFX_U16("graphics/battle_interface/move_selection/cursor/palette.png", ".gbapal");
+    INCGFX_U16("graphics/battle_interface/move_selection/cursor/palette.pal", ".gbapal");
 
 static const u8 ALIGNED(4) sMoveSelectionWindowLeftGfx[] =
     INCGFX_U8("graphics/battle_interface/move_selection/window/left.png", ".4bpp");
@@ -190,7 +111,7 @@ static const u8 ALIGNED(4) sMoveSelectionWindowMiddleGfx[] =
 static const u8 ALIGNED(4) sMoveSelectionWindowRightGfx[] =
     INCGFX_U8("graphics/battle_interface/move_selection/window/right.png", ".4bpp");
 static const u16 ALIGNED(4) sMoveSelectionWindowPalette[] =
-    INCGFX_U16("graphics/battle_interface/move_selection/move_window.png", ".gbapal");
+    INCGFX_U16("graphics/battle_interface/move_selection/window/palette.pal", ".gbapal");
 
 static const struct OamData sOamData_MoveSelectionButtonLeft =
 {
@@ -226,8 +147,10 @@ static const union AnimCmd *const sMoveSelectionButtonAnimTable[] =
 
 static const union AnimCmd sMoveSelectionCursorLeftAnim[] =
 {
-    ANIMCMD_FRAME(0, 8),
-    ANIMCMD_FRAME(32, 8),
+    ANIMCMD_FRAME(0, 12),
+    ANIMCMD_FRAME(32, 12),
+    ANIMCMD_FRAME(64, 12),
+    ANIMCMD_FRAME(32, 12),
     ANIMCMD_JUMP(0),
 };
 
@@ -238,8 +161,10 @@ static const union AnimCmd *const sMoveSelectionCursorLeftAnimTable[] =
 
 static const union AnimCmd sMoveSelectionCursorRightAnim[] =
 {
-    ANIMCMD_FRAME(0, 8),
-    ANIMCMD_FRAME(8, 8),
+    ANIMCMD_FRAME(0, 12),
+    ANIMCMD_FRAME(8, 12),
+    ANIMCMD_FRAME(16, 12),
+    ANIMCMD_FRAME(8, 12),
     ANIMCMD_JUMP(0),
 };
 
@@ -259,10 +184,22 @@ static const union AnimCmd *const sMoveSelectionWindowAnimTable[] =
     sMoveSelectionWindowAnim,
 };
 
+static const struct SpriteSheet sMoveSelectionButtonLeftSheet =
+{
+    .data = sMoveSelectionButtonLeftGfx,
+    .size = sizeof(sMoveSelectionButtonLeftGfx),
+    .tag = MOVE_SELECTION_BUTTON_LEFT_TAG,
+};
+
+static const struct SpriteSheet sMoveSelectionButtonRightSheet =
+{
+    .data = sMoveSelectionButtonRightGfx,
+    .size = sizeof(sMoveSelectionButtonRightGfx),
+    .tag = MOVE_SELECTION_BUTTON_RIGHT_TAG,
+};
+
 struct MoveSelectionButtonGfx
 {
-    struct SpriteSheet leftSheet;
-    struct SpriteSheet rightSheet;
     struct SpritePalette palette;
     struct SpriteTemplate leftTemplate;
     struct SpriteTemplate rightTemplate;
@@ -270,18 +207,6 @@ struct MoveSelectionButtonGfx
 
 #define MOVE_SELECTION_TYPE_GFX_ENTRY(index, name) \
 { \
-    .leftSheet = \
-    { \
-        .data = sMoveSelectionButton_##name##LeftGfx, \
-        .size = sizeof(sMoveSelectionButton_##name##LeftGfx), \
-        .tag = MOVE_SELECTION_LEFT_TAG(index), \
-    }, \
-    .rightSheet = \
-    { \
-        .data = sMoveSelectionButton_##name##RightGfx, \
-        .size = sizeof(sMoveSelectionButton_##name##RightGfx), \
-        .tag = MOVE_SELECTION_RIGHT_TAG(index), \
-    }, \
     .palette = \
     { \
         .data = sMoveSelectionButton_##name##Palette, \
@@ -289,14 +214,14 @@ struct MoveSelectionButtonGfx
     }, \
     .leftTemplate = \
     { \
-        .tileTag = MOVE_SELECTION_LEFT_TAG(index), \
+        .tileTag = MOVE_SELECTION_BUTTON_LEFT_TAG, \
         .paletteTag = MOVE_SELECTION_PALETTE_TAG(index), \
         .oam = &sOamData_MoveSelectionButtonLeft, \
         .anims = sMoveSelectionButtonAnimTable, \
     }, \
     .rightTemplate = \
     { \
-        .tileTag = MOVE_SELECTION_RIGHT_TAG(index), \
+        .tileTag = MOVE_SELECTION_BUTTON_RIGHT_TAG, \
         .paletteTag = MOVE_SELECTION_PALETTE_TAG(index), \
         .oam = &sOamData_MoveSelectionButtonRight, \
         .anims = sMoveSelectionButtonAnimTable, \
@@ -310,18 +235,18 @@ static const struct MoveSelectionButtonGfx sMoveSelectionButtonGfx[MOVE_SELECTIO
     [MOVE_SELECTION_DRAGON]   = MOVE_SELECTION_TYPE_GFX_ENTRY(MOVE_SELECTION_DRAGON, dragon),
     [MOVE_SELECTION_ICE]      = MOVE_SELECTION_TYPE_GFX_ENTRY(MOVE_SELECTION_ICE, ice),
     [MOVE_SELECTION_FIRE]     = MOVE_SELECTION_TYPE_GFX_ENTRY(MOVE_SELECTION_FIRE, fire),
-    [MOVE_SELECTION_FLYING]  = MOVE_SELECTION_TYPE_GFX_ENTRY(MOVE_SELECTION_FLYING, flying),
-    [MOVE_SELECTION_DARK]    = MOVE_SELECTION_TYPE_GFX_ENTRY(MOVE_SELECTION_DARK, dark),
-    [MOVE_SELECTION_GROUND]  = MOVE_SELECTION_TYPE_GFX_ENTRY(MOVE_SELECTION_GROUND, ground),
+    [MOVE_SELECTION_FLYING]   = MOVE_SELECTION_TYPE_GFX_ENTRY(MOVE_SELECTION_FLYING, flying),
+    [MOVE_SELECTION_DARK]     = MOVE_SELECTION_TYPE_GFX_ENTRY(MOVE_SELECTION_DARK, dark),
+    [MOVE_SELECTION_GROUND]   = MOVE_SELECTION_TYPE_GFX_ENTRY(MOVE_SELECTION_GROUND, ground),
     [MOVE_SELECTION_FIGHTING] = MOVE_SELECTION_TYPE_GFX_ENTRY(MOVE_SELECTION_FIGHTING, fighting),
-    [MOVE_SELECTION_NORMAL]  = MOVE_SELECTION_TYPE_GFX_ENTRY(MOVE_SELECTION_NORMAL, normal),
-    [MOVE_SELECTION_STEEL]   = MOVE_SELECTION_TYPE_GFX_ENTRY(MOVE_SELECTION_STEEL, steel),
-    [MOVE_SELECTION_ROCK]    = MOVE_SELECTION_TYPE_GFX_ENTRY(MOVE_SELECTION_ROCK, rock),
-    [MOVE_SELECTION_POISON]  = MOVE_SELECTION_TYPE_GFX_ENTRY(MOVE_SELECTION_POISON, poison),
-    [MOVE_SELECTION_PSYCHIC] = MOVE_SELECTION_TYPE_GFX_ENTRY(MOVE_SELECTION_PSYCHIC, psychic),
-    [MOVE_SELECTION_WATER]   = MOVE_SELECTION_TYPE_GFX_ENTRY(MOVE_SELECTION_WATER, water),
-    [MOVE_SELECTION_GHOST]   = MOVE_SELECTION_TYPE_GFX_ENTRY(MOVE_SELECTION_GHOST, ghost),
-    [MOVE_SELECTION_BUG]     = MOVE_SELECTION_TYPE_GFX_ENTRY(MOVE_SELECTION_BUG, bug),
+    [MOVE_SELECTION_NORMAL]   = MOVE_SELECTION_TYPE_GFX_ENTRY(MOVE_SELECTION_NORMAL, normal),
+    [MOVE_SELECTION_STEEL]    = MOVE_SELECTION_TYPE_GFX_ENTRY(MOVE_SELECTION_STEEL, steel),
+    [MOVE_SELECTION_ROCK]     = MOVE_SELECTION_TYPE_GFX_ENTRY(MOVE_SELECTION_ROCK, rock),
+    [MOVE_SELECTION_POISON]   = MOVE_SELECTION_TYPE_GFX_ENTRY(MOVE_SELECTION_POISON, poison),
+    [MOVE_SELECTION_PSYCHIC]  = MOVE_SELECTION_TYPE_GFX_ENTRY(MOVE_SELECTION_PSYCHIC, psychic),
+    [MOVE_SELECTION_WATER]    = MOVE_SELECTION_TYPE_GFX_ENTRY(MOVE_SELECTION_WATER, water),
+    [MOVE_SELECTION_GHOST]    = MOVE_SELECTION_TYPE_GFX_ENTRY(MOVE_SELECTION_GHOST, ghost),
+    [MOVE_SELECTION_BUG]      = MOVE_SELECTION_TYPE_GFX_ENTRY(MOVE_SELECTION_BUG, bug),
 };
 
 static const struct SpriteSheet sMoveSelectionCursorLeftSheet =
@@ -416,6 +341,7 @@ static u8 sMoveSelectionWindowSpriteIds[MOVE_SELECTION_WINDOW_PIECE_COUNT];
 static u8 sMoveSelectionCursorSpriteIds[2];
 
 static bool8 sMoveSelectionActive;
+static bool8 sMoveSelectionButtonGfxLoaded;
 static bool8 sMoveSelectionLoadedTypes[MOVE_SELECTION_TYPE_COUNT];
 static bool8 sMoveSelectionCursorGfxLoaded;
 static bool8 sMoveSelectionWindowGfxLoaded;
@@ -495,20 +421,26 @@ static bool8 LoadMoveSelectionButtonGfx(u8 type)
     if (LoadSpritePalette(&gfx->palette) == 0xFF)
         return FALSE;
 
-    LoadSpriteSheet(&gfx->leftSheet);
-    if (GetSpriteTileStartByTag(gfx->leftSheet.tag) == 0xFFFF)
-        goto fail;
+    // All move types share the same indexed button artwork; only the palette differs.
+    if (!sMoveSelectionButtonGfxLoaded)
+    {
+        LoadSpriteSheet(&sMoveSelectionButtonLeftSheet);
+        if (GetSpriteTileStartByTag(MOVE_SELECTION_BUTTON_LEFT_TAG) == 0xFFFF)
+            goto fail;
 
-    LoadSpriteSheet(&gfx->rightSheet);
-    if (GetSpriteTileStartByTag(gfx->rightSheet.tag) == 0xFFFF)
-        goto fail;
+        LoadSpriteSheet(&sMoveSelectionButtonRightSheet);
+        if (GetSpriteTileStartByTag(MOVE_SELECTION_BUTTON_RIGHT_TAG) == 0xFFFF)
+            goto fail;
+
+        sMoveSelectionButtonGfxLoaded = TRUE;
+    }
 
     sMoveSelectionLoadedTypes[type] = TRUE;
     return TRUE;
 
 fail:
-    FreeSpriteTilesByTag(gfx->leftSheet.tag);
-    FreeSpriteTilesByTag(gfx->rightSheet.tag);
+    FreeSpriteTilesByTag(MOVE_SELECTION_BUTTON_LEFT_TAG);
+    FreeSpriteTilesByTag(MOVE_SELECTION_BUTTON_RIGHT_TAG);
     FreeSpritePaletteByTag(gfx->palette.tag);
     return FALSE;
 }
@@ -691,11 +623,14 @@ void BattleMoveSelection_Hide(void)
     for (i = 0; i < MOVE_SELECTION_TYPE_COUNT; i++)
     {
         if (sMoveSelectionLoadedTypes[i])
-        {
-            FreeSpriteTilesByTag(sMoveSelectionButtonGfx[i].leftSheet.tag);
-            FreeSpriteTilesByTag(sMoveSelectionButtonGfx[i].rightSheet.tag);
             FreeSpritePaletteByTag(sMoveSelectionButtonGfx[i].palette.tag);
-        }
+    }
+
+    if (sMoveSelectionButtonGfxLoaded)
+    {
+        FreeSpriteTilesByTag(MOVE_SELECTION_BUTTON_LEFT_TAG);
+        FreeSpriteTilesByTag(MOVE_SELECTION_BUTTON_RIGHT_TAG);
+        sMoveSelectionButtonGfxLoaded = FALSE;
     }
 
     if (sMoveSelectionCursorGfxLoaded)
@@ -774,6 +709,7 @@ bool8 BattleMoveSelection_Show(const enum Type types[MAX_MON_MOVES], u8 cursorPo
     BattleMoveSelection_Hide();
     ResetMoveSelectionSpriteIds();
     memset(sMoveSelectionLoadedTypes, 0, sizeof(sMoveSelectionLoadedTypes));
+    sMoveSelectionButtonGfxLoaded = FALSE;
     sMoveSelectionCursorGfxLoaded = FALSE;
     sMoveSelectionWindowGfxLoaded = FALSE;
 

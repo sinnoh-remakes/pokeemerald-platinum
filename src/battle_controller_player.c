@@ -2781,7 +2781,11 @@ void HandleChooseMoveAfterDma3(enum BattlerId battler)
         gBattle_BG0_X = 0;
         gBattle_BG0_Y = DISPLAY_HEIGHT * 2;
 
-        BattleMoveSelection_SetVisible(TRUE);
+        // The catching tutorial uses the original BG-based move menu, so
+        // there are no custom move-selection sprites to make visible.
+        if (!(gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL))
+            BattleMoveSelection_SetVisible(TRUE);
+
         MoveSelectionDisplayMoveType(battler);
         gBattlerControllerFuncs[battler] = HandleInputChooseMove;
     }
