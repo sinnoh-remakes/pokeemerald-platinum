@@ -2694,21 +2694,50 @@ static void FinishBattleActionMenuInput(enum BattlerId battler)
     gBattlerControllerFuncs[battler] = HandleInputChooseAction;
 }
 
+static u32 sBattleActionMenuReturnVBlankCounter;
+static u8 sBattleActionMenuReturnStage;
+
 static void HandleChooseActionAfterDma3(enum BattlerId battler)
 {
-    if (!IsDma3ManagerBusyWithBgCopy() && !gPaletteFade.active)
+    if (gPaletteFade.active || IsDma3ManagerBusyWithBgCopy())
+        return;
+
+    switch (sBattleActionMenuReturnStage)
     {
+    case 0:
         HideMoveSelectionCategoryIcon();
         HideGimmickTriggerSprite();
         TryToHideMoveInfoWindow();
+
+        // Hide the move-menu sprites for one VBlank before their OBJ tiles
+        // are released and reused by the action menu.
+        BattleMoveSelection_SetVisible(FALSE);
+        sBattleActionMenuReturnVBlankCounter = gMain.vblankCounter1;
+        sBattleActionMenuReturnStage = 1;
+        return;
+
+    case 1:
+        if ((u32)(gMain.vblankCounter1 - sBattleActionMenuReturnVBlankCounter) < 1)
+            return;
+
         BattleMoveSelection_Hide();
         ClearMoveSelectionWindows();
+        sBattleActionMenuReturnStage = 2;
+        return;
+
+    default:
+        // Wait for the restored BG0 tilemap and cleared move windows before
+        // recreating the action-menu graphics.
+        if (IsDma3ManagerBusyWithBgCopy())
+            return;
 
         gBattle_BG0_X = 0;
         gBattle_BG0_Y = DISPLAY_HEIGHT;
         ShowBattleActionMenuSprites();
         ActionSelectionCreateCursorAt(gActionSelectionCursor[battler], 0);
+        sBattleActionMenuReturnStage = 0;
         FinishBattleActionMenuInput(battler);
+        return;
     }
 }
 
@@ -2716,6 +2745,7 @@ static void PlayerHandleChooseAction(enum BattlerId battler)
 {
     s32 i;
 
+    sBattleActionMenuReturnStage = 0;
     gBattlerControllerFuncs[battler] = HandleChooseActionAfterDma3;
     BattleTv_ClearExplosionFaintCause();
     if (!IsPlatinumActionMenuEnabled())

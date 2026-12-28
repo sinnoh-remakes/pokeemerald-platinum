@@ -51,11 +51,9 @@ enum
 
 #define MOVE_SELECTION_CURSOR_LEFT_TAG  0xE860
 #define MOVE_SELECTION_CURSOR_RIGHT_TAG 0xE861
-#define MOVE_SELECTION_CURSOR_PALETTE_TAG 0xE862
 #define MOVE_SELECTION_WINDOW_LEFT_TAG     0xE863
 #define MOVE_SELECTION_WINDOW_MIDDLE_TAG   0xE864
 #define MOVE_SELECTION_WINDOW_RIGHT_TAG    0xE865
-#define MOVE_SELECTION_WINDOW_PALETTE_TAG  0xE866
 
 static const u8 ALIGNED(4) sMoveSelectionButtonLeftGfx[] =
     INCGFX_U8("graphics/battle_interface/move_selection/buttons/left.png", ".4bpp");
@@ -101,8 +99,6 @@ static const u8 ALIGNED(4) sMoveSelectionCursorLeftGfx[] =
     INCGFX_U8("graphics/battle_interface/move_selection/cursor/left.png", ".4bpp");
 static const u8 ALIGNED(4) sMoveSelectionCursorRightGfx[] =
     INCGFX_U8("graphics/battle_interface/move_selection/cursor/right.png", ".4bpp");
-static const u16 ALIGNED(4) sMoveSelectionCursorPalette[] =
-    INCGFX_U16("graphics/battle_interface/move_selection/cursor/palette.pal", ".gbapal");
 
 static const u8 ALIGNED(4) sMoveSelectionWindowLeftGfx[] =
     INCGFX_U8("graphics/battle_interface/move_selection/window/left.png", ".4bpp");
@@ -110,8 +106,6 @@ static const u8 ALIGNED(4) sMoveSelectionWindowMiddleGfx[] =
     INCGFX_U8("graphics/battle_interface/move_selection/window/middle.png", ".4bpp");
 static const u8 ALIGNED(4) sMoveSelectionWindowRightGfx[] =
     INCGFX_U8("graphics/battle_interface/move_selection/window/right.png", ".4bpp");
-static const u16 ALIGNED(4) sMoveSelectionWindowPalette[] =
-    INCGFX_U16("graphics/battle_interface/move_selection/window/palette.pal", ".gbapal");
 
 static const struct OamData sOamData_MoveSelectionButtonLeft =
 {
@@ -263,16 +257,11 @@ static const struct SpriteSheet sMoveSelectionCursorRightSheet =
     .tag = MOVE_SELECTION_CURSOR_RIGHT_TAG,
 };
 
-static const struct SpritePalette sMoveSelectionCursorSpritePalette =
-{
-    .data = sMoveSelectionCursorPalette,
-    .tag = MOVE_SELECTION_CURSOR_PALETTE_TAG,
-};
 
 static const struct SpriteTemplate sMoveSelectionCursorLeftTemplate =
 {
     .tileTag = MOVE_SELECTION_CURSOR_LEFT_TAG,
-    .paletteTag = MOVE_SELECTION_CURSOR_PALETTE_TAG,
+    .paletteTag = TAG_NONE,
     .oam = &sOamData_MoveSelectionButtonLeft,
     .anims = sMoveSelectionCursorLeftAnimTable,
 };
@@ -280,7 +269,7 @@ static const struct SpriteTemplate sMoveSelectionCursorLeftTemplate =
 static const struct SpriteTemplate sMoveSelectionCursorRightTemplate =
 {
     .tileTag = MOVE_SELECTION_CURSOR_RIGHT_TAG,
-    .paletteTag = MOVE_SELECTION_CURSOR_PALETTE_TAG,
+    .paletteTag = TAG_NONE,
     .oam = &sOamData_MoveSelectionButtonRight,
     .anims = sMoveSelectionCursorRightAnimTable,
 };
@@ -306,16 +295,11 @@ static const struct SpriteSheet sMoveSelectionWindowRightSheet =
     .tag = MOVE_SELECTION_WINDOW_RIGHT_TAG,
 };
 
-static const struct SpritePalette sMoveSelectionWindowSpritePalette =
-{
-    .data = sMoveSelectionWindowPalette,
-    .tag = MOVE_SELECTION_WINDOW_PALETTE_TAG,
-};
 
 static const struct SpriteTemplate sMoveSelectionWindowLeftTemplate =
 {
     .tileTag = MOVE_SELECTION_WINDOW_LEFT_TAG,
-    .paletteTag = MOVE_SELECTION_WINDOW_PALETTE_TAG,
+    .paletteTag = TAG_NONE,
     .oam = &sOamData_MoveSelectionWindow,
     .anims = sMoveSelectionWindowAnimTable,
 };
@@ -323,7 +307,7 @@ static const struct SpriteTemplate sMoveSelectionWindowLeftTemplate =
 static const struct SpriteTemplate sMoveSelectionWindowMiddleTemplate =
 {
     .tileTag = MOVE_SELECTION_WINDOW_MIDDLE_TAG,
-    .paletteTag = MOVE_SELECTION_WINDOW_PALETTE_TAG,
+    .paletteTag = TAG_NONE,
     .oam = &sOamData_MoveSelectionWindow,
     .anims = sMoveSelectionWindowAnimTable,
 };
@@ -331,7 +315,7 @@ static const struct SpriteTemplate sMoveSelectionWindowMiddleTemplate =
 static const struct SpriteTemplate sMoveSelectionWindowRightTemplate =
 {
     .tileTag = MOVE_SELECTION_WINDOW_RIGHT_TAG,
-    .paletteTag = MOVE_SELECTION_WINDOW_PALETTE_TAG,
+    .paletteTag = TAG_NONE,
     .oam = &sOamData_MoveSelectionWindow,
     .anims = sMoveSelectionWindowAnimTable,
 };
@@ -447,9 +431,6 @@ fail:
 
 static bool8 LoadMoveSelectionCursorGfx(void)
 {
-    if (LoadSpritePalette(&sMoveSelectionCursorSpritePalette) == 0xFF)
-        return FALSE;
-
     LoadSpriteSheet(&sMoveSelectionCursorLeftSheet);
     if (GetSpriteTileStartByTag(MOVE_SELECTION_CURSOR_LEFT_TAG) == 0xFFFF)
         goto fail;
@@ -464,15 +445,11 @@ static bool8 LoadMoveSelectionCursorGfx(void)
 fail:
     FreeSpriteTilesByTag(MOVE_SELECTION_CURSOR_LEFT_TAG);
     FreeSpriteTilesByTag(MOVE_SELECTION_CURSOR_RIGHT_TAG);
-    FreeSpritePaletteByTag(MOVE_SELECTION_CURSOR_PALETTE_TAG);
     return FALSE;
 }
 
 static bool8 LoadMoveSelectionWindowGfx(void)
 {
-    if (LoadSpritePalette(&sMoveSelectionWindowSpritePalette) == 0xFF)
-        return FALSE;
-
     LoadSpriteSheet(&sMoveSelectionWindowLeftSheet);
     if (GetSpriteTileStartByTag(MOVE_SELECTION_WINDOW_LEFT_TAG) == 0xFFFF)
         goto fail;
@@ -492,7 +469,6 @@ fail:
     FreeSpriteTilesByTag(MOVE_SELECTION_WINDOW_LEFT_TAG);
     FreeSpriteTilesByTag(MOVE_SELECTION_WINDOW_MIDDLE_TAG);
     FreeSpriteTilesByTag(MOVE_SELECTION_WINDOW_RIGHT_TAG);
-    FreeSpritePaletteByTag(MOVE_SELECTION_WINDOW_PALETTE_TAG);
     return FALSE;
 }
 
@@ -637,7 +613,6 @@ void BattleMoveSelection_Hide(void)
     {
         FreeSpriteTilesByTag(MOVE_SELECTION_CURSOR_LEFT_TAG);
         FreeSpriteTilesByTag(MOVE_SELECTION_CURSOR_RIGHT_TAG);
-        FreeSpritePaletteByTag(MOVE_SELECTION_CURSOR_PALETTE_TAG);
     }
 
     if (sMoveSelectionWindowGfxLoaded)
@@ -645,7 +620,6 @@ void BattleMoveSelection_Hide(void)
         FreeSpriteTilesByTag(MOVE_SELECTION_WINDOW_LEFT_TAG);
         FreeSpriteTilesByTag(MOVE_SELECTION_WINDOW_MIDDLE_TAG);
         FreeSpriteTilesByTag(MOVE_SELECTION_WINDOW_RIGHT_TAG);
-        FreeSpritePaletteByTag(MOVE_SELECTION_WINDOW_PALETTE_TAG);
     }
 
     memset(sMoveSelectionLoadedTypes, 0, sizeof(sMoveSelectionLoadedTypes));
@@ -670,6 +644,12 @@ void BattleMoveSelection_SetVisible(bool8 visible)
 {
     u32 i;
     u32 j;
+
+    // This can be called by the initial action-menu transition before the
+    // move-selection UI has ever been created. In that case its sprite IDs
+    // have not been initialized and are still zero, which could hide sprite 0.
+    if (!sMoveSelectionActive)
+        return;
 
     for (i = 0; i < MAX_MON_MOVES; i++)
     {
@@ -704,6 +684,9 @@ bool8 BattleMoveSelection_Show(const enum Type types[MAX_MON_MOVES], u8 cursorPo
     bool8 neededTypes[MOVE_SELECTION_TYPE_COUNT] = {FALSE};
     u8 slotTypes[MAX_MON_MOVES];
     bool8 hasMoves = FALSE;
+    bool8 hasUiType = FALSE;
+    u8 uiType = MOVE_SELECTION_NORMAL;
+    u8 uiPaletteNum;
     u32 i;
 
     BattleMoveSelection_Hide();
@@ -721,6 +704,11 @@ bool8 BattleMoveSelection_Show(const enum Type types[MAX_MON_MOVES], u8 cursorPo
         hasMoves = TRUE;
         slotTypes[i] = GetMoveSelectionButtonType(types[i]);
         neededTypes[slotTypes[i]] = TRUE;
+        if (!hasUiType)
+        {
+            uiType = slotTypes[i];
+            hasUiType = TRUE;
+        }
     }
 
     if (!hasMoves)
@@ -738,6 +726,12 @@ bool8 BattleMoveSelection_Show(const enum Type types[MAX_MON_MOVES], u8 cursorPo
         if (neededTypes[i] && !LoadMoveSelectionButtonGfx(i))
             goto fail;
     }
+
+    // Reuse the first move's palette for the cursor and Poké Ball/window.
+    // Their common UI colors are stored in entries 10-14 of every type palette.
+    uiPaletteNum = IndexOfSpritePaletteTag(sMoveSelectionButtonGfx[uiType].palette.tag);
+    if (uiPaletteNum == 0xFF)
+        goto fail;
 
     if (!LoadMoveSelectionCursorGfx() || !LoadMoveSelectionWindowGfx())
         goto fail;
@@ -801,6 +795,9 @@ bool8 BattleMoveSelection_Show(const enum Type types[MAX_MON_MOVES], u8 cursorPo
          || sMoveSelectionWindowSpriteIds[1] == MAX_SPRITES
          || sMoveSelectionWindowSpriteIds[2] == MAX_SPRITES)
             goto fail;
+
+        for (i = 0; i < MOVE_SELECTION_WINDOW_PIECE_COUNT; i++)
+            gSprites[sMoveSelectionWindowSpriteIds[i]].oam.paletteNum = uiPaletteNum;
     }
 
     if (sMoveSelectionCursorGfxLoaded)
@@ -813,6 +810,9 @@ bool8 BattleMoveSelection_Show(const enum Type types[MAX_MON_MOVES], u8 cursorPo
         if (sMoveSelectionCursorSpriteIds[0] == MAX_SPRITES
          || sMoveSelectionCursorSpriteIds[1] == MAX_SPRITES)
             goto fail;
+
+        gSprites[sMoveSelectionCursorSpriteIds[0]].oam.paletteNum = uiPaletteNum;
+        gSprites[sMoveSelectionCursorSpriteIds[1]].oam.paletteNum = uiPaletteNum;
 
         if (sMoveSelectionCursorSpriteIds[0] != MAX_SPRITES)
             StartSpriteAnim(&gSprites[sMoveSelectionCursorSpriteIds[0]], 0);

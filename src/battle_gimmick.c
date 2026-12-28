@@ -263,11 +263,32 @@ static void SpriteCb_GimmickTrigger(struct Sprite *sprite)
 // oam.affineParam holds healthboxRight spriteId
 #define hMain_Battler               data[6]
 
+static void LoadIndicatorPalette(u32 palTag)
+{
+    if (palTag == TAG_NONE || IndexOfSpritePaletteTag(palTag) != 0xFF)
+        return;
+
+    switch (palTag)
+    {
+    case TAG_MISC_INDICATOR_PAL:
+        LoadSpritePalette(&sSpritePalette_MiscIndicator);
+        break;
+    case TAG_MEGA_INDICATOR_PAL:
+        LoadSpritePalette(&sSpritePalette_MegaIndicator);
+        break;
+    case TAG_TERA_INDICATOR_PAL:
+        LoadSpritePalette(&sSpritePalette_TeraIndicator);
+        break;
+    }
+}
+
 void LoadIndicatorSpritesGfx(void)
 {
-    LoadSpritePalette(&sSpritePalette_MiscIndicator);
-    LoadSpritePalette(&sSpritePalette_MegaIndicator);
-    LoadSpritePalette(&sSpritePalette_TeraIndicator);
+    enum BattlerId battler;
+
+    // Don't occupy palette slots for indicator types that aren't present.
+    for (battler = 0; battler < gBattlersCount; battler++)
+        LoadIndicatorPalette(GetIndicatorPalTag(battler));
 }
 
 static void SpriteCb_GimmickIndicator(struct Sprite *sprite)
@@ -329,7 +350,17 @@ void UpdateIndicatorVisibilityAndType(u32 healthboxId, bool32 invisible)
 
     if (palTag != TAG_NONE)
     {
-        sprite->oam.paletteNum = IndexOfSpritePaletteTag(palTag);
+        u32 paletteNum;
+
+        LoadIndicatorPalette(palTag);
+        paletteNum = IndexOfSpritePaletteTag(palTag);
+        if (paletteNum == 0xFF)
+        {
+            sprite->invisible = TRUE;
+            return;
+        }
+
+        sprite->oam.paletteNum = paletteNum;
         sprite->invisible = invisible;
 
         u32 *dst = (u32 *)(OBJ_VRAM0 + TILE_SIZE_4BPP * GetSpriteTileStartByTag(BATTLER_INDICATOR_TAG + battler));
