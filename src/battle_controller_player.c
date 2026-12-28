@@ -744,9 +744,7 @@ static void HandleDelayedMoveSelectionCleanup(enum BattlerId battler)
     switch (sMoveSelectionConfirmCleanupStage)
     {
     case 0:
-        // Keep the complete move-selection UI visible for four VBlanks.
-        if ((u32)(gMain.vblankCounter1 - sMoveSelectionConfirmVBlankCounter) < 4)
-            return;
+        // Wait for outstanding BG transfers before hiding the move menu.
         if (IsDma3ManagerBusyWithBgCopy())
             return;
 
@@ -797,7 +795,14 @@ static void HandleDelayedMoveSelectionCleanup(enum BattlerId battler)
 
 static void BeginMoveSelectionCleanup(enum BattlerId battler)
 {
-    sMoveSelectionConfirmVBlankCounter = gMain.vblankCounter1;
+    // The catching tutorial uses the original BG-based move menu and does
+    // not have custom move-selection sprites to retire.
+    if (gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL)
+    {
+        BtlController_Complete(battler);
+        return;
+    }
+
     sMoveSelectionConfirmCleanupStage = 0;
     gBattlerControllerFuncs[battler] = HandleDelayedMoveSelectionCleanup;
 }
@@ -2187,7 +2192,8 @@ static bool8 sBattleActionMenuSpritesActive;
 static bool8 IsPlatinumActionMenuEnabled(void)
 {
     return !(gBattleTypeFlags & (BATTLE_TYPE_SAFARI
-                               | BATTLE_TYPE_FIRST_BATTLE));
+                               | BATTLE_TYPE_FIRST_BATTLE
+                               | BATTLE_TYPE_CATCH_TUTORIAL));
 }
 
 static bool8 IsBattleActionMenuSpriteActive(u8 spriteId, const struct SpriteTemplate *template)
@@ -2853,6 +2859,31 @@ void PlayerHandleChooseMove(enum BattlerId battler)
         gBattleStruct->arenaMindPoints[battler] = 8;
         gBattlerControllerFuncs[battler] = PlayerChooseMoveInBattlePalace;
     }
+    else if (gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL)
+    {
+        struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
+
+        // Preserve the original BG-based move menu used by the catching tutorial.
+        InitMoveSelectionsVarsAndStrings(battler);
+        gBattleStruct->gimmick.playerSelect = FALSE;
+        TryToAddMoveInfoWindow();
+
+        AssignUsableZMoves(battler, moveInfo->moves);
+        gBattleStruct->zmove.viable =
+            (gBattleStruct->zmove.possibleZMoves[battler]
+             & (1u << gMoveSelectionCursor[battler])) != 0;
+
+        if (!IsGimmickTriggerSpriteActive())
+            gBattleStruct->gimmick.triggerSpriteId = 0xFF;
+        else if (!IsGimmickTriggerSpriteMatchingBattler(battler))
+            DestroyGimmickTriggerSprite();
+
+        if (!(gBattleStruct->gimmick.usableGimmick[battler] == GIMMICK_Z_MOVE
+           && !gBattleStruct->zmove.viable))
+            CreateGimmickTriggerSprite(battler);
+
+        gBattlerControllerFuncs[battler] = HandleChooseMoveAfterDma3;
+    }
     else
     {
         InitMoveSelectionsVarsAndStrings(battler);
@@ -2863,7 +2894,6 @@ void PlayerHandleChooseMove(enum BattlerId battler)
         gBattlerControllerFuncs[battler] = HandleChooseMoveAfterActionMenuHidden;
     }
 }
-
 void InitMoveSelectionsVarsAndStrings(enum BattlerId battler)
 {
     MoveSelectionDisplayMoveNames(battler);
@@ -2878,6 +2908,13 @@ void InitMoveSelectionsVarsAndStrings(enum BattlerId battler)
 
 static bool8 ShowMoveSelectionGraphics(enum BattlerId battler, bool8 showImmediately)
 {
+    if (gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL)
+    {
+        if (showImmediately)
+            MoveSelectionDisplayMoveType(battler);
+        return FALSE;
+    }
+
     u32 i;
     enum Type types[MAX_MON_MOVES];
     struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
