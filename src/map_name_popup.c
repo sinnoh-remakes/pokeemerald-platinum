@@ -26,7 +26,8 @@
 #include "config/overworld.h"
 
 #define MAP_POPUP_TEXT_SHADOW_COLOR 15
-#define MAP_POPUP_DS_TEXT_PADDING 8
+#define MAP_POPUP_DS_TEXT_PADDING 14
+#define MAP_POPUP_DS_TEXT_Y_OFFSET 2
 
 // enums
 enum MapPopUp_Themes
@@ -683,7 +684,7 @@ static void PrintDsMapNamePopUpText(const u8 *mapName)
     struct TextPrinterTemplate printerTemplate = {0};
     u8 fontId = FONT_NORMAL;
     u8 x = MAP_POPUP_DS_TEXT_PADDING;
-    u8 y = (MAP_POPUP_DS_HEIGHT - GetFontAttribute(fontId, FONTATTR_MAX_LETTER_HEIGHT)) / 2;
+    u8 y = (MAP_POPUP_DS_HEIGHT - GetFontAttribute(fontId, FONTATTR_MAX_LETTER_HEIGHT)) / 2 - MAP_POPUP_DS_TEXT_Y_OFFSET;
 
     printerTemplate.currentChar = mapName;
     printerTemplate.type = WINDOW_TEXT_PRINTER;
