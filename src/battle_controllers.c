@@ -5,6 +5,7 @@
 #include "battle_anim.h"
 #include "battle_arena.h"
 #include "battle_controllers.h"
+#include "bg.h"
 #include "battle_gfx_sfx_util.h"
 #include "battle_interface.h"
 #include "battle_message.h"
@@ -2391,6 +2392,7 @@ void BtlController_HandleSwitchInAnim(enum BattlerId battler)
 
     if (IsControllerPlayer(battler))
     {
+        PlayerHideBattleActionMenuSprites();
         gActionSelectionCursor[battler] = 0;
         gMoveSelectionCursor[battler] = 0;
     }
@@ -2410,6 +2412,9 @@ void BtlController_HandleSwitchInAnim(enum BattlerId battler)
 
 void BtlController_HandleReturnMonToBall(enum BattlerId battler)
 {
+    if (IsControllerPlayer(battler))
+        PlayerHideBattleActionMenuSprites();
+
     if (gBattleResources->bufferA[battler][1] == 0)
     {
         gBattleSpritesDataPtr->healthBoxesData[battler].animationState = 0;
@@ -2618,6 +2623,7 @@ void BtlController_HandleMoveAnimation(enum BattlerId battler)
 {
     if (!IsBattleSEPlaying(battler))
     {
+        PlayerFreeBattleActionMenuSprites();
         u16 move = gBattleResources->bufferA[battler][1] | (gBattleResources->bufferA[battler][2] << 8);
 
         gAnimMoveTurn = gBattleResources->bufferA[battler][3];
@@ -2674,6 +2680,7 @@ void BtlController_HandlePrintString(enum BattlerId battler)
     }
 
     gBattlerControllerFuncs[battler] = Controller_WaitForString;
+
     if (ShouldUpdateTvData(battler))
         BattleTv_SetDataBasedOnString(*stringId);
     if (IsControllerPlayer(battler)
