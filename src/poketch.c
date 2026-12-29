@@ -2367,7 +2367,8 @@ bool32 TryOpenPoketch(void)
         return FALSE;
 
     PlaySE(SE_WIN_OPEN);
-    BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
+    // Use the overworld fade helper so the current DNS tint is preserved.
+    FadeScreen(FADE_TO_BLACK, 0);
     CreateTask(Task_FadeOutToPoketch, 80);
     return TRUE;
 }
