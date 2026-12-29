@@ -148,7 +148,7 @@ static void BuyMenuAddItemIcon(enum Item, u8);
 static void BuyMenuAddMartFrameSprites(void);
 static void BuyMenuRemoveMartFrameSprites(void);
 static void BuyMenuAddQuantityArrows(void);
-static void BuyMenuRemoveQuantityArrows(bool8 freeResources);
+static void BuyMenuRemoveQuantityArrows(void);
 static void BuyMenuAddMartCursorSprites(void);
 static void BuyMenuRemoveMartCursorSprites(void);
 static void BuyMenuUpdateMartCursor(struct ListMenu *list);
@@ -787,7 +787,7 @@ static void Task_HandleShopMenuBuy(u8 taskId)
     tCallbackLo = (u32)CB2_InitBuyMenu;
     gTasks[taskId].func = Task_GoToBuyOrSellMenu;
 
-    FadeScreen(FADE_TO_BLACK, -4);
+    FadeScreen(FADE_TO_BLACK, 0);
 }
 
 static void Task_HandleShopMenuSell(u8 taskId)
@@ -836,7 +836,7 @@ static void MapPostLoadHook_ReturnToShopMenu(void)
 static void MapPostLoadHook_ReturnToShopMenuNoFade(void)
 {
     BlendPalettes(PALETTES_ALL, 16, RGB_BLACK);
-    FadeScreen(FADE_FROM_BLACK, -4);
+    FadeScreen(FADE_FROM_BLACK, 0);
     CreateTask(Task_ReturnToShopMenu, 8);
 }
 
@@ -935,7 +935,7 @@ static void CB2_InitBuyMenu(void)
         SetVBlankCallback(VBlankCB_BuyMenu);
 
         BlendPalettes(PALETTES_ALL, 16, RGB_BLACK);
-        FadeScreen(FADE_FROM_BLACK, -4);
+        FadeScreen(FADE_FROM_BLACK, 0);
 
         SetMainCallback2(CB2_BuyMenu);
         break;
@@ -1357,12 +1357,7 @@ static void BuyMenuAddQuantityArrows(void)
 {
     if (sMartUpArrowSpriteId != SPRITE_NONE
      || sMartDownArrowSpriteId != SPRITE_NONE)
-        BuyMenuRemoveQuantityArrows(TRUE);
-
-    LoadCompressedSpriteSheet(&sMartUpArrowSpriteSheet);
-    LoadSpritePalette(&sMartUpArrowSpritePalette);
-    LoadCompressedSpriteSheet(&sMartDownArrowSpriteSheet);
-    LoadSpritePalette(&sMartDownArrowSpritePalette);
+        BuyMenuRemoveQuantityArrows();
 
     // The quantity panel begins at (144, 16). The arrows are centred
     // over and under the quantity text in its left-hand column.
@@ -1387,13 +1382,13 @@ static void BuyMenuAddQuantityArrows(void)
         gSprites[sMartDownArrowSpriteId].data[3] = 0;
     }
 
-    // Do not leave partially loaded arrow graphics if sprite creation fails.
+    // Do not leave partially created arrow sprites if sprite creation fails.
     if (sMartUpArrowSpriteId == SPRITE_NONE
      || sMartDownArrowSpriteId == SPRITE_NONE)
-        BuyMenuRemoveQuantityArrows(TRUE);
+        BuyMenuRemoveQuantityArrows();
 }
 
-static void BuyMenuRemoveQuantityArrows(bool8 freeResources)
+static void BuyMenuRemoveQuantityArrows(void)
 {
     if (sMartUpArrowSpriteId != SPRITE_NONE)
     {
@@ -1405,17 +1400,6 @@ static void BuyMenuRemoveQuantityArrows(bool8 freeResources)
     {
         DestroySprite(&gSprites[sMartDownArrowSpriteId]);
         sMartDownArrowSpriteId = SPRITE_NONE;
-    }
-
-    // Keep the arrow sheets allocated when closing the quantity popup. The
-    // previous frame's OAM buffer can still reference them until VBlank, and
-    // immediately reusing those tiles can briefly display unrelated graphics.
-    if (freeResources)
-    {
-        FreeSpriteTilesByTag(TAG_MART_UP_ARROW);
-        FreeSpritePaletteByTag(TAG_MART_UP_ARROW);
-        FreeSpriteTilesByTag(TAG_MART_DOWN_ARROW);
-        FreeSpritePaletteByTag(TAG_MART_DOWN_ARROW);
     }
 }
 
@@ -1529,6 +1513,12 @@ static void BuyMenuUpdateMartCursor(struct ListMenu *list)
 static void BuyMenuDrawGraphics(void)
 {
     BuyMenuDrawMapGraphics();
+
+    // Keep the quantity arrows allocated for the lifetime of the Buy menu.
+    LoadCompressedSpriteSheet(&sMartUpArrowSpriteSheet);
+    LoadSpritePalette(&sMartUpArrowSpritePalette);
+    LoadCompressedSpriteSheet(&sMartDownArrowSpriteSheet);
+    LoadSpritePalette(&sMartDownArrowSpritePalette);
 
     BuyMenuAddMartFrameSprites();
     BuyMenuAddMartCursorSprites();
@@ -1868,7 +1858,7 @@ static void Task_BuyHowManyDialogueHandleInput(u8 taskId)
         if (JOY_NEW(A_BUTTON))
         {
             PlaySE(SE_SELECT);
-            BuyMenuRemoveQuantityArrows(FALSE);
+            BuyMenuRemoveQuantityArrows();
             ClearStdWindowAndFrameToTransparent(WIN_QUANTITY_PRICE, FALSE);
             ClearStdWindowAndFrameToTransparent(WIN_QUANTITY_IN_BAG, FALSE);
             ClearWindowTilemap(WIN_QUANTITY_PRICE);
@@ -1882,7 +1872,7 @@ static void Task_BuyHowManyDialogueHandleInput(u8 taskId)
         else if (JOY_NEW(B_BUTTON))
         {
             PlaySE(SE_SELECT);
-            BuyMenuRemoveQuantityArrows(FALSE);
+            BuyMenuRemoveQuantityArrows();
             ClearStdWindowAndFrameToTransparent(WIN_QUANTITY_PRICE, FALSE);
             ClearStdWindowAndFrameToTransparent(WIN_QUANTITY_IN_BAG, FALSE);
             ClearWindowTilemap(WIN_QUANTITY_PRICE);
@@ -2032,7 +2022,7 @@ static void BuyMenuPrintItemQuantityAndPrice(u8 taskId)
 
 static void ExitBuyMenu(u8 taskId)
 {
-    FadeScreen(FADE_TO_BLACK, -4);
+    FadeScreen(FADE_TO_BLACK, 0);
     gFieldCallback = MapPostLoadHook_ReturnToShopMenuNoFade;
     gTasks[taskId].func = Task_ExitBuyMenu;
 }
@@ -2052,10 +2042,15 @@ static void CB2_ExitBuyMenuNoFade(void)
     BuyMenuRemoveMartFrameSprites();
     BuyMenuRemoveMartCursorSprites();
     BuyMenuRemoveScrollIndicatorArrows();
-    BuyMenuRemoveQuantityArrows(TRUE);
+    BuyMenuRemoveQuantityArrows();
 
     // Upload an OAM buffer that no longer references the removed UI sprites.
     BuildOamBuffer();
+
+    FreeSpriteTilesByTag(TAG_MART_UP_ARROW);
+    FreeSpritePaletteByTag(TAG_MART_UP_ARROW);
+    FreeSpriteTilesByTag(TAG_MART_DOWN_ARROW);
+    FreeSpritePaletteByTag(TAG_MART_DOWN_ARROW);
 
     BuyMenuFreeMemory();
     SetMainCallback2(CB2_ReturnToField);
