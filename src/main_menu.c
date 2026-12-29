@@ -494,17 +494,17 @@ static const u8 sTextColor_Headers[] = {TEXT_DYNAMIC_COLOR_1, TEXT_DYNAMIC_COLOR
 static const u8 sTextColor_MenuInfo[] = {TEXT_DYNAMIC_COLOR_1, TEXT_COLOR_WHITE, TEXT_DYNAMIC_COLOR_3};
 
 
-// Platinum's main menu active border cycles through 8 colors from mint green to a warm yellow
+// Platinum's main menu active border cycles through 8 colors from vivid blue mint to a light almost white-yellow
 
-static const u16 sPlatinumBorderPulseSteps[8][3] = {  
-    { RGB(11, 13, 13), RGB(14, 27, 18), RGB(21, 31, 24) }, // Step 0: Bright Mint
-    { RGB(11, 13, 12), RGB(16, 26, 15), RGB(22, 30, 20) }, // Step 1
-    { RGB(11, 12, 11), RGB(18, 25, 13), RGB(24, 29, 16) }, // Step 2
-    { RGB(12, 12, 10), RGB(20, 24, 10), RGB(26, 28, 12) }, // Step 3
-    { RGB(12, 12, 9),  RGB(21, 22, 8),  RGB(28, 27, 9)  }, // Step 4
-    { RGB(12, 11, 8),  RGB(22, 20, 6),  RGB(29, 25, 6)  }, // Step 5
-    { RGB(13, 11, 7),  RGB(23, 19, 4),  RGB(30, 24, 4)  }, // Step 6
-    { RGB(13, 11, 6),  RGB(23, 17, 3),  RGB(31, 22, 2)  }, // Step 7: Warm Gold-Yellow trough
+static const u16 sPlatinumBorderPulseSteps[8][3] = {
+    { RGB( 7, 21, 20), RGB(11, 29, 27), RGB(19, 31, 30) }, // Step 0: Vivid blue-mint
+    { RGB( 9, 21, 20), RGB(14, 29, 26), RGB(21, 31, 30) }, // Step 1: Bright cyan-mint
+    { RGB(11, 21, 19), RGB(16, 29, 26), RGB(22, 31, 29) }, // Step 2: Light aqua-mint
+    { RGB(13, 21, 19), RGB(19, 29, 25), RGB(24, 31, 29) }, // Step 3: Pale seafoam-mint
+    { RGB(16, 22, 19), RGB(22, 30, 25), RGB(26, 31, 28) }, // Step 4: Soft mint-ivory
+    { RGB(18, 22, 19), RGB(25, 30, 24), RGB(28, 31, 28) }, // Step 5: Pale cream-mint
+    { RGB(20, 22, 18), RGB(27, 30, 24), RGB(29, 31, 27) }, // Step 6: Light cream-yellow
+    { RGB(22, 22, 18), RGB(30, 30, 23), RGB(31, 31, 27) }, // Step 7: Almost white-yellow(Peak)
 };
 
 static const struct BgTemplate sMainMenuBgTemplates[] = {
