@@ -494,19 +494,18 @@ static const u8 sTextColor_Headers[] = {TEXT_DYNAMIC_COLOR_1, TEXT_DYNAMIC_COLOR
 static const u8 sTextColor_MenuInfo[] = {TEXT_DYNAMIC_COLOR_1, TEXT_COLOR_WHITE, TEXT_DYNAMIC_COLOR_3};
 
 
-// Platinum's main menu active border cycles through 8 colors from vivid blue mint to a light almost white-yellow
+// Platinum's main menu active border cycles through 8 colors from Mint Green to a light almost white-yellow
 
-static const u16 sPlatinumBorderPulseSteps[8][3] = {
-    { RGB( 7, 21, 20), RGB(11, 29, 27), RGB(19, 31, 30) }, // Step 0: Vivid blue-mint
-    { RGB( 9, 21, 20), RGB(14, 29, 26), RGB(21, 31, 30) }, // Step 1: Bright cyan-mint
-    { RGB(11, 21, 19), RGB(16, 29, 26), RGB(22, 31, 29) }, // Step 2: Light aqua-mint
-    { RGB(13, 21, 19), RGB(19, 29, 25), RGB(24, 31, 29) }, // Step 3: Pale seafoam-mint
-    { RGB(16, 22, 19), RGB(22, 30, 25), RGB(26, 31, 28) }, // Step 4: Soft mint-ivory
-    { RGB(18, 22, 19), RGB(25, 30, 24), RGB(28, 31, 28) }, // Step 5: Pale cream-mint
-    { RGB(20, 22, 18), RGB(27, 30, 24), RGB(29, 31, 27) }, // Step 6: Light cream-yellow
-    { RGB(22, 22, 18), RGB(30, 30, 23), RGB(31, 31, 27) }, // Step 7: Almost white-yellow(Peak)
+static const u16 sPlatinumBorderPulseSteps[8][3] = { 
+    { RGB( 6, 17, 13), RGB(12, 28, 19), RGB(20, 31, 24) }, // Step 0: Mint green
+    { RGB( 8, 18, 14), RGB(15, 28, 20), RGB(22, 31, 24) }, // Step 1: Fresh bright mint
+    { RGB(11, 18, 14), RGB(17, 29, 20), RGB(23, 31, 25) }, // Step 2: Light spring mint
+    { RGB(13, 19, 15), RGB(20, 29, 21), RGB(25, 31, 25) }, // Step 3: Soft pastel mint
+    { RGB(15, 20, 16), RGB(22, 29, 21), RGB(26, 31, 26) }, // Step 4: Mint-ivory midpoint
+    { RGB(17, 21, 17), RGB(25, 29, 22), RGB(28, 31, 26) }, // Step 5: Pale cream-mint
+    { RGB(20, 21, 17), RGB(27, 30, 22), RGB(29, 31, 27) }, // Step 6: Light cream-yellow
+    { RGB(22, 22, 18), RGB(30, 30, 23), RGB(31, 31, 27) }, // Step 7: Almost-white light yellow (peak)
 };
-
 static const struct BgTemplate sMainMenuBgTemplates[] = {
     {
         .bg = 0,
@@ -1049,7 +1048,7 @@ static void Task_DisplayMainMenu(u8 taskId)
             palette = RGB(31, 5, 5);
             LoadPalette(&palette, BG_PLTT_ID(15) + 1, PLTT_SIZEOF(1)); //red crimson text-fill
             palette = RGB(31, 21, 20);
-            LoadPalette(&palette, BG_PLTT_ID(15) + 2, PLTT_SIZEOF(1)); // drop shadow
+            LoadPalette(&palette, BG_PLTT_ID(15) + 2, PLTT_SIZEOF(1)); //drop shadow
         }
 
         switch (gTasks[taskId].tMenuType)
@@ -1081,7 +1080,7 @@ static void Task_DisplayMainMenu(u8 taskId)
             CopyWindowToVram(2, COPYWIN_GFX);
             CopyWindowToVram(3, COPYWIN_GFX);
             CopyWindowToVram(4, COPYWIN_GFX);
-            //Load active border frame when menu option selection
+            //Load active border frame when menu option selected
             DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[2], MAIN_MENU_BORDER_TILE, 2);
             DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[3], MAIN_MENU_BORDER_TILE, 2);
             DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[4], MAIN_MENU_BORDER_TILE, 2);
@@ -1518,6 +1517,10 @@ static void HighlightSelectedMainMenuItem(enum PartyMenuType menuType, u8 select
             SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(5));
             break;
         }
+         DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[2], MAIN_MENU_BORDER_TILE, (selectedMenuItem == 0) ? 3 : 2);
+         DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[3], MAIN_MENU_BORDER_TILE, (selectedMenuItem == 1) ? 3 : 2);
+         DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[4], MAIN_MENU_BORDER_TILE, (selectedMenuItem == 2) ? 3 : 2);
+         DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[5], MAIN_MENU_BORDER_TILE, (selectedMenuItem == 3) ? 3 : 2);
         break;
     case HAS_MYSTERY_EVENTS:
         switch (selectedMenuItem)
@@ -1548,6 +1551,11 @@ static void HighlightSelectedMainMenuItem(enum PartyMenuType menuType, u8 select
             SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(6) - MENU_SCROLL_SHIFT);
             break;
         }
+         DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[2], MAIN_MENU_BORDER_TILE, (selectedMenuItem == 0) ? 3 : 2);
+         DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[3], MAIN_MENU_BORDER_TILE, (selectedMenuItem == 1) ? 3 : 2);
+         DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[4], MAIN_MENU_BORDER_TILE, (selectedMenuItem == 2) ? 3 : 2);
+         DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[5], MAIN_MENU_BORDER_TILE, (selectedMenuItem == 3) ? 3 : 2);
+         DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[6], MAIN_MENU_BORDER_TILE, (selectedMenuItem == 4) ? 3 : 2);
         break;
     }
     ScheduleBgCopyTilemapToVram(0); //redraw palette once menu option unselected
