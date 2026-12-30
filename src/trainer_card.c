@@ -1061,7 +1061,7 @@ static void BufferTextsVarsForCardPage2(void)
 
 static const u8 *getTrainerCardTextColors(void)
 {
-    if(sCard->cardType == CARD_TYPE_PT && sData->trainerCard.stars == 5) {
+    if(sData->cardType == CARD_TYPE_PT && sData->trainerCard.stars == 5) {
     return sTrainerCardMaxTextColors;
     }
 
