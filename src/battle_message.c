@@ -3894,6 +3894,14 @@ void BattlePutTextOnWindow(const u8 *text, u8 windowId)
         copyToVram = TRUE;
     }
 
+    // Hide Platinum action buttons for every battle dialogue window.
+    // This covers all string IDs, including future script-driven dialogue.
+    // The action menu and action prompt windows intentionally remain visible.
+    if (windowId == B_WIN_MSG
+     || windowId == ARENA_WIN_JUDGMENT_TEXT
+     || windowId == B_WIN_OAK_OLD_MAN)
+        PlayerHideBattleActionMenuSprites();
+
     printerTemplate.currentChar = text;
     printerTemplate.type = WINDOW_TEXT_PRINTER;
     printerTemplate.windowId = windowId;

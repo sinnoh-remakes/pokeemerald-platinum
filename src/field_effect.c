@@ -53,8 +53,6 @@ static void PokecenterHealEffect_Init(struct Task *);
 static void PokecenterHealEffect_WaitForBallPlacement(struct Task *);
 static void PokecenterHealEffect_WaitForBallFlashing(struct Task *);
 static void PokecenterHealEffect_WaitForSoundAndEnd(struct Task *);
-static u8 CreatePokecenterMonitorSprite(s16, s16);
-static void SpriteCB_PokecenterMonitor(struct Sprite *);
 
 static void Task_HallOfFameRecord(u8 taskId);
 static void HallOfFameRecordEffect_Init(struct Task *);
@@ -278,9 +276,6 @@ static const u16 sNewGameRowan_Pal[16] = INCGFX_U16("graphics/birch_speech/rowan
 
 static const u32 sPokeballGlow_Gfx[] = INCGFX_U32("graphics/field_effects/pics/pokeball_glow.png", ".4bpp");
 static const u16 sPokeballGlow_Pal[16] = INCGFX_U16("graphics/field_effects/palettes/pokeball_glow.pal", ".gbapal");
-static const u32 sPokecenterMonitor0_Gfx[] = INCGFX_U32("graphics/field_effects/pics/pokecenter_monitor/0.png", ".4bpp");
-static const u32 sPokecenterMonitor1_Gfx[] = INCGFX_U32("graphics/field_effects/pics/pokecenter_monitor/1.png", ".4bpp");
-static const u16 sPokecenterMonitor_Gfx_Frlg[] = INCGFX_U16("graphics/field_effects/pics/pokecenter_monitor/frlg.png", ".4bpp");
 static const u32 sHofMonitorBig_Gfx[] = INCGFX_U32("graphics/field_effects/pics/hof_monitor_big.png", ".4bpp");
 static const u8 sHofMonitorSmall_Gfx[] = INCGFX_U8("graphics/field_effects/pics/hof_monitor_small.png", ".4bpp");
 static const u16 sHofMonitor_Pal[16] = INCGFX_U16("graphics/field_effects/palettes/hof_monitor.pal", ".gbapal");
@@ -464,19 +459,6 @@ static const struct SpriteFrameImage sPicTable_PokeballGlow[] =
     obj_frame_tiles(sPokeballGlow_Gfx)
 };
 
-static const struct SpriteFrameImage sPicTable_PokecenterMonitor[] =
-{
-    obj_frame_tiles(sPokecenterMonitor0_Gfx),
-    obj_frame_tiles(sPokecenterMonitor1_Gfx)
-};
-
-static const struct SpriteFrameImage sPicTable_PokecenterMonitor_Frlg[] = {
-    {sPokecenterMonitor_Gfx_Frlg + 0x000, 0x100},
-    {sPokecenterMonitor_Gfx_Frlg + 0x080, 0x100},
-    {sPokecenterMonitor_Gfx_Frlg + 0x100, 0x100},
-    {sPokecenterMonitor_Gfx_Frlg + 0x180, 0x100}
-};
-
 static const struct SpriteFrameImage sPicTable_HofMonitorBig[] =
 {
     obj_frame_tiles(sHofMonitorBig_Gfx)
@@ -493,49 +475,6 @@ static const struct SpriteFrameImage sPicTable_HofMonitor_Frlg[] = {
     {sHofMonitor_Gfx_Frlg + 0x80, 0x80},
     {sHofMonitor_Gfx_Frlg + 0xC0, 0x80}
 };
-
-/*
-[0_][] <-1    24x16
-[2 ][] <-3
-   ^-- Origin
-*/
-static const struct Subsprite sSubsprites_PokecenterMonitor[] =
-{
-    {
-        .x = -12,
-        .y =  -8,
-        .shape = SPRITE_SHAPE(16x8),
-        .size = SPRITE_SIZE(16x8),
-        .tileOffset = 0,
-        .priority = 2
-    },
-    {
-        .x =  4,
-        .y = -8,
-        .shape = SPRITE_SHAPE(8x8),
-        .size = SPRITE_SIZE(8x8),
-        .tileOffset = 2,
-        .priority = 2
-    },
-    {
-        .x = -12,
-        .y =   0,
-        .shape = SPRITE_SHAPE(16x8),
-        .size = SPRITE_SIZE(16x8),
-        .tileOffset = 3,
-        .priority = 2
-    },
-    {
-        .x = 4,
-        .y = 0,
-        .shape = SPRITE_SHAPE(8x8),
-        .size = SPRITE_SIZE(8x8),
-        .tileOffset = 5,
-        .priority = 2
-    }
-};
-
-static const struct SubspriteTable sSubspriteTable_PokecenterMonitor = subsprite_table(sSubsprites_PokecenterMonitor);
 
 /*
 [0_____][1_____]    24x16
@@ -599,7 +538,7 @@ static const union AnimCmd sAnim_Flicker[] =
     ANIMCMD_END
 };
 
-// Flicker on and off, for the Pokéballs / monitors during the PokéCenter heal effect
+// Flicker on and off, for the Pokéballs during the PokéCenter heal effect
 static const union AnimCmd *const sAnims_Flicker[] =
 {
     sAnim_Static,
@@ -636,25 +575,6 @@ static const struct SpriteTemplate sSpriteTemplate_PokeballGlow =
     .anims = sAnims_Flicker,
     .images = sPicTable_PokeballGlow,
     .callback = SpriteCB_PokeballGlow
-};
-
-static const struct SpriteTemplate sSpriteTemplate_PokecenterMonitor =
-{
-    .tileTag = TAG_NONE,
-    .paletteTag = FLDEFF_PAL_TAG_GENERAL_0,
-    .oam = &sOam_16x16,
-    .anims = sAnims_Flicker,
-    .images = sPicTable_PokecenterMonitor,
-    .callback = SpriteCB_PokecenterMonitor
-};
-
-static const struct SpriteTemplate sSpriteTemplate_PokecenterMonitor_FrLg = {
-    .tileTag = TAG_NONE,
-    .paletteTag = FLDEFF_PAL_TAG_POKEBALL_GLOW,
-    .oam = &sOam_32x16,
-    .anims = sAnims_Flicker,
-    .images = sPicTable_PokecenterMonitor_Frlg,
-    .callback = SpriteCB_PokecenterMonitor
 };
 
 static const struct SpriteTemplate sSpriteTemplate_HofMonitorBig =
@@ -1152,10 +1072,7 @@ void MultiplyPaletteRGBComponents(u16 i, u8 r, u8 g, u8 b)
 #define tNumMons         data[1]
 #define tFirstBallX      data[2]
 #define tFirstBallY      data[3]
-#define tMonitorX        data[4]
-#define tMonitorY        data[5]
 #define tBallSpriteId    data[6]
-#define tMonitorSpriteId data[7]
 #define tStartHofFlash   data[15]
 
 // Sprite data for SpriteCB_PokeballGlowEffect
@@ -1178,9 +1095,7 @@ bool8 FldEff_PokecenterHeal(void)
     task = &gTasks[CreateTask(Task_PokecenterHeal, 0xff)];
     task->tNumMons = nPokemon;
     task->tFirstBallX = 93;
-    task->tFirstBallY = 36;
-    task->tMonitorX = 124;
-    task->tMonitorY = 24;
+    task->tFirstBallY = 23;
     return FALSE;
 }
 
@@ -1195,14 +1110,12 @@ static void PokecenterHealEffect_Init(struct Task *task)
 {
     task->tState++;
     task->tBallSpriteId = CreateGlowingPokeballsEffect(task->tNumMons, task->tFirstBallX, task->tFirstBallY, TRUE);
-    task->tMonitorSpriteId = CreatePokecenterMonitorSprite(task->tMonitorX, task->tMonitorY);
 }
 
 static void PokecenterHealEffect_WaitForBallPlacement(struct Task *task)
 {
     if (gSprites[task->tBallSpriteId].sState > 1)
     {
-        gSprites[task->tMonitorSpriteId].data[0]++;
         task->tState++;
     }
 }
@@ -1319,7 +1232,7 @@ static void PokeballGlowEffect_PlaceBalls(struct Sprite *sprite)
     {
         sprite->sTimer = 25;
         spriteId = CreateSpriteAtEnd(&sSpriteTemplate_PokeballGlow, sPokeballCoordOffsets[sprite->sCounter].x + sprite->x2, sPokeballCoordOffsets[sprite->sCounter].y + sprite->y2, 0);
-        gSprites[spriteId].oam.priority = 2;
+        gSprites[spriteId].oam.priority = 0;
         gSprites[spriteId].sEffectSpriteId = sprite->sSpriteId;
         sprite->sCounter++;
         sprite->sNumMons--;
@@ -1430,39 +1343,6 @@ static void SpriteCB_PokeballGlow(struct Sprite *sprite)
     }
 }
 
-static u8 CreatePokecenterMonitorSprite(s16 x, s16 y)
-{
-    u8 spriteId;
-    struct Sprite *sprite;
-    if (IS_FRLG)
-    {
-        spriteId = CreateSpriteAtEnd(&sSpriteTemplate_PokecenterMonitor_FrLg, x + 4, y, 0);
-    }
-    else
-    {
-        spriteId = CreateSpriteAtEnd(&sSpriteTemplate_PokecenterMonitor, x, y, 0);
-        SetSubspriteTables(&gSprites[spriteId], &sSubspriteTable_PokecenterMonitor);
-    }
-    sprite = &gSprites[spriteId];
-    sprite->oam.priority = 2;
-    sprite->invisible = TRUE;
-    return spriteId;
-}
-
-static void SpriteCB_PokecenterMonitor(struct Sprite *sprite)
-{
-    if (sprite->data[0] != 0)
-    {
-        sprite->data[0] = 0;
-        sprite->invisible = FALSE;
-        StartSpriteAnim(sprite, 1);
-    }
-    if (sprite->animEnded)
-    {
-        FieldEffectFreeGraphicsResources(sprite);
-    }
-}
-
 static void CreateHofMonitorSprite(s16 taskId, s16 x, s16 y, bool8 isSmallMonitor)
 {
     u8 spriteId;
@@ -1511,10 +1391,7 @@ static void SpriteCB_HallOfFameMonitorFrlg(struct Sprite *sprite)
 #undef tNumMons
 #undef tFirstBallX
 #undef tFirstBallY
-#undef tMonitorX
-#undef tMonitorY
 #undef tBallSpriteId
-#undef tMonitorSpriteId
 #undef tStartHofFlash
 #undef sState
 #undef sTimer
