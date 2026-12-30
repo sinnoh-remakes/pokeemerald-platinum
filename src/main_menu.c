@@ -399,7 +399,7 @@ static const struct WindowTemplate sWindowTemplates_MainMenu[] =
         .width = MENU_WIDTH,
         .height = MENU_HEIGHT_WIN2,
         .paletteNum = 15,
-        .baseBlock = 0x035
+        .baseBlock = 0x001
     },
     // NEW GAME
     {
@@ -409,7 +409,7 @@ static const struct WindowTemplate sWindowTemplates_MainMenu[] =
         .width = MENU_WIDTH,
         .height = MENU_HEIGHT_WIN3,
         .paletteNum = 15,
-        .baseBlock = 0x139
+        .baseBlock = 0x105
     },
     // OPTION / MYSTERY GIFT
     {
@@ -419,7 +419,7 @@ static const struct WindowTemplate sWindowTemplates_MainMenu[] =
         .width = MENU_WIDTH,
         .height = MENU_HEIGHT_WIN4,
         .paletteNum = 15,
-        .baseBlock = 0x16D
+        .baseBlock = 0x139
     },
     // OPTION / MYSTERY EVENTS
     {
@@ -429,7 +429,7 @@ static const struct WindowTemplate sWindowTemplates_MainMenu[] =
         .width = MENU_WIDTH,
         .height = MENU_HEIGHT_WIN5,
         .paletteNum = 15,
-        .baseBlock = 0x1A1
+        .baseBlock = 0x16D
     },
     // OPTION
     {
@@ -439,7 +439,7 @@ static const struct WindowTemplate sWindowTemplates_MainMenu[] =
         .width = MENU_WIDTH,
         .height = MENU_HEIGHT_WIN6,
         .paletteNum = 15,
-        .baseBlock = 0x1D5
+        .baseBlock = 0x1A1
     },
     // Error message window
     {
@@ -449,7 +449,7 @@ static const struct WindowTemplate sWindowTemplates_MainMenu[] =
         .width = MENU_WIDTH_ERROR,
         .height = MENU_HEIGHT_ERROR,
         .paletteNum = 15,
-        .baseBlock = 0x16D
+        .baseBlock = 0x001
     },
     DUMMY_WIN_TEMPLATE
 };
@@ -774,7 +774,7 @@ enum
     ACTION_INVALID
 };
 
-#define MAIN_MENU_BORDER_TILE   0x240
+#define MAIN_MENU_BORDER_TILE   0x1D5
 #define BIRCH_DLG_BASE_TILE_NUM 0xFC
 
 static void CB2_MainMenu(void)
@@ -1697,7 +1697,7 @@ static void Task_NewGameBirchSpeech_Init(u8 taskId)
 static void Task_NewGameBirchSpeech_ShowHelloThere(u8 taskId)
 {
     InitWindows(sNewGameBirchSpeechTextWindows);
-    //LoadMainMenuWindowFrameTiles(0, 0xF3);
+    LoadMainMenuWindowFrameTiles(0, 0xF3);
     LoadMessageBoxGfx(0, BIRCH_DLG_BASE_TILE_NUM, BG_PLTT_ID(15));
     DrawDialogFrameWithCustomTile(0, TRUE, BIRCH_DLG_BASE_TILE_NUM);
     PutWindowTilemap(0);
