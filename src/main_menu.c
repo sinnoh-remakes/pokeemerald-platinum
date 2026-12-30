@@ -1697,7 +1697,7 @@ static void Task_NewGameBirchSpeech_Init(u8 taskId)
 static void Task_NewGameBirchSpeech_ShowHelloThere(u8 taskId)
 {
     InitWindows(sNewGameBirchSpeechTextWindows);
-    LoadMainMenuWindowFrameTiles(0, 0xF3);
+    //LoadMainMenuWindowFrameTiles(0, 0xF3);
     LoadMessageBoxGfx(0, BIRCH_DLG_BASE_TILE_NUM, BG_PLTT_ID(15));
     DrawDialogFrameWithCustomTile(0, TRUE, BIRCH_DLG_BASE_TILE_NUM);
     PutWindowTilemap(0);
