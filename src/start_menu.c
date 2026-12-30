@@ -1960,14 +1960,15 @@ static void ShowSaveInfoWindow(void)
     sSaveInfoWindowId = AddWindow(&saveInfoWindow);
     DrawStdWindowFrame(sSaveInfoWindowId, FALSE);
 
-    gender = gSaveBlock2Ptr->playerGender;
 //Diamond/Pearl/Platinum use dark grey text for save info regardless of gender
 #if SAVE_INFO_COLORED_GENDER_TEXT
+    gender = gSaveBlock2Ptr->playerGender;
+
     color = TEXT_COLOR_RED;  // Red when female, blue when male.
     if (gender == MALE)
         color = TEXT_COLOR_BLUE;
 #else
-    color = TEXT_COLOR_DARK_GREY
+    color = TEXT_COLOR_DARK_GRAY;
 #endif 
 
     // Print region name
