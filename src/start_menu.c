@@ -1947,7 +1947,6 @@ static void Task_SaveAfterLinkBattle(u8 taskId)
 static void ShowSaveInfoWindow(void)
 {
     struct WindowTemplate saveInfoWindow = sSaveInfoWindowTemplate;
-    enum Gender gender;
     u8 color;
     u32 xOffset;
     u32 yOffset;
@@ -1962,6 +1961,8 @@ static void ShowSaveInfoWindow(void)
 
 //Diamond/Pearl/Platinum use dark grey text for save info regardless of gender
 #if SAVE_INFO_COLORED_GENDER_TEXT
+    enum Gender gender;
+
     gender = gSaveBlock2Ptr->playerGender;
 
     color = TEXT_COLOR_RED;  // Red when female, blue when male.
