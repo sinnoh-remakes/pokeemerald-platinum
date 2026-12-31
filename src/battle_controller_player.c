@@ -35,6 +35,7 @@
 #include "task.h"
 #include "test_runner.h"
 #include "text.h"
+#include "trig.h"
 #include "trainer.h"
 #include "util.h"
 #include "window.h"
@@ -54,6 +55,9 @@
 #include "type_icons.h"
 #include "pokedex.h"
 #include "test/battle.h"
+
+extern const u32 gPokeballSelection_Gfx[];
+extern const u16 gPokeballSelection_Pal[];
 
 static void PlayerHandleLoadMonSprite(enum BattlerId battler);
 static void PlayerHandleDrawTrainerPic(enum BattlerId battler);
@@ -103,6 +107,14 @@ static void Task_UpdateLvlInHealthbox(u8);
 static void PrintLinkStandbyMsg(void);
 static void HideBattleActionMenuSprites(void);
 static bool8 IsPlatinumActionMenuEnabled(void);
+static void SpriteCB_BattleTutorialSelectionHand(struct Sprite *sprite);
+static void HideBattleTutorialSelectionHand(void);
+static void DestroyBattleTutorialSelectionHand(void);
+static void SetBattleTutorialSelectionHandPosition(s16 x, s16 y);
+static void ShowBattleTutorialActionSelectionHand(u8 cursorPosition);
+static void ShowBattleTutorialMoveSelectionHand(u8 cursorPosition);
+
+static bool8 sBattleTutorialMoveSelectionReady;
 
 
 
@@ -795,19 +807,15 @@ static void HandleDelayedMoveSelectionCleanup(enum BattlerId battler)
 
 static void BeginMoveSelectionCleanup(enum BattlerId battler)
 {
-    // The catching tutorial uses the original BG-based move menu and does
-    // not have custom move-selection sprites to retire.
-    if (gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL)
-    {
-        HideMoveSelectionCategoryIcon();
-        HideGimmickTriggerSprite();
-        TryToHideMoveInfoWindow();
-        BtlController_Complete(battler);
-        return;
-    }
-
+    sBattleTutorialMoveSelectionReady = FALSE;
+    HideBattleTutorialSelectionHand();
     sMoveSelectionConfirmCleanupStage = 0;
     gBattlerControllerFuncs[battler] = HandleDelayedMoveSelectionCleanup;
+}
+
+void PlayerBeginMoveSelectionCleanup(enum BattlerId battler)
+{
+    BeginMoveSelectionCleanup(battler);
 }
 
 void HandleInputChooseMove(enum BattlerId battler)
@@ -928,11 +936,7 @@ void HandleInputChooseMove(enum BattlerId battler)
         else
         {
             BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_EXEC_SCRIPT, 0xFFFF);
-            if (gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL)
-                HideGimmickTriggerSprite();
             BtlController_Complete(battler);
-            if (gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL)
-                TryToHideMoveInfoWindow();
         }
     }
     else if (JOY_NEW(DPAD_LEFT) && !gBattleStruct->zmove.viewing)
@@ -2077,6 +2081,13 @@ void MoveSelectionCreateCursorAt(u8 cursorPosition, u8 baseTileNum)
 {
     u16 src[2];
 
+    if (gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL)
+    {
+        if (sBattleTutorialMoveSelectionReady)
+            ShowBattleTutorialMoveSelectionHand(cursorPosition);
+        return;
+    }
+
     // Platinum uses the custom move-selection cursor sprites.
     // Never write the legacy cursor tiles into BG0, even before
     // the custom sprites have finished loading.
@@ -2096,6 +2107,9 @@ void MoveSelectionCreateCursorAt(u8 cursorPosition, u8 baseTileNum)
 void MoveSelectionDestroyCursorAt(u8 cursorPosition)
 {
     u16 src[2];
+
+    if (gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL)
+        return;
 
     // The Platinum menu has no legacy BG cursor to erase.
     if (IsPlatinumActionMenuEnabled())
@@ -2189,18 +2203,158 @@ static const struct SpriteTemplate sBattleActionCursorSpriteTemplate = {
     .callback = SpriteCallbackDummy,
 };
 
+#define TAG_BATTLE_TUTORIAL_SELECTION_HAND 0xD793
+
+static const struct CompressedSpriteSheet sBattleTutorialSelectionHandSpriteSheet = {
+    .data = gPokeballSelection_Gfx,
+    .size = 0x0800,
+    .tag = TAG_BATTLE_TUTORIAL_SELECTION_HAND,
+};
+
+static const struct SpritePalette sBattleTutorialSelectionHandSpritePalette = {
+    .data = gPokeballSelection_Pal,
+    .tag = TAG_BATTLE_TUTORIAL_SELECTION_HAND,
+};
+
+static const struct OamData sOam_BattleTutorialSelectionHand = {
+    .y = DISPLAY_HEIGHT,
+    .affineMode = ST_OAM_AFFINE_OFF,
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .mosaic = FALSE,
+    .bpp = ST_OAM_4BPP,
+    .shape = SPRITE_SHAPE(32x32),
+    .x = 0,
+    .matrixNum = 0,
+    .size = SPRITE_SIZE(32x32),
+    .tileNum = 0,
+    .priority = 0,
+    .paletteNum = 0,
+    .affineParam = 0,
+};
+
+static const union AnimCmd sAnim_BattleTutorialSelectionHand[] = {
+    ANIMCMD_FRAME(48, 30),
+    ANIMCMD_END,
+};
+
+static const union AnimCmd *const sAnims_BattleTutorialSelectionHand[] = {
+    sAnim_BattleTutorialSelectionHand,
+};
+
+static const struct SpriteTemplate sBattleTutorialSelectionHandSpriteTemplate = {
+    .tileTag = TAG_BATTLE_TUTORIAL_SELECTION_HAND,
+    .paletteTag = TAG_BATTLE_TUTORIAL_SELECTION_HAND,
+    .oam = &sOam_BattleTutorialSelectionHand,
+    .anims = sAnims_BattleTutorialSelectionHand,
+    .callback = SpriteCB_BattleTutorialSelectionHand,
+};
+
 static u8 sBattleActionButtonSpriteIds[4];
 static u8 sBattleActionCursorSpriteId;
 static bool8 sBattleActionMenuSpriteIdsInitialized;
 
+static u8 sBattleTutorialSelectionHandSpriteId;
+
 static bool8 sBattleActionMenuIsVisible;
 static bool8 sBattleActionMenuSpritesActive;
+
+static void SpriteCB_BattleTutorialSelectionHand(struct Sprite *sprite)
+{
+    sprite->y2 = Sin(sprite->data[0], 8);
+    sprite->data[0] = (sprite->data[0] + 7) & 0xFF;
+}
+
+static bool8 CreateBattleTutorialSelectionHand(void)
+{
+    u32 spriteId;
+
+    if (sBattleTutorialSelectionHandSpriteId < MAX_SPRITES
+     && gSprites[sBattleTutorialSelectionHandSpriteId].inUse
+     && gSprites[sBattleTutorialSelectionHandSpriteId].template == &sBattleTutorialSelectionHandSpriteTemplate)
+        return TRUE;
+
+    sBattleTutorialSelectionHandSpriteId = SPRITE_NONE;
+    FreeSpriteTilesByTag(TAG_BATTLE_TUTORIAL_SELECTION_HAND);
+    FreeSpritePaletteByTag(TAG_BATTLE_TUTORIAL_SELECTION_HAND);
+
+    if (!CanAllocSpriteTiles(sBattleTutorialSelectionHandSpriteSheet.size / 32))
+        return FALSE;
+
+    LoadCompressedSpriteSheet(&sBattleTutorialSelectionHandSpriteSheet);
+    if (GetSpriteTileStartByTag(TAG_BATTLE_TUTORIAL_SELECTION_HAND) == 0xFFFF)
+        goto fail;
+
+    if (LoadSpritePalette(&sBattleTutorialSelectionHandSpritePalette) == 0xFF)
+        goto fail;
+
+    spriteId = CreateSprite(&sBattleTutorialSelectionHandSpriteTemplate, 0, 0, 0);
+    if (spriteId == MAX_SPRITES)
+        goto fail;
+
+    sBattleTutorialSelectionHandSpriteId = spriteId;
+    gSprites[spriteId].oam.priority = 0;
+    StartSpriteAnim(&gSprites[spriteId], 0);
+    gSprites[spriteId].invisible = TRUE;
+    return TRUE;
+
+fail:
+    FreeSpriteTilesByTag(TAG_BATTLE_TUTORIAL_SELECTION_HAND);
+    FreeSpritePaletteByTag(TAG_BATTLE_TUTORIAL_SELECTION_HAND);
+    sBattleTutorialSelectionHandSpriteId = SPRITE_NONE;
+    return FALSE;
+}
+
+static void SetBattleTutorialSelectionHandPosition(s16 x, s16 y)
+{
+    if (!(gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL)
+     || !CreateBattleTutorialSelectionHand())
+        return;
+
+    gSprites[sBattleTutorialSelectionHandSpriteId].x = x;
+    gSprites[sBattleTutorialSelectionHandSpriteId].y = y;
+    gSprites[sBattleTutorialSelectionHandSpriteId].invisible = FALSE;
+}
+
+static void HideBattleTutorialSelectionHand(void)
+{
+    if (sBattleTutorialSelectionHandSpriteId < MAX_SPRITES
+     && gSprites[sBattleTutorialSelectionHandSpriteId].inUse
+     && gSprites[sBattleTutorialSelectionHandSpriteId].template == &sBattleTutorialSelectionHandSpriteTemplate)
+        gSprites[sBattleTutorialSelectionHandSpriteId].invisible = TRUE;
+}
+
+static void DestroyBattleTutorialSelectionHand(void)
+{
+    if (sBattleTutorialSelectionHandSpriteId < MAX_SPRITES
+     && gSprites[sBattleTutorialSelectionHandSpriteId].inUse
+     && gSprites[sBattleTutorialSelectionHandSpriteId].template == &sBattleTutorialSelectionHandSpriteTemplate)
+        DestroySprite(&gSprites[sBattleTutorialSelectionHandSpriteId]);
+
+    sBattleTutorialSelectionHandSpriteId = SPRITE_NONE;
+    FreeSpriteTilesByTag(TAG_BATTLE_TUTORIAL_SELECTION_HAND);
+    FreeSpritePaletteByTag(TAG_BATTLE_TUTORIAL_SELECTION_HAND);
+}
+
+static void ShowBattleTutorialActionSelectionHand(u8 cursorPosition)
+{
+    s16 x = (cursorPosition & 1) ? 210 : 150;
+    s16 y = (cursorPosition & 2) ? 149 : 125;
+
+    SetBattleTutorialSelectionHandPosition(x, y - 27);
+}
+
+static void ShowBattleTutorialMoveSelectionHand(u8 cursorPosition)
+{
+    s16 x = (cursorPosition & 1) ? 122 : 40;
+    s16 y = (cursorPosition & 2) ? 153 : 128;
+
+    SetBattleTutorialSelectionHandPosition(x, y - 27);
+}
 
 static bool8 IsPlatinumActionMenuEnabled(void)
 {
     return !(gBattleTypeFlags & (BATTLE_TYPE_SAFARI
-                               | BATTLE_TYPE_FIRST_BATTLE
-                               | BATTLE_TYPE_CATCH_TUTORIAL));
+                               | BATTLE_TYPE_FIRST_BATTLE));
 }
 
 static bool8 IsBattleActionMenuSpriteActive(u8 spriteId, const struct SpriteTemplate *template)
@@ -2313,7 +2467,15 @@ static bool8 CreateBattleActionMenuSprites(void)
 
     // The animated cursor is optional. If its graphics do not fit,
     // keep the action buttons and use the original tilemap cursor instead.
-    if (!IsBattleActionMenuSpriteActive(sBattleActionCursorSpriteId, &sBattleActionCursorSpriteTemplate))
+    if (gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL)
+    {
+        if (IsBattleActionMenuSpriteActive(sBattleActionCursorSpriteId, &sBattleActionCursorSpriteTemplate))
+            DestroySprite(&gSprites[sBattleActionCursorSpriteId]);
+        sBattleActionCursorSpriteId = SPRITE_NONE;
+        FreeSpriteTilesByTag(TAG_BATTLE_ACTION_CURSOR);
+        FreeSpritePaletteByTag(TAG_BATTLE_ACTION_CURSOR);
+    }
+    else if (!IsBattleActionMenuSpriteActive(sBattleActionCursorSpriteId, &sBattleActionCursorSpriteTemplate))
     {
         FreeSpriteTilesByTag(TAG_BATTLE_ACTION_CURSOR);
         FreeSpritePaletteByTag(TAG_BATTLE_ACTION_CURSOR);
@@ -2391,10 +2553,6 @@ static void ShowBattleActionMenuSprites(void)
     CopyWindowToVram(B_WIN_ACTION_MENU, COPYWIN_FULL);
 }
 
-
-
-
-
 void PlayerShowBattleActionMenuSprites(void)
 {
     if (IsPlatinumActionMenuEnabled())
@@ -2407,6 +2565,9 @@ static void HideBattleActionMenuSprites(void)
 
     if (!IsPlatinumActionMenuEnabled())
         return;
+
+    if (gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL)
+        HideBattleTutorialSelectionHand();
 
     sBattleActionMenuIsVisible = FALSE;
 
@@ -2438,6 +2599,9 @@ static void HideBattleActionMenuSpritesForMoveSelection(void)
     if (!IsPlatinumActionMenuEnabled())
         return;
 
+    if (gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL)
+        HideBattleTutorialSelectionHand();
+
     // Prepare a white backing panel before hiding the action sprites.
     FillWindowPixelBuffer(B_WIN_ACTION_MENU, PIXEL_FILL(0xE));
     PutWindowTilemap(B_WIN_ACTION_MENU);
@@ -2464,6 +2628,11 @@ static void HideBattleActionMenuSpritesForMoveSelection(void)
     }
 }
 
+void PlayerHideBattleActionMenuSpritesForMoveSelection(void)
+{
+    HideBattleActionMenuSpritesForMoveSelection();
+}
+
 void PlayerHideBattleActionMenuSprites(void)
 {
     HideBattleActionMenuSprites();
@@ -2471,6 +2640,12 @@ void PlayerHideBattleActionMenuSprites(void)
 
 void PlayerFreeBattleActionMenuSprites(void)
 {
+    if (gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL)
+    {
+        sBattleTutorialMoveSelectionReady = FALSE;
+        DestroyBattleTutorialSelectionHand();
+    }
+
     if (!IsPlatinumActionMenuEnabled() || !sBattleActionMenuSpriteIdsInitialized)
         return;
 
@@ -2482,6 +2657,12 @@ void PlayerFreeBattleActionMenuSprites(void)
 
 void ActionSelectionCreateCursorAt(u8 cursorPosition, u8 baseTileNum)
 {
+    if (gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL)
+    {
+        ShowBattleTutorialActionSelectionHand(cursorPosition);
+        return;
+    }
+
     if (IsPlatinumActionMenuEnabled() && sBattleActionMenuSpritesActive)
     {
         if (!sBattleActionMenuIsVisible)
@@ -2512,6 +2693,9 @@ void ActionSelectionCreateCursorAt(u8 cursorPosition, u8 baseTileNum)
 
 void ActionSelectionDestroyCursorAt(u8 cursorPosition)
 {
+    if (gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL)
+        return;
+
     if (IsPlatinumActionMenuEnabled() && sBattleActionMenuSpritesActive
         && IsBattleActionMenuSpriteActive(sBattleActionCursorSpriteId, &sBattleActionCursorSpriteTemplate))
     {
@@ -2824,10 +3008,12 @@ void HandleChooseMoveAfterDma3(enum BattlerId battler)
         gBattle_BG0_X = 0;
         gBattle_BG0_Y = DISPLAY_HEIGHT * 2;
 
-        // The catching tutorial uses the original BG-based move menu, so
-        // there are no custom move-selection sprites to make visible.
-        if (!(gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL))
-            BattleMoveSelection_SetVisible(TRUE);
+        BattleMoveSelection_SetVisible(TRUE);
+        if (gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL)
+        {
+            sBattleTutorialMoveSelectionReady = TRUE;
+            ShowBattleTutorialMoveSelectionHand(gMoveSelectionCursor[battler]);
+        }
 
         MoveSelectionDisplayMoveType(battler);
         gBattlerControllerFuncs[battler] = HandleInputChooseMove;
@@ -2864,8 +3050,7 @@ static void HandleChooseMoveAfterActionMenuHidden(enum BattlerId battler)
     if (IsPlatinumActionMenuEnabled() && sBattleActionMenuSpriteIdsInitialized)
         DestroyBattleActionMenuSprites();
 
-    LoadTypeIcons(battler);
-    ShowMoveSelectionGraphics(battler, FALSE);
+    PlayerPrepareMoveSelectionGraphics(battler);
     TryToAddMoveInfoWindow();
 
     moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
@@ -2896,32 +3081,6 @@ void PlayerHandleChooseMove(enum BattlerId battler)
         gBattleStruct->arenaMindPoints[battler] = 8;
         gBattlerControllerFuncs[battler] = PlayerChooseMoveInBattlePalace;
     }
-    else if (gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL)
-    {
-        struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
-
-        // Preserve the original BG-based move menu used by the catching tutorial.
-        InitMoveSelectionsVarsAndStrings(battler);
-        LoadTypeIcons(battler);
-        gBattleStruct->gimmick.playerSelect = FALSE;
-        TryToAddMoveInfoWindow();
-
-        AssignUsableZMoves(battler, moveInfo->moves);
-        gBattleStruct->zmove.viable =
-            (gBattleStruct->zmove.possibleZMoves[battler]
-             & (1u << gMoveSelectionCursor[battler])) != 0;
-
-        if (!IsGimmickTriggerSpriteActive())
-            gBattleStruct->gimmick.triggerSpriteId = 0xFF;
-        else if (!IsGimmickTriggerSpriteMatchingBattler(battler))
-            DestroyGimmickTriggerSprite();
-
-        if (!(gBattleStruct->gimmick.usableGimmick[battler] == GIMMICK_Z_MOVE
-           && !gBattleStruct->zmove.viable))
-            CreateGimmickTriggerSprite(battler);
-
-        gBattlerControllerFuncs[battler] = HandleChooseMoveAfterDma3;
-    }
     else
     {
         InitMoveSelectionsVarsAndStrings(battler);
@@ -2946,13 +3105,6 @@ void InitMoveSelectionsVarsAndStrings(enum BattlerId battler)
 
 static bool8 ShowMoveSelectionGraphics(enum BattlerId battler, bool8 showImmediately)
 {
-    if (gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL)
-    {
-        if (showImmediately)
-            MoveSelectionDisplayMoveType(battler);
-        return FALSE;
-    }
-
     u32 i;
     enum Type types[MAX_MON_MOVES];
     struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
@@ -2968,19 +3120,53 @@ static bool8 ShowMoveSelectionGraphics(enum BattlerId battler, bool8 showImmedia
     if (!BattleMoveSelection_Show(types, gMoveSelectionCursor[battler]))
         return FALSE;
 
-    if (!BattleMoveSelection_SetCursor(gMoveSelectionCursor[battler]))
+    if (gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL)
+    {
+        sBattleTutorialMoveSelectionReady = showImmediately;
+        if (showImmediately)
+            ShowBattleTutorialMoveSelectionHand(gMoveSelectionCursor[battler]);
+        else
+            HideBattleTutorialSelectionHand();
+    }
+    else if (!BattleMoveSelection_SetCursor(gMoveSelectionCursor[battler]))
     {
         BattleMoveSelection_Hide();
         return FALSE;
     }
 
-    MoveSelectionDestroyCursorAt(gMoveSelectionCursor[battler]);
+    if (!(gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL))
+        MoveSelectionDestroyCursorAt(gMoveSelectionCursor[battler]);
 
     if (showImmediately)
         MoveSelectionDisplayMoveType(battler);
 
     BattleMoveSelection_SetVisible(showImmediately);
     return TRUE;
+}
+
+bool8 PlayerPrepareMoveSelectionGraphics(enum BattlerId battler)
+{
+    if (gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL)
+    {
+        sBattleTutorialMoveSelectionReady = FALSE;
+        HideBattleTutorialSelectionHand();
+    }
+
+    LoadTypeIcons(battler);
+    return ShowMoveSelectionGraphics(battler, FALSE);
+}
+
+void PlayerFinishMoveSelectionGraphics(enum BattlerId battler)
+{
+    gBattle_BG0_X = 0;
+    gBattle_BG0_Y = DISPLAY_HEIGHT * 2;
+    BattleMoveSelection_SetVisible(TRUE);
+    MoveSelectionDisplayMoveType(battler);
+    if (gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL)
+    {
+        sBattleTutorialMoveSelectionReady = TRUE;
+        ShowBattleTutorialMoveSelectionHand(gMoveSelectionCursor[battler]);
+    }
 }
 
 static void PlayerHandleChooseItem(enum BattlerId battler)

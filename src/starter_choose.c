@@ -54,7 +54,7 @@ static s16 GetPokeballHorizontalOffset(const struct Sprite *sprite);
 
 
 const u16 gBirchBagGrass_Pal[] = INCGFX_U16("graphics/starter_choose/tiles.png", ".gbapal");
-static const u16 sPokeballSelection_Pal[] = INCGFX_U16("graphics/starter_choose/pokeball_selection.png", ".gbapal");
+const u16 gPokeballSelection_Pal[] = INCGFX_U16("graphics/starter_choose/pokeball_selection.png", ".gbapal");
 static const u16 sStarterCircle_Pal[] = INCGFX_U16("graphics/starter_choose/starter_circle.png", ".gbapal");
 const u32 gBirchBagTilemap[] = INCGFX_U32("graphics/starter_choose/birch_bag.bin", ".smolTM");
 const u32 gBirchGrassTilemap[] = INCGFX_U32("graphics/starter_choose/birch_grass.bin", ".smolTM");
@@ -297,7 +297,7 @@ static const struct CompressedSpriteSheet sSpriteSheet_StarterCircle[] =
 static const struct SpritePalette sSpritePalettes_StarterChoose[] =
 {
     {
-        .data = sPokeballSelection_Pal,
+        .data = gPokeballSelection_Pal,
         .tag = TAG_POKEBALL_SELECT
     },
     {

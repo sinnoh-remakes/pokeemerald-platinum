@@ -733,7 +733,9 @@ bool8 BattleMoveSelection_Show(const enum Type types[MAX_MON_MOVES], u8 cursorPo
     if (uiPaletteNum == 0xFF)
         goto fail;
 
-    if (!LoadMoveSelectionCursorGfx() || !LoadMoveSelectionWindowGfx())
+    if (!(gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL) && !LoadMoveSelectionCursorGfx())
+        goto fail;
+    if (!LoadMoveSelectionWindowGfx())
         goto fail;
 
     for (i = 0; i < MAX_MON_MOVES; i++)
