@@ -219,7 +219,7 @@ void LoadUserWindowBorderGfxOnBg(u8 bg, u16 destOffset, u8 palOffset)
         offWhite = RGB(30,30,30);
 
         for(i=0; i < 16; i++) {
-         if (gPlttBufferUnfaded[palOffset + i == RGB_WHITE]) 
+         if (gPlttBufferUnfaded[palOffset + i] == RGB_WHITE) 
           LoadPalette(&offWhite, palOffset + i, PLTT_SIZEOF(1));
         }
     }
