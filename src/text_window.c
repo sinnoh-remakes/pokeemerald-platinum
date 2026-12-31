@@ -216,10 +216,10 @@ void LoadUserWindowBorderGfxOnBg(u8 bg, u16 destOffset, u8 palOffset)
     //replace pure white inner border bg with off-white
     {
         u16 i;
-        offWhite = RGB(30,30,30);
+        u16 offWhite = 0x7BDE; // RGB(30, 30, 30)
 
         for(i=0; i < 16; i++) {
-         if (gPlttBufferUnfaded[palOffset + i] == RGB_WHITE) 
+         if (gPlttBufferUnfaded[palOffset + i] == 0x7FFF) // RGB(31, 31, 31)
           LoadPalette(&offWhite, palOffset + i, PLTT_SIZEOF(1));
         }
     }
