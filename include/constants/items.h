@@ -921,9 +921,9 @@ enum __attribute__((packed)) Item
     ITEM_SILPH_SCOPE = 752,
     ITEM_TRI_PASS = 753,
     ITEM_RAINBOW_PASS = 754,
-    ITEM_TEA = 755,
-    ITEM_RUBY = 756,
-    ITEM_SAPPHIRE = 757,
+    ITEM_COUPON_1 = 755,
+    ITEM_COUPON_2 = 756,
+    ITEM_COUPON_3 = 757,
 
     // GEN IX ITEMS
     ITEM_ABILITY_SHIELD = 758,

@@ -1068,6 +1068,7 @@ gStdScripts_End::
 	.include "data/maps/Route206/scripts.inc"
 	.include "data/maps/Route206South/scripts.inc"
 	.include "data/maps/Route207/scripts.inc"
+	.include "data/maps/Route208/scripts.inc"
 	.include "data/maps/Route211West/scripts.inc"
 	.include "data/maps/Route219/scripts.inc"
 	.include "data/maps/OreburghGate/scripts.inc"

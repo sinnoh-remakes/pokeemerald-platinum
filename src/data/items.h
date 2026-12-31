@@ -14935,54 +14935,52 @@ const struct ItemInfo gItemsInfo[] =
         .iconPalette = gItemIconPalette_RainbowPass,
     },
 
-    [ITEM_TEA] =
+    [ITEM_COUPON_1] =
     {
-        .name = ITEM_NAME("Tea"),
-        .pluralName = ITEM_PLURAL_NAME("Tea"),
+        .name = ITEM_NAME("Coupon 1"),
         .price = 0,
         .description = COMPOUND_STRING(
-            "A thirst-quenching\n"
-            "tea prepared by an\n"
-            "old lady."),
+            "A coupon to be\n"
+            "exchanged for a\n"
+            "Pokétch."),
         .importance = 1,
         .pocket = POCKET_KEY_ITEMS,
         .type = ITEM_USE_BAG_MENU,
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
-        .iconPic = gItemIcon_Tea,
-        .iconPalette = gItemIconPalette_Tea,
+        .iconPic = gItemIcon_Coupon1,
+        .iconPalette = gItemIconPalette_Coupon1,
     },
 
-    [ITEM_RUBY] =
+    [ITEM_COUPON_2] =
     {
-        .name = ITEM_NAME("Ruby"),
-        .pluralName = ITEM_PLURAL_NAME("Rubies"),
+        .name = ITEM_NAME("Coupon 2"),
         .price = 0,
         .description = COMPOUND_STRING(
-            "An exquisite, red-\n"
-            "glowing gem that\n"
-            "symbolizes passion."),
+            "A coupon to be\n"
+            "exchanged for a\n"
+            "Pokétch."),
         .importance = 1,
         .pocket = POCKET_KEY_ITEMS,
         .type = ITEM_USE_BAG_MENU,
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
-        .iconPic = gItemIcon_Gem,
-        .iconPalette = gItemIconPalette_Ruby,
+        .iconPic = gItemIcon_Coupon2,
+        .iconPalette = gItemIconPalette_Coupon2,
     },
 
-    [ITEM_SAPPHIRE] =
+    [ITEM_COUPON_3] =
     {
-        .name = ITEM_NAME("Sapphire"),
+        .name = ITEM_NAME("Coupon 3"),
         .price = 0,
         .description = COMPOUND_STRING(
-            "A brilliant blue gem\n"
-            "that symbolizes\n"
-            "honesty."),
+            "A coupon to be\n"
+            "exchanged for a\n"
+            "Pokétch."),
         .importance = 1,
         .pocket = POCKET_KEY_ITEMS,
         .type = ITEM_USE_BAG_MENU,
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
-        .iconPic = gItemIcon_Gem,
-        .iconPalette = gItemIconPalette_Sapphire,
+        .iconPic = gItemIcon_Coupon3,
+        .iconPalette = gItemIconPalette_Coupon3,
     },
 
 // Gen 9 Items
