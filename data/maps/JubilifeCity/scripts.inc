@@ -1870,8 +1870,11 @@ JubilifeCity_Text_Poketch_Receive:
 JubilifeCity_Text_Poketch_Leave:
 	.string "You can add apps to your Pokétch\n"
 	.string "to make it even more versatile!\p"
-	.string "Touch the Pokétch screen and find the\n"
-	.string "apps that are right for you!$"
+	.string "Press {R_BUTTON} to open your\n"
+	.string "Pokétch.\p"
+	.string "Use {L_BUTTON} and {R_BUTTON} to\n"
+	.string "cycle through apps.\p"
+	.string "Press {B_BUTTON} to exit!$"
 
 JubilifeCity_Text_TradingWithBuddy:
 	.string "I’m trading Pokémon with my buddy!$"

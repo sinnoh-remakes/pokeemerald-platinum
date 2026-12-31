@@ -3,6 +3,7 @@
 #include "item.h"
 #include "bg.h"
 #include "event_data.h"
+#include "dma3.h"
 #include "field_screen_effect.h"
 #include "field_weather.h"
 #include "gpu_regs.h"
@@ -52,12 +53,12 @@
 
 #define POKETCH_TEAM_PREVIEW_TILE_BASE 600
 #define POKETCH_TEAM_PREVIEW_TILE_LEFT 4
-#define POKETCH_TEAM_PREVIEW_TILE_TOP 3
+#define POKETCH_TEAM_PREVIEW_TILE_TOP 1
 #define POKETCH_TEAM_PREVIEW_TILE_WIDTH 20
-#define POKETCH_TEAM_PREVIEW_TILE_HEIGHT 15
+#define POKETCH_TEAM_PREVIEW_TILE_HEIGHT 18
 #define POKETCH_TEAM_PREVIEW_TILE_COUNT (POKETCH_TEAM_PREVIEW_TILE_WIDTH * POKETCH_TEAM_PREVIEW_TILE_HEIGHT)
-#define POKETCH_TEAM_PREVIEW_HP_BAR_WIDTH 60
-#define POKETCH_TEAM_PREVIEW_HP_BAR_HEIGHT 7
+#define POKETCH_TEAM_PREVIEW_HP_BAR_WIDTH 66
+#define POKETCH_TEAM_PREVIEW_HP_BAR_HEIGHT 10
 
 
 #define POKETCH_PEDOMETER_FONT_TILE_BASE 600
@@ -78,13 +79,35 @@
 #define POKETCH_TRANSITION_STEPS    8
 #define POKETCH_TRANSITION_LEFT     21
 #define POKETCH_TRANSITION_RIGHT    199
-#define POKETCH_TRANSITION_TOP      16
+#define POKETCH_TRANSITION_TOP      15
 #define POKETCH_TRANSITION_BOTTOM   148
 
-#define POKETCH_TRANSITION_CLOSING  1
-#define POKETCH_TRANSITION_OPENING  2
+enum PoketchTransitionState
+{
+    POKETCH_TRANSITION_CLOSING = 1,
+    POKETCH_TRANSITION_OPENING,
+    POKETCH_TRANSITION_WAITING_FOR_SELECTOR,
+    POKETCH_TRANSITION_SELECTING_APP,
+};
+
+// Briefly wait after closing so a shoulder-button press can request the selector.
+#define POKETCH_SELECTOR_INPUT_FRAMES 12
+// Open the highlighted app after half a second without another press.
+#define POKETCH_SELECTOR_IDLE_FRAMES 30
+#define POKETCH_SELECTOR_SPRITE_SIZE (32 * 32 / 2)
+#define TAG_POKETCH_SELECTOR_PALETTE 0xF0E0
+
+// The opening slide reuses BG0 after the overworld has been frozen.
+#define POKETCH_SLIDE_FRAMES      16
+#define POKETCH_SLIDE_CHAR_BASE   2
+#define POKETCH_SLIDE_MAP_BASE    31
+#define POKETCH_SLIDE_PALETTE     14
 
 #define tRedrawTimer data[0]
+#define tPoketchSelectorIndex data[13]
+#define tPoketchSelectorTimer data[14]
+// data[15] keeps a closing-phase press separate from the selector timer in data[14].
+#define tPoketchTransitionDirection data[15]
 
 enum PoketchCalculatorButton
 {
@@ -116,6 +139,13 @@ enum PoketchCalculatorDirection
     CALC_DIR_DOWN,
 };
 
+enum PoketchTeamPreviewPass
+{
+    POKETCH_PREVIEW_PASS_HP_BAR,
+    POKETCH_PREVIEW_PASS_ICON,
+    POKETCH_PREVIEW_PASS_ITEM,
+};
+
 struct PoketchCalculatorButtonRect
 {
     u8 x;
@@ -135,6 +165,12 @@ struct PoketchCalcValue
 
 static EWRAM_DATA u8 sCurrentApp = 0;
 static EWRAM_DATA u8 sCurrentTheme = 0;
+static EWRAM_DATA bool8 sPoketchSlideHandoff = FALSE;
+static EWRAM_DATA u8 sPoketchAppSelectorSpriteId;
+// Keep selector uploads separate from the Pedometer buffer, which may still be queued for DMA.
+static EWRAM_DATA u8 sPoketchAppSelectorTiles[POKETCH_SELECTOR_SPRITE_SIZE];
+// Cached artwork in the LCD area of the slide charblock.
+static EWRAM_DATA const u8 *sPoketchLcdArt = NULL;
 static EWRAM_DATA bool8 sClockArtworkLoaded = FALSE;
 static EWRAM_DATA bool8 sCalculatorArtworkLoaded = FALSE;
 static EWRAM_DATA u8 sPoketchPressedSideButton = POKETCH_SIDE_BUTTON_NONE;
@@ -185,7 +221,7 @@ void PoketchIncrementStepCount(void)
 {
     u32 count = GetPoketchStepCount();
 
-    // Sanitize padding values from older saves or invalid save data.
+    // Reset out-of-range save data before displaying the counter.
     if (count >= POKETCH_STEP_COUNT_MAX)
         count = 0;
     else
@@ -325,7 +361,7 @@ static const enum NationalDexOrder sPoketchSinnohDexOrder[] =
     NATIONAL_DEX_GIRATINA,
 };
 
-static const u8 sPoketchBgTiles[] =
+static const u8 ALIGNED(4) sPoketchBgTiles[] =
     INCBIN_U8("graphics/poketch/poketch_bg.4bpp");
 
 static const u8 sPoketchTeamPreviewItemTiles[] =
@@ -360,9 +396,23 @@ static const struct BgTemplate sBgTemplates[] =
     },
 };
 
+// The slide uses charblock 2 and screenblock 31. The normal Poketch can then
+// use charblock 0 without overwriting the device image.
+static const struct BgTemplate sPoketchSlideBgTemplate =
+{
+    .bg = 0,
+    .charBaseIndex = POKETCH_SLIDE_CHAR_BASE,
+    .mapBaseIndex = POKETCH_SLIDE_MAP_BASE,
+    .screenSize = 0,
+    .paletteMode = 0,
+    .priority = 0,
+    .baseTile = 0,
+};
+
 #define POKETCH_APP(id) \
     [POKETCH_APP_##id] = FLAG_POKETCH_APP_##id
 
+// Keep this table in sync with enum PoketchApp; unset flags hide their apps.
 static const u16 sPoketchAppFlags[POKETCH_APP_COUNT] =
 {
     POKETCH_APP(DIGITAL_WATCH),
@@ -400,6 +450,55 @@ bool32 IsPoketchAppInstalled(enum PoketchApp app)
         return FALSE;
 
     return FlagGet(sPoketchAppFlags[app]);
+}
+
+static u8 GetInstalledPoketchAppCount(void)
+{
+    u8 app;
+    u8 count = 0;
+
+    for (app = 0; app < POKETCH_APP_COUNT; app++)
+    {
+        if (IsPoketchAppInstalled(app))
+            count++;
+    }
+
+    return count;
+}
+
+static u8 GetInstalledPoketchAppIndex(enum PoketchApp selectedApp)
+{
+    u8 app;
+    u8 index = 0;
+
+    for (app = 0; app < POKETCH_APP_COUNT; app++)
+    {
+        if (IsPoketchAppInstalled(app))
+        {
+            if (app == selectedApp)
+                return index;
+            index++;
+        }
+    }
+
+    return 0;
+}
+
+static enum PoketchApp GetInstalledPoketchAppByIndex(u8 index)
+{
+    u8 app;
+
+    for (app = 0; app < POKETCH_APP_COUNT; app++)
+    {
+        if (IsPoketchAppInstalled(app))
+        {
+            if (index == 0)
+                return app;
+            index--;
+        }
+    }
+
+    return POKETCH_APP_DIGITAL_WATCH;
 }
 
 static enum PoketchApp GetAdjacentInstalledApp(enum PoketchApp app, s32 step)
@@ -444,11 +543,11 @@ static void LoadPoketchSideButtonPalette(void)
         ? POKETCH_FEMALE_ACCENT_COLOR
         : POKETCH_MALE_ACCENT_COLOR;
 
-    // Start with the normal Poketch palette and current theme.
+    // Restore the base palette before applying the current theme.
     LoadPalette(
         sPoketchBgPalette,
         BG_PLTT_ID(POKETCH_SIDE_BUTTON_PALETTE),
-        sizeof(sPoketchBgPalette));
+        PLTT_SIZE_4BPP);
 
     LoadPalette(
         sPoketchThemePalettes[sCurrentTheme],
@@ -460,7 +559,7 @@ static void LoadPoketchSideButtonPalette(void)
         BG_PLTT_ID(POKETCH_SIDE_BUTTON_PALETTE) + 10,
         sizeof(genderAccentColor));
 
-    // Only index 9 changes: use the existing pink from palette index 15.
+    // Keep the original pink used by the side-button artwork.
     LoadPalette(
         &sPoketchBgPalette[15],
         BG_PLTT_ID(POKETCH_SIDE_BUTTON_PALETTE) + 9,
@@ -518,9 +617,7 @@ static void DrawDigitalWatch(void)
     DrawClockGlyph(gLocalTime.minutes % 10, POKETCH_CLOCK_TILE_X + 16);
 }
 
-// Button rectangles are in 8x8 tile coordinates.
-
-// Calculator button rectangles use screen pixel coordinates.
+// Calculator button hit boxes use screen pixel coordinates.
 static const struct PoketchCalculatorButtonRect sPoketchCalcButtonRects[CALC_BTN_COUNT] =
 {
     [CALC_BTN_ZERO]    = {  41, 117, 53, 22 },
@@ -818,7 +915,7 @@ static bool8 PoketchCalcEvaluate(
 
         remainder = numerator % denominator;
 
-        // Generate fractional digits until the 10-character display is full.
+        // Add decimal digits until the result fills the display.
         for (i = 0; remainder != 0 && PoketchCalcDisplayLength(result, FALSE) < 10; i++)
         {
             if (remainder > maxValue / 10)
@@ -1177,8 +1274,7 @@ static void DrawCalculatorDisplay(void)
              + POKETCH_CALC_OPERATOR_TILE_LEFT + 1) * 32],
         32);
 
-    // Keep 2-pixel gaps and right-align the value.
-    // Ten 10-pixel glyphs plus nine gaps now fit without shrinking.
+    // Right-align the value and leave a two-pixel gap between glyphs.
     if (length != 0)
     {
         u16 availableWidth = displayWidth - ((length - 1) * 2);
@@ -1224,7 +1320,7 @@ static void DrawCalculatorDisplay(void)
         }
     }
 
-    // Render the operator at its shifted position.
+    // Draw the operator in its own four tiles.
     for (y = 0; y < POKETCH_CALC_FONT_GLYPH_HEIGHT; y++)
     {
         for (x = 0; x < POKETCH_CALC_FONT_GLYPH_WIDTH; x++)
@@ -1252,7 +1348,7 @@ static void DrawCalculatorDisplay(void)
         POKETCH_CALC_DISPLAY_TILE_TOTAL * 32,
         POKETCH_CALC_DISPLAY_TILE_BASE);
 
-    // Number display: 15 tiles per row, with its right edge unchanged.
+    // Map both rows of the number display to the generated tiles.
     for (i = 0; i < POKETCH_CALC_DISPLAY_TILE_COUNT; i++)
     {
         tilemap[row + POKETCH_CALC_DISPLAY_TILE_LEFT + i] =
@@ -1263,7 +1359,6 @@ static void DrawCalculatorDisplay(void)
             + POKETCH_CALC_DISPLAY_TILE_COUNT + i;
     }
 
-    // Operator occupies columns 5-6.
     tilemap[row + POKETCH_CALC_OPERATOR_TILE_LEFT] =
         POKETCH_CALC_DISPLAY_TILE_BASE
         + 2 * POKETCH_CALC_DISPLAY_TILE_COUNT;
@@ -1297,19 +1392,24 @@ static void SetPoketchTilePixel(u8 *tile, u8 x, u8 y, u8 color)
         *packed = (*packed & 0xF0) | color;
 }
 
-static u8 GetPoketchTeamPreviewColorIndex(u16 color)
+static u8 GetPoketchColorBrightness(u16 color)
 {
     u32 red = color & 31;
     u32 green = (color >> 5) & 31;
     u32 blue = (color >> 10) & 31;
-    u32 gray = (red * 77 + green * 150 + blue * 29) >> 8;
 
-    // Fixed brightness levels, independent of the selected theme.
-    if (gray >= 24)
+    return (red * 77 + green * 150 + blue * 29) >> 8;
+}
+
+static u8 GetPoketchTeamPreviewColorIndex(u16 color)
+{
+    u8 brightness = GetPoketchColorBrightness(color);
+
+    if (brightness >= 24)
         return 1;
-    if (gray >= 16)
+    if (brightness >= 16)
         return 2;
-    if (gray >= 8)
+    if (brightness >= 8)
         return 3;
     return 4;
 }
@@ -1323,6 +1423,10 @@ static void SetPoketchTeamPreviewPixel(u16 screenX, u16 screenY, u8 color)
      || screenY < POKETCH_TEAM_PREVIEW_TILE_TOP * 8
      || screenY >= (POKETCH_TEAM_PREVIEW_TILE_TOP + POKETCH_TEAM_PREVIEW_TILE_HEIGHT) * 8)
         return;
+
+    // The original list uses three shades; map the darkest source color to shade 3.
+    if (color == 4)
+        color = 3;
 
     tileX = screenX / 8 - POKETCH_TEAM_PREVIEW_TILE_LEFT;
     tileY = screenY / 8 - POKETCH_TEAM_PREVIEW_TILE_TOP;
@@ -1360,7 +1464,7 @@ static void DrawPedometerDisplay(void)
     if (tilemap == NULL)
         return;
 
-    // Old or invalid padding contents must never appear on the display.
+    // Reset invalid save data rather than displaying an out-of-range count.
     if (count > POKETCH_STEP_COUNT_MAX)
     {
         count = 0;
@@ -1374,7 +1478,7 @@ static void DrawPedometerDisplay(void)
         count /= 10;
     }
 
-    // Copy the original 11-by-5 tile area before drawing the digits.
+    // Keep the original LCD shading behind the counter digits.
     for (tileY = 0; tileY < 5; tileY++)
     {
         for (tileX = 0; tileX < 11; tileX++)
@@ -1389,7 +1493,7 @@ static void DrawPedometerDisplay(void)
         }
     }
 
-    // Each glyph is 16-by-30 pixels; five glyphs fill the LCD width.
+    // Each 16-by-30 glyph is doubled horizontally across the display.
     for (i = 0; i < 5; i++)
     {
         for (y = 0; y < 30; y++)
@@ -1422,7 +1526,7 @@ static void DrawPedometerDisplay(void)
         sizeof(sPoketchPedometerDisplayTiles),
         POKETCH_PEDOMETER_DISPLAY_TILE_BASE);
 
-    // Point the LCD's tilemap cells at the generated display tiles.
+    // Map the LCD to the generated digit tiles.
     for (tileY = 0; tileY < 5; tileY++)
     {
         for (tileX = 0; tileX < 11; tileX++)
@@ -1444,7 +1548,7 @@ static void DrawPedometerResetButton(void)
     if (sPedometerPressedTimer == 0 || tilemap == NULL)
         return;
 
-    // Copy the 9-by-8 tile area surrounding the reset button.
+    // Copy the button area before changing its pressed appearance.
     for (tileY = 0; tileY < 8; tileY++)
     {
         for (tileX = 0; tileX < 9; tileX++)
@@ -1458,7 +1562,7 @@ static void DrawPedometerResetButton(void)
                 &sPoketchPedometerTiles[sourceTile * 32],
                 32);
 
-            // Darken only the button's actual pixel rectangle.
+            // The tile buffer includes pixels outside the reset button; leave them alone.
             for (py = 0; py < 8; py++)
             {
                 for (px = 0; px < 8; px++)
@@ -1475,8 +1579,7 @@ static void DrawPedometerResetButton(void)
                         px,
                         py);
 
-                    // Darken only the button's main fill.
-                    // Preserve all existing shadow and outline shades.
+                    // Leave the button's outline and shadow unchanged.
                     if (pixel == 1)
                     {
                         SetPoketchTilePixel(
@@ -1523,7 +1626,7 @@ static void DrawPoketchTeamPreviewHPBar(u16 x, u16 y, u16 hp, u16 maxHp)
         if (hp > maxHp)
             hp = maxHp;
 
-        fillPixels = (hp * 62) / maxHp;
+        fillPixels = (hp * (POKETCH_TEAM_PREVIEW_HP_BAR_WIDTH - 4)) / maxHp;
 
         if (hp * 5 <= maxHp)
             fillColor = 4;
@@ -1536,10 +1639,10 @@ static void DrawPoketchTeamPreviewHPBar(u16 x, u16 y, u16 hp, u16 maxHp)
     {
         for (px = 0; px < POKETCH_TEAM_PREVIEW_HP_BAR_WIDTH; px++)
         {
-            if (px == 0 || px == POKETCH_TEAM_PREVIEW_HP_BAR_WIDTH - 1
-             || py == 0 || py == POKETCH_TEAM_PREVIEW_HP_BAR_HEIGHT - 1)
+            if (px < 2 || px >= POKETCH_TEAM_PREVIEW_HP_BAR_WIDTH - 2
+             || py < 2 || py >= POKETCH_TEAM_PREVIEW_HP_BAR_HEIGHT - 2)
                 color = 4;
-            else if (px - 1 < fillPixels)
+            else if (px - 2 < fillPixels)
                 color = fillColor;
             else
                 color = 1;
@@ -1552,21 +1655,19 @@ static void DrawPoketchTeamPreviewHPBar(u16 x, u16 y, u16 hp, u16 maxHp)
 static void DrawPoketchTeamPreviewItem(enum Item item, u16 screenX, u16 screenY)
 {
     u8 x, y, pixel, color;
-    u8 tileIndex;
 
     if (item == ITEM_NONE)
         return;
 
-    // Draw the custom 12x15 item marker from its padded 16x16 tiles.
-    for (y = 0; y < 15; y++)
+    // The item marker is a 6x8 image doubled to 12x16 pixels.
+    for (y = 0; y < 16; y++)
     {
         for (x = 0; x < 12; x++)
         {
-            tileIndex = (y / 8) * 2 + (x / 8);
             pixel = GetPoketchTilePixel(
-                &sPoketchTeamPreviewItemTiles[tileIndex * 32],
-                x % 8,
-                y % 8);
+                sPoketchTeamPreviewItemTiles,
+                x / 2,
+                y / 2);
 
             switch (pixel)
             {
@@ -1588,40 +1689,81 @@ static void DrawPoketchTeamPreviewItem(enum Item item, u16 screenX, u16 screenY)
     }
 }
 
-static void DrawPoketchTeamPreviewEntry(struct Pokemon *mon, u8 slot)
+static void DrawPoketchTeamPreviewEntry(
+    struct Pokemon *mon,
+    u8 slot,
+    enum PoketchTeamPreviewPass pass)
 {
     enum Species species;
     enum Item heldItem;
     const u8 *iconTiles;
     const u16 *iconPalette;
     u32 personality;
-    u16 hp, maxHp;
-    u16 groupX, iconX, iconY;
+    u16 hp, maxHp, centerX, barY, tileIndex;
     u8 x, y, pixel;
-    u16 tileIndex;
     bool32 isEgg;
+    s32 top, bottom, spriteBottom, dx, dy;
 
-    if (!GetMonData(mon, MON_DATA_SANITY_HAS_SPECIES))
+    centerX = 65 + (slot % 2) * 89;
+    barY = 57 + (slot / 2) * 40;
+
+    if (pass == POKETCH_PREVIEW_PASS_HP_BAR)
+    {
+        hp = GetMonData(mon, MON_DATA_HP);
+        maxHp = GetMonData(mon, MON_DATA_MAX_HP);
+        DrawPoketchTeamPreviewHPBar(centerX - 33, barY, hp, maxHp);
         return;
+    }
+
+    if (pass == POKETCH_PREVIEW_PASS_ITEM)
+    {
+        heldItem = GetMonData(mon, MON_DATA_HELD_ITEM);
+        DrawPoketchTeamPreviewItem(heldItem, centerX + 21, barY - 14);
+        return;
+    }
 
     species = GetMonData(mon, MON_DATA_SPECIES_OR_EGG);
     personality = GetMonData(mon, MON_DATA_PERSONALITY);
     isEgg = GetMonData(mon, MON_DATA_IS_EGG);
     hp = GetMonData(mon, MON_DATA_HP);
-    maxHp = GetMonData(mon, MON_DATA_MAX_HP);
 
     iconTiles = GetMonIconPtrIsEgg(species, personality, isEgg);
     iconPalette = GetMonIconPalettePtr(species, personality, isEgg);
 
-    groupX = 32 + (slot % 2) * 96;
-    iconX = groupX + 11;
-    iconY = 16 + (slot / 2) * 39;
+    // Icon tiles include transparent padding. Align the visible pixels, not that padding.
+    for (bottom = 32; bottom > 0; bottom--)
+    {
+        y = bottom - 1;
+        for (x = 0; x < 32; x++)
+        {
+            tileIndex = (y / 8) * 4 + (x / 8);
+            if (GetPoketchTilePixel(&iconTiles[tileIndex * 32], x % 8, y % 8) != 0)
+                break;
+        }
+        if (x < 32)
+            break;
+    }
 
-    // Pokémon icons are 32x32 pixels, stored as 4x4 tiles.
-    for (y = 0; y < 32; y++)
+    for (top = 0; top < bottom; top++)
     {
         for (x = 0; x < 32; x++)
         {
+            tileIndex = (top / 8) * 4 + (x / 8);
+            if (GetPoketchTilePixel(&iconTiles[tileIndex * 32], x % 8, top % 8) != 0)
+                break;
+        }
+        if (x < 32)
+            break;
+    }
+
+    spriteBottom = max(barY + 2, 16 + (bottom - top) * 2);
+
+    for (dy = 0; dy < bottom * 2; dy++)
+    {
+        y = dy / 2;
+        for (dx = 0; dx < 64; dx++)
+        {
+            x = dx / 2;
             tileIndex = (y / 8) * 4 + (x / 8);
             pixel = GetPoketchTilePixel(
                 &iconTiles[tileIndex * 32],
@@ -1630,29 +1772,145 @@ static void DrawPoketchTeamPreviewEntry(struct Pokemon *mon, u8 slot)
 
             if (pixel != 0)
             {
-                // Fainted Pokémon become a one-color silhouette.
                 u8 color = (hp == 0)
                     ? 4
                     : GetPoketchTeamPreviewColorIndex(iconPalette[pixel]);
 
-                SetPoketchTeamPreviewPixel(iconX + x, iconY + y, color);
+                SetPoketchTeamPreviewPixel(
+                    centerX - 32 + dx,
+                    spriteBottom - bottom * 2 + dy,
+                    color);
             }
         }
     }
-
-    heldItem = GetMonData(mon, MON_DATA_HELD_ITEM);
-    if (heldItem != ITEM_NONE)
-        DrawPoketchTeamPreviewItem(heldItem, groupX + 52, iconY + 23);
-
-    DrawPoketchTeamPreviewHPBar(groupX, iconY + 32, hp, maxHp);
 }
-static u8 GetPoketchPreviewPaletteBrightness(u16 color)
-{
-    u32 red = color & 31;
-    u32 green = (color >> 5) & 31;
-    u32 blue = (color >> 10) & 31;
 
-    return (red * 77 + green * 150 + blue * 29) >> 8;
+static const struct OamData sPoketchAppSelectorOamData =
+{
+    .affineMode = ST_OAM_AFFINE_OFF,
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .mosaic = FALSE,
+    .bpp = ST_OAM_4BPP,
+    .shape = SPRITE_SHAPE(32x32),
+    .size = SPRITE_SIZE(32x32),
+    .priority = 0,
+};
+
+static const struct SpriteFrameImage sPoketchAppSelectorImages[] =
+{
+    {
+        .data = sPoketchAppSelectorTiles,
+        .size = POKETCH_SELECTOR_SPRITE_SIZE,
+        .relativeFrames = FALSE,
+    },
+};
+
+static const struct SpriteTemplate sPoketchAppSelectorSpriteTemplate =
+{
+    .tileTag = TAG_NONE,
+    .paletteTag = TAG_POKETCH_SELECTOR_PALETTE,
+    .oam = &sPoketchAppSelectorOamData,
+    .anims = gDummySpriteAnimTable,
+    .images = sPoketchAppSelectorImages,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCallbackDummy,
+};
+
+static u16 GetPoketchLightestThemeColor(void)
+{
+    const u16 *theme = sPoketchThemePalettes[sCurrentTheme];
+    u16 lightest = theme[0];
+    u8 i;
+
+    for (i = 1; i < ARRAY_COUNT(sPoketchThemePalettes[0]); i++)
+    {
+        if (GetPoketchColorBrightness(theme[i])
+         > GetPoketchColorBrightness(lightest))
+            lightest = theme[i];
+    }
+
+    return lightest;
+}
+
+static void BuildPoketchAppSelectorSpriteTiles(u8 number)
+{
+    u8 x, y, digit, pixel;
+    u16 tileIndex;
+
+    // Keep selector graphics separate from the Pedometer display upload.
+    memset(sPoketchAppSelectorTiles, 0, POKETCH_SELECTOR_SPRITE_SIZE);
+
+    for (y = 0; y < 30; y++)
+    {
+        for (x = 0; x < 32; x++)
+        {
+            digit = (x < 16) ? number / 10 : number % 10;
+            pixel = GetPoketchPedometerFontPixel(digit, x % 16, y);
+
+            // Palette index 1 is the foreground in the digit font.
+            if (pixel == 1)
+                continue;
+
+            tileIndex = (y / 8) * 4 + (x / 8);
+            SetPoketchTilePixel(
+                &sPoketchAppSelectorTiles[tileIndex * 32],
+                x % 8,
+                y % 8,
+                1);
+        }
+    }
+}
+
+static void UpdatePoketchAppSelectorSprite(u8 number)
+{
+    struct Sprite *sprite;
+
+    if (sPoketchAppSelectorSpriteId >= MAX_SPRITES)
+        return;
+
+    BuildPoketchAppSelectorSpriteTiles(number);
+    sprite = &gSprites[sPoketchAppSelectorSpriteId];
+    RequestSpriteCopy(
+        sPoketchAppSelectorTiles,
+        (u8 *)(OBJ_VRAM0 + sprite->oam.tileNum * TILE_SIZE_4BPP),
+        POKETCH_SELECTOR_SPRITE_SIZE);
+}
+
+static bool32 CreatePoketchAppSelectorSprite(u8 number)
+{
+    u16 palette[16] = {0};
+    struct SpritePalette spritePalette;
+    u32 spriteId;
+    u32 paletteIndex;
+
+    BuildPoketchAppSelectorSpriteTiles(number);
+    palette[1] = GetPoketchLightestThemeColor();
+
+    spritePalette.data = palette;
+    spritePalette.tag = TAG_POKETCH_SELECTOR_PALETTE;
+    paletteIndex = LoadSpritePalette(&spritePalette);
+    if (paletteIndex == 0xFF)
+        return FALSE;
+
+    spriteId = CreateSpriteUnchecked(&sPoketchAppSelectorSpriteTemplate, 180, 32, 0);
+    if (spriteId >= MAX_SPRITES)
+    {
+        FreeSpritePaletteByTag(TAG_POKETCH_SELECTOR_PALETTE);
+        return FALSE;
+    }
+
+    sPoketchAppSelectorSpriteId = spriteId;
+    UpdatePoketchAppSelectorSprite(number);
+    return TRUE;
+}
+
+static void DestroyPoketchAppSelectorSprite(void)
+{
+    if (sPoketchAppSelectorSpriteId < MAX_SPRITES)
+        DestroySprite(&gSprites[sPoketchAppSelectorSpriteId]);
+
+    sPoketchAppSelectorSpriteId = SPRITE_NONE;
+    FreeSpritePaletteByTag(TAG_POKETCH_SELECTOR_PALETTE);
 }
 
 static void LoadPoketchTeamPreviewPalette(void)
@@ -1665,13 +1923,13 @@ static void LoadPoketchTeamPreviewPalette(void)
     memcpy(palette, sPoketchBgPalette, sizeof(palette));
     memcpy(shades, sPoketchThemePalettes[sCurrentTheme], sizeof(shades));
 
-    // Sort by brightness, descending: lightest first, darkest last.
+    // Keep the lightest theme shade at palette index 1.
     for (i = 0; i < ARRAY_COUNT(shades); i++)
     {
         for (j = i + 1; j < ARRAY_COUNT(shades); j++)
         {
-            if (GetPoketchPreviewPaletteBrightness(shades[j])
-             > GetPoketchPreviewPaletteBrightness(shades[i]))
+            if (GetPoketchColorBrightness(shades[j])
+             > GetPoketchColorBrightness(shades[i]))
             {
                 temp = shades[i];
                 shades[i] = shades[j];
@@ -1688,32 +1946,47 @@ static void DrawPoketchPokemonTeamPreview(void)
 {
     u16 *tilemap = GetBgTilemapBuffer(0);
     u16 mapOffset;
-    u8 tileX, tileY, slot;
+    u8 tileX, tileY, slot, partyCount;
+    enum PoketchTeamPreviewPass pass;
     u16 index;
 
     if (tilemap == NULL)
         return;
 
+    partyCount = CalculatePlayerPartyCount();
     LoadPoketchTeamPreviewPalette();
 
-    // Clear the entire LCD content area before drawing the live party.
-    // 0x11 fills both pixels of every byte with palette index 1.
-    memset(
-        sPoketchPokemonListTiles,
-        0x11,
-        sizeof(sPoketchPokemonListTiles));
-
-    // Draw the current party, including held items and HP.
-    // Party slots are contiguous. Stop at the first empty slot so
-    // stale data in unused trailing slots cannot create duplicate icons.
-    for (slot = 0; slot < CalculatePlayerPartyCount(); slot++)
+    // Preserve the LCD frame around the party preview.
+    for (tileY = 0; tileY < POKETCH_TEAM_PREVIEW_TILE_HEIGHT; tileY++)
     {
-        struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][slot];
+        for (tileX = 0; tileX < POKETCH_TEAM_PREVIEW_TILE_WIDTH; tileX++)
+        {
+            mapOffset =
+                (tileY + POKETCH_TEAM_PREVIEW_TILE_TOP) * POKETCH_TILEMAP_WIDTH
+                + tileX + POKETCH_TEAM_PREVIEW_TILE_LEFT;
 
-        if (!GetMonData(mon, MON_DATA_SANITY_HAS_SPECIES))
-            break;
+            memcpy(
+                &sPoketchPokemonListTiles[(tileY * POKETCH_TEAM_PREVIEW_TILE_WIDTH + tileX) * 32],
+                &sPoketchBgNoClockTiles[(tilemap[mapOffset] & 0x03FF) * 32],
+                32);
+        }
+    }
 
-        DrawPoketchTeamPreviewEntry(mon, slot);
+    // Draw all HP bars first, then icons, then held-item markers so the
+    // sprites overlap the bars and lower rows stay in front.
+    for (pass = POKETCH_PREVIEW_PASS_HP_BAR;
+         pass <= POKETCH_PREVIEW_PASS_ITEM;
+         pass++)
+    {
+        for (slot = 0; slot < partyCount; slot++)
+        {
+            struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][slot];
+
+            if (!GetMonData(mon, MON_DATA_SANITY_HAS_SPECIES))
+                continue;
+
+            DrawPoketchTeamPreviewEntry(mon, slot, pass);
+        }
     }
 
     LoadBgTiles(
@@ -1722,7 +1995,7 @@ static void DrawPoketchPokemonTeamPreview(void)
         sizeof(sPoketchPokemonListTiles),
         POKETCH_TEAM_PREVIEW_TILE_BASE);
 
-    // Use palette bank 1 for the preview colors.
+    // Sort the four theme shades so the preview can use brightness indices.
     index = 0;
     for (tileY = 0; tileY < POKETCH_TEAM_PREVIEW_TILE_HEIGHT; tileY++)
     {
@@ -1758,14 +2031,12 @@ static void LoadPoketchCalcHighlightPalettes(void)
     selected[10] = accent;
     pressed[10] = accent;
 
-    // Index 5 is unused in the Calculator button tiles.
-    // Only this entry changes between the selected and pressed palettes.
+    // Index 5 is unused by the art, so it can hold the selection tint.
     selected[POKETCH_CALC_HIGHLIGHT_RESTORE_INDEX] =
         AdjustPoketchColor(sPoketchThemePalettes[sCurrentTheme][0], 5);
     pressed[POKETCH_CALC_HIGHLIGHT_RESTORE_INDEX] =
         AdjustPoketchColor(sPoketchThemePalettes[sCurrentTheme][0], -6);
 
-    // All other colors, including the original pink entry 15, are preserved.
     LoadPalette(selected, BG_PLTT_ID(1), sizeof(selected));
     LoadPalette(pressed, BG_PLTT_ID(2), sizeof(pressed));
 }
@@ -1790,7 +2061,7 @@ static void DrawCalculatorButtonHighlight(void)
 
     LoadPoketchCalcHighlightPalettes();
 
-    // Prepare the complete selection in EWRAM first.
+    // Build the selected tiles in RAM before copying them to VRAM.
     for (tileY = firstY; tileY <= lastY; tileY++)
     {
         for (tileX = firstX; tileX <= lastX; tileX++)
@@ -1813,7 +2084,7 @@ static void DrawCalculatorButtonHighlight(void)
                         && screenY < rect->y + rect->height - 1;
                     u8 pixel = GetPoketchTilePixel(tile, px, py);
 
-                    // Preserve black artwork and tint only the inset fill.
+                    // Tint only the inset fill; the black outline stays unchanged.
                     if (pixel == 1 && insideButton)
                     {
                         SetPoketchTilePixel(
@@ -1827,7 +2098,7 @@ static void DrawCalculatorButtonHighlight(void)
         }
     }
 
-    // Upload every tile before any map entry points to it.
+    // Finish the tile upload before mapping the new tiles.
     LoadBgTiles(
         0,
         sPoketchCalcHighlightTiles,
@@ -1891,13 +2162,89 @@ static void ApplyPoketchSideButtonPalette(void)
     }
 }
 
+// Replace only the LCD pixels; the surrounding housing stays in charblock 2.
+// Skip the merge when the requested artwork is already there.
+static void MergePoketchLcdTiles(const u8 *tiles)
+{
+    volatile u16 *dest;
+    u16 tile;
+    u8 y, halfword, pixel;
+    u32 tileX, tileY;
+    u32 screenX, screenY;
+    u32 wordOffset, sourceByteOffset;
+    u16 sourceWord, destWord;
+
+    if (tiles == sPoketchLcdArt)
+        return;
+    sPoketchLcdArt = tiles;
+
+    // VRAM must be updated with aligned 16-bit writes. Each word contains
+    // four 4bpp pixels; preserve any pixels outside the LCD rectangle.
+    dest = (volatile u16 *)BG_CHAR_ADDR(POKETCH_SLIDE_CHAR_BASE);
+    for (tile = 0; tile < sizeof(sPoketchBgTiles) / 32; tile++)
+    {
+        tileX = tile % POKETCH_ART_TILES_WIDE;
+        tileY = tile / POKETCH_ART_TILES_WIDE;
+
+        for (y = 0; y < 8; y++)
+        {
+            screenY = tileY * 8 + y;
+            if (screenY < POKETCH_TRANSITION_TOP || screenY >= POKETCH_TRANSITION_BOTTOM)
+                continue;
+
+            for (halfword = 0; halfword < 2; halfword++)
+            {
+                sourceByteOffset = tile * 32 + y * 4 + halfword * 2;
+                sourceWord = tiles[sourceByteOffset]
+                           | (tiles[sourceByteOffset + 1] << 8);
+                wordOffset = tile * 16 + y * 2 + halfword;
+                destWord = dest[wordOffset];
+
+                for (pixel = 0; pixel < 4; pixel++)
+                {
+                    screenX = tileX * 8 + halfword * 4 + pixel;
+                    if (screenX >= POKETCH_TRANSITION_LEFT
+                     && screenX < POKETCH_TRANSITION_RIGHT)
+                    {
+                        u16 mask = 0xF << (pixel * 4);
+                        destWord = (destWord & ~mask) | (sourceWord & mask);
+                    }
+                }
+
+                dest[wordOffset] = destWord;
+            }
+        }
+    }
+}
+
+// Without the slide handoff, load the complete background as usual.
+static void LoadPoketchBackgroundTiles(const u8 *tiles)
+{
+    if (sPoketchSlideHandoff)
+        MergePoketchLcdTiles(tiles);
+    else
+        LoadBgTiles(0, tiles, sizeof(sPoketchBgTiles), 0);
+}
+
+// Keep the slide artwork in sync with DrawContent().
+static const u8 *GetPoketchAppArtwork(enum PoketchApp app)
+{
+    if (app == POKETCH_APP_DIGITAL_WATCH)
+        return sPoketchBgTiles;
+    if (app == POKETCH_APP_CALCULATOR)
+        return sPoketchCalculatorTiles;
+    if (app == POKETCH_APP_PEDOMETER)
+        return sPoketchPedometerTiles;
+    return sPoketchBgNoClockTiles;
+}
+
 static void DrawContent(enum PoketchApp app)
 {
     if (app == POKETCH_APP_DIGITAL_WATCH)
     {
         if (!sClockArtworkLoaded)
         {
-            LoadBgTiles(0, sPoketchBgTiles, sizeof(sPoketchBgTiles), 0);
+            LoadPoketchBackgroundTiles(sPoketchBgTiles);
             LoadBgTiles(
                 0,
                 sPoketchDigitTiles,
@@ -1910,25 +2257,24 @@ static void DrawContent(enum PoketchApp app)
     }
     else if (app == POKETCH_APP_CALCULATOR)
     {
-        LoadBgTiles(0, sPoketchCalculatorTiles, sizeof(sPoketchCalculatorTiles), 0);
-        LoadBgTiles(
-            0,
-            sPoketchCalcFontTiles,
-            sizeof(sPoketchCalcFontTiles),
-            POKETCH_CALC_FONT_TILE_BASE);
-        sCalculatorArtworkLoaded = TRUE;
-        sClockArtworkLoaded = FALSE;
-        sPedometerArtworkLoaded = FALSE;
+        if (!sPoketchSlideHandoff || !sCalculatorArtworkLoaded)
+        {
+            LoadPoketchBackgroundTiles(sPoketchCalculatorTiles);
+            LoadBgTiles(
+                0,
+                sPoketchCalcFontTiles,
+                sizeof(sPoketchCalcFontTiles),
+                POKETCH_CALC_FONT_TILE_BASE);
+            sCalculatorArtworkLoaded = TRUE;
+            sClockArtworkLoaded = FALSE;
+            sPedometerArtworkLoaded = FALSE;
+        }
     }
     else if (app == POKETCH_APP_PEDOMETER)
     {
         if (!sPedometerArtworkLoaded)
         {
-            LoadBgTiles(
-                0,
-                sPoketchPedometerTiles,
-                sizeof(sPoketchPedometerTiles),
-                0);
+            LoadPoketchBackgroundTiles(sPoketchPedometerTiles);
             LoadBgTiles(
                 0,
                 sPoketchPedometerFontTiles,
@@ -1940,16 +2286,14 @@ static void DrawContent(enum PoketchApp app)
         sClockArtworkLoaded = FALSE;
         sCalculatorArtworkLoaded = FALSE;
     }
-    else if (app == POKETCH_APP_POKEMON_LIST)
+    else
     {
-        LoadBgTiles(0, sPoketchBgNoClockTiles, sizeof(sPoketchBgNoClockTiles), 0);
-        sClockArtworkLoaded = FALSE;
-        sCalculatorArtworkLoaded = FALSE;
-        sPedometerArtworkLoaded = FALSE;
-    }
-    else if (sClockArtworkLoaded || sCalculatorArtworkLoaded || sPedometerArtworkLoaded)
-    {
-        LoadBgTiles(0, sPoketchBgNoClockTiles, sizeof(sPoketchBgNoClockTiles), 0);
+        if (app == POKETCH_APP_POKEMON_LIST
+         || sClockArtworkLoaded
+         || sCalculatorArtworkLoaded
+         || sPedometerArtworkLoaded)
+            LoadPoketchBackgroundTiles(sPoketchBgNoClockTiles);
+
         sClockArtworkLoaded = FALSE;
         sCalculatorArtworkLoaded = FALSE;
         sPedometerArtworkLoaded = FALSE;
@@ -1957,23 +2301,25 @@ static void DrawContent(enum PoketchApp app)
 
     CopyToBgTilemapBuffer(0, sPoketchBgTilemap, sizeof(sPoketchBgTilemap), 0);
 
-    if (app == POKETCH_APP_DIGITAL_WATCH)
+    switch (app)
     {
+    case POKETCH_APP_DIGITAL_WATCH:
         DrawDigitalWatch();
-    }
-    else if (app == POKETCH_APP_CALCULATOR)
-    {
+        break;
+    case POKETCH_APP_CALCULATOR:
         DrawCalculatorDisplay();
         DrawCalculatorButtonHighlight();
-    }
-    else if (app == POKETCH_APP_PEDOMETER)
-    {
+        break;
+    case POKETCH_APP_PEDOMETER:
         DrawPedometerDisplay();
         DrawPedometerResetButton();
-    }
-    else if (app == POKETCH_APP_POKEMON_LIST)
-    {
+        break;
+    case POKETCH_APP_POKEMON_LIST:
         DrawPoketchPokemonTeamPreview();
+        break;
+    default:
+        // Unimplemented apps use the plain LCD background until their screen is added.
+        break;
     }
 
     ApplyPoketchSideButtonPalette();
@@ -2035,12 +2381,11 @@ static void Task_Poketch(u8 taskId);
 static void ApplyPoketchTransitionBars(u8 frame)
 {
     u16 halfHeight =
-        (POKETCH_TRANSITION_BOTTOM - POKETCH_TRANSITION_TOP) / 2;
+        ((POKETCH_TRANSITION_BOTTOM - POKETCH_TRANSITION_TOP) + 1) / 2;
     u16 offset = (halfHeight * frame) / POKETCH_TRANSITION_STEPS;
     u16 topEnd = POKETCH_TRANSITION_TOP + offset;
     u16 bottomStart = POKETCH_TRANSITION_BOTTOM - offset;
 
-    // Both windows stay strictly inside the Poketch screen.
     SetGpuReg(
         REG_OFFSET_WIN0H,
         WIN_RANGE(POKETCH_TRANSITION_LEFT, POKETCH_TRANSITION_RIGHT));
@@ -2055,19 +2400,16 @@ static void ApplyPoketchTransitionBars(u8 frame)
         REG_OFFSET_WIN1V,
         WIN_RANGE(bottomStart, POKETCH_TRANSITION_BOTTOM));
 
-    // Inside either window: show BG0 and apply color effects.
-    // Outside both windows: show BG0 without color effects.
-    SetGpuReg(REG_OFFSET_WININ, 0x2121);
+    // Empty windows reveal the black backdrop without blending the device frame.
+    SetGpuReg(REG_OFFSET_WININ, 0x0000);
     SetGpuReg(REG_OFFSET_WINOUT, 0x0001);
-
-    // Darken BG0 completely. BLDY=16 produces black.
-    SetGpuReg(REG_OFFSET_BLDCNT, 0x00C1);
-    SetGpuReg(REG_OFFSET_BLDY, 16);
+    SetGpuReg(REG_OFFSET_BLDCNT, 0);
+    SetGpuReg(REG_OFFSET_BLDY, 0);
 }
 
 static void RestorePoketchTransitionRegisters(s16 *data)
 {
-    // Disable the temporary windows first.
+    // Restore the display mode before restoring the saved window registers.
     SetGpuReg(REG_OFFSET_DISPCNT, (u16)data[4]);
 
     SetGpuReg(REG_OFFSET_WIN0H, (u16)data[5]);
@@ -2080,12 +2422,48 @@ static void RestorePoketchTransitionRegisters(s16 *data)
     SetGpuReg(REG_OFFSET_BLDY, (u16)data[12]);
 }
 
+static bool32 AdvancePoketchAppSelector(s16 *data, s16 direction)
+{
+    u8 appCount = GetInstalledPoketchAppCount();
+
+    if (appCount == 0)
+        return FALSE;
+
+    if (direction > 0)
+        tPoketchSelectorIndex = (tPoketchSelectorIndex + 1) % appCount;
+    else
+        tPoketchSelectorIndex = (tPoketchSelectorIndex + appCount - 1) % appCount;
+
+    return TRUE;
+}
+
+static bool32 StartPoketchAppSelector(s16 *data, s16 direction)
+{
+    if (!AdvancePoketchAppSelector(data, direction)
+     || !CreatePoketchAppSelectorSprite(tPoketchSelectorIndex + 1))
+        return FALSE;
+
+    // The black LCD window shows OBJ pixels but keeps the background hidden.
+    SetGpuReg(REG_OFFSET_WININ, 0x1010);
+    SetGpuReg(
+        REG_OFFSET_DISPCNT,
+        GetGpuReg(REG_OFFSET_DISPCNT) | DISPCNT_OBJ_ON | DISPCNT_OBJ_1D_MAP);
+    tPoketchSelectorTimer = POKETCH_SELECTOR_IDLE_FRAMES;
+    data[1] = POKETCH_TRANSITION_SELECTING_APP;
+    PlaySE(SE_SELECT);
+    return TRUE;
+}
+
+// Remember presses during the close animation, then show the selector only once the LCD is black.
 static void Task_PoketchAppTransition(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
 
     if (data[1] == POKETCH_TRANSITION_CLOSING)
     {
+        if (JOY_NEW(L_BUTTON | R_BUTTON))
+            tPoketchTransitionDirection = JOY_NEW(R_BUTTON) ? 1 : -1;
+
         if (data[2] < POKETCH_TRANSITION_STEPS)
             data[2]++;
 
@@ -2093,12 +2471,72 @@ static void Task_PoketchAppTransition(u8 taskId)
 
         if (data[2] >= POKETCH_TRANSITION_STEPS)
         {
-            // The entire screen is black now. Only change apps at this point.
-            sCurrentApp = (u8)data[3];
+            sCurrentApp = data[3];
             DrawContent(sCurrentApp);
-
-            // Keep the new app concealed behind the fully closed bars.
             ApplyPoketchTransitionBars(POKETCH_TRANSITION_STEPS);
+            tPoketchSelectorIndex = GetInstalledPoketchAppIndex(sCurrentApp);
+
+            if (tPoketchTransitionDirection != 0)
+            {
+                if (!StartPoketchAppSelector(data, tPoketchTransitionDirection))
+                    data[1] = POKETCH_TRANSITION_OPENING;
+            }
+            else
+            {
+                tPoketchSelectorTimer = POKETCH_SELECTOR_INPUT_FRAMES;
+                data[1] = POKETCH_TRANSITION_WAITING_FOR_SELECTOR;
+            }
+        }
+
+        return;
+    }
+
+    if (data[1] == POKETCH_TRANSITION_WAITING_FOR_SELECTOR)
+    {
+        if (JOY_NEW(L_BUTTON | R_BUTTON))
+        {
+            s16 direction = JOY_NEW(R_BUTTON) ? 1 : -1;
+
+            if (!StartPoketchAppSelector(data, direction))
+                data[1] = POKETCH_TRANSITION_OPENING;
+            return;
+        }
+
+        if (tPoketchSelectorTimer > 0)
+            tPoketchSelectorTimer--;
+        if (tPoketchSelectorTimer == 0)
+            data[1] = POKETCH_TRANSITION_OPENING;
+
+        return;
+    }
+
+    if (data[1] == POKETCH_TRANSITION_SELECTING_APP)
+    {
+        if (JOY_NEW(L_BUTTON | R_BUTTON))
+        {
+            s16 direction = JOY_NEW(R_BUTTON) ? 1 : -1;
+
+            if (AdvancePoketchAppSelector(data, direction))
+            {
+                UpdatePoketchAppSelectorSprite(tPoketchSelectorIndex + 1);
+                tPoketchSelectorTimer = POKETCH_SELECTOR_IDLE_FRAMES;
+                PlaySE(SE_SELECT);
+            }
+        }
+        else if (!JOY_HELD(L_BUTTON | R_BUTTON) && tPoketchSelectorTimer > 0)
+        {
+            tPoketchSelectorTimer--;
+        }
+
+        if (tPoketchSelectorTimer == 0)
+        {
+            sCurrentApp = GetInstalledPoketchAppByIndex(tPoketchSelectorIndex);
+            DestroyPoketchAppSelectorSprite();
+            SetGpuReg(
+                REG_OFFSET_DISPCNT,
+                GetGpuReg(REG_OFFSET_DISPCNT) & ~(DISPCNT_OBJ_ON | DISPCNT_OBJ_1D_MAP));
+            ApplyPoketchTransitionBars(POKETCH_TRANSITION_STEPS);
+            DrawContent(sCurrentApp);
             data[1] = POKETCH_TRANSITION_OPENING;
         }
 
@@ -2107,6 +2545,10 @@ static void Task_PoketchAppTransition(u8 taskId)
 
     if (data[1] == POKETCH_TRANSITION_OPENING)
     {
+        // Wait for queued graphics copies before revealing the new app.
+        if (CheckForSpaceForDma3Request(-1) == -1)
+            return;
+
         if (data[2] > 0)
             data[2]--;
 
@@ -2114,7 +2556,7 @@ static void Task_PoketchAppTransition(u8 taskId)
 
         if (data[2] == 0)
         {
-            // Release the physical side button after the new app is revealed.
+            // Clear the side-button highlight once the new app is visible.
             sPoketchPressedSideButton = POKETCH_SIDE_BUTTON_NONE;
             ApplyPoketchSideButtonPalette();
             CopyBgTilemapBufferToVram(0);
@@ -2130,7 +2572,7 @@ static void StartPoketchAppTransition(u8 taskId, u8 targetApp)
 {
     s16 *data = gTasks[taskId].data;
 
-    // Preserve the graphics state before enabling the two windows.
+    // Save the display registers changed by the transition.
     data[4] = GetGpuReg(REG_OFFSET_DISPCNT);
     data[5] = GetGpuReg(REG_OFFSET_WIN0H);
     data[6] = GetGpuReg(REG_OFFSET_WIN0V);
@@ -2144,10 +2586,11 @@ static void StartPoketchAppTransition(u8 taskId, u8 targetApp)
     data[1] = POKETCH_TRANSITION_CLOSING;
     data[2] = 0;
     data[3] = targetApp;
+    tPoketchTransitionDirection = 0;
 
     ApplyPoketchTransitionBars(0);
 
-    // Enable WIN0 and WIN1 without disturbing the other DISPCNT settings.
+    // Enable the windows without changing the other display layers.
     SetGpuReg(
         REG_OFFSET_DISPCNT,
         (u16)data[4] | DISPCNT_WIN0_ON | DISPCNT_WIN1_ON);
@@ -2294,23 +2737,34 @@ static void ResetGraphicsState(void)
     ResetTasks();
 }
 
-static void InitBackgrounds(void)
+static void InitBackgrounds(bool32 keepScreenOn)
 {
-    ResetBgsAndClearDma3BusyFlags(0);
-    InitBgsFromTemplates(0, sBgTemplates, ARRAY_COUNT(sBgTemplates));
+    if (keepScreenOn)
+    {
+        // Keep BG0 on the slide image until the normal Poketch is ready.
+        sPoketchSlideHandoff = TRUE;
+        InitBgsFromTemplates(0, &sPoketchSlideBgTemplate, 1);
+    }
+    else
+    {
+        ResetBgsAndClearDma3BusyFlags(0);
+        sPoketchSlideHandoff = FALSE;
+        InitBgsFromTemplates(0, sBgTemplates, ARRAY_COUNT(sBgTemplates));
+    }
     ResetAllBgsCoordinates();
 
-    // BG initialization does not allocate the tilemap buffer.
+    // BG setup creates the template, but the tilemap buffer must be allocated here.
     SetBgTilemapBuffer(0, AllocZeroed(BG_SCREEN_SIZE));
 
-    // Background artwork occupies tiles 0-599.
-    LoadBgTiles(0, sPoketchBgTiles, sizeof(sPoketchBgTiles), 0);
+    // Keep the slide art in charblock 2 and merge the app into the LCD area.
+    if (!keepScreenOn)
+        LoadBgTiles(0, sPoketchBgTiles, sizeof(sPoketchBgTiles), 0);
     sClockArtworkLoaded = TRUE;
     sCalculatorArtworkLoaded = FALSE;
     sPedometerArtworkLoaded = FALSE;
     sPedometerPressedTimer = 0;
 
-    // Clock glyphs occupy tiles 600-951.
+    // Clock glyphs use the tile range 600-951.
     LoadBgTiles(
         0,
         sPoketchDigitTiles,
@@ -2318,7 +2772,167 @@ static void InitBackgrounds(void)
         POKETCH_DIGIT_TILE_BASE);
 
 
-    ShowBg(0);
+}
+
+static void StartPoketchBaseState(void)
+{
+    sPoketchAppSelectorSpriteId = SPRITE_NONE;
+    sCalcSelectedButton = CALC_BTN_SEVEN;
+    sCalcPressedTimer = 0;
+    PoketchCalcReset();
+
+    LoadPalette(sPoketchBgPalette, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
+    LoadPoketchTheme();
+    DrawContent(sCurrentApp);
+}
+
+// Finish Poketch setup behind the closed LCD, then switch BG0 to the new tilemap.
+static void CB2_InitPoketchFromSlide(void)
+{
+    u8 taskId;
+    s16 *data;
+
+    switch (gMain.state)
+    {
+    case 0:
+        // Keep palette transfers running while the new tilemap is hidden.
+        ClearScheduledBgCopiesToVram();
+        FreeAllSpritePalettes();
+        ResetPaletteFade();
+        ResetSpriteData();
+        ResetTasks();
+        // Leave charblock 2 alone; it still contains the visible slide image.
+        DmaClearLarge16(3, (void *)BG_CHAR_ADDR(0), 2 * BG_CHAR_SIZE, 0x1000);
+        InitBackgrounds(TRUE);
+        StartPoketchBaseState();
+        gMain.state++;
+        break;
+    case 1:
+        if (IsDma3ManagerBusyWithBgCopy())
+            break;
+
+        // Switch to the normal Poketch while WIN0 keeps the LCD black.
+        BuildOamBuffer();
+        TransferPlttBuffer();
+        ShowBg(0);
+        SetGpuReg(REG_OFFSET_BG0VOFS, 0);
+        SetGpuReg(REG_OFFSET_WINOUT, 0x0001);
+        SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_BG0_ON | DISPCNT_WIN0_ON | DISPCNT_WIN1_ON);
+        SetVBlankCallback(VBlankCB_Poketch);
+
+        taskId = CreateTask(Task_PoketchAppTransition, 0);
+        data = gTasks[taskId].data;
+        data[0] = REDRAW_INTERVAL_FRAMES;
+        data[1] = POKETCH_TRANSITION_OPENING;
+        data[2] = POKETCH_TRANSITION_STEPS;
+        data[4] = DISPCNT_BG0_ON; // Restore BG0 after the transition.
+
+        ApplyPoketchTransitionBars(POKETCH_TRANSITION_STEPS);
+        gMain.state = 0;
+        SetMainCallback2(CB2_Poketch);
+        break;
+    }
+}
+
+// top is the device's upper edge; DISPLAY_HEIGHT puts it below the screen.
+static void SetPoketchSlidePosition(u32 top)
+{
+    u32 displayTop = min(top + POKETCH_TRANSITION_TOP, DISPLAY_HEIGHT);
+    u32 displayBottom = min(top + POKETCH_TRANSITION_BOTTOM, DISPLAY_HEIGHT);
+
+    SetGpuReg(REG_OFFSET_BG0VOFS, (u16)(0 - top));
+    // WIN0 masks the LCD and WIN1 clips the device to the screen.
+    SetGpuReg(REG_OFFSET_WIN1V, WIN_RANGE(top, DISPLAY_HEIGHT));
+    SetGpuReg(REG_OFFSET_WIN0V, WIN_RANGE(displayTop, displayBottom));
+}
+
+static void LoadPoketchSlideGraphics(void)
+{
+    u16 *tilemap = (u16 *)BG_SCREEN_ADDR(POKETCH_SLIDE_MAP_BASE);
+    u16 palette[16];
+    u32 i;
+
+    CpuCopy16((const void *)sPoketchBgTiles, (void *)BG_CHAR_ADDR(POKETCH_SLIDE_CHAR_BASE), sizeof(sPoketchBgTiles));
+
+    // Merge the app artwork before starting the slide animation.
+    sPoketchLcdArt = sPoketchBgTiles;
+    MergePoketchLcdTiles(GetPoketchAppArtwork(sCurrentApp));
+
+    for (i = 0; i < BG_SCREEN_SIZE / 2; i++)
+        tilemap[i] = (sPoketchBgTilemap[i] & 0x0FFF) | (POKETCH_SLIDE_PALETTE << 12);
+
+    memcpy(palette, sPoketchBgPalette, sizeof(palette));
+    memcpy(&palette[1], sPoketchThemePalettes[sCurrentTheme], sizeof(sPoketchThemePalettes[0]));
+    palette[10] = (gSaveBlock2Ptr->playerGender == FEMALE)
+        ? POKETCH_FEMALE_ACCENT_COLOR
+        : POKETCH_MALE_ACCENT_COLOR;
+    LoadPalette(palette, BG_PLTT_ID(POKETCH_SLIDE_PALETTE), sizeof(palette));
+}
+
+static void VBlankCB_PoketchSlide(void)
+{
+    // Leave BG1-3 and their scroll registers untouched.
+    TransferPlttBuffer();
+}
+
+static void CB2_PoketchSlide(void)
+{
+    static const u16 sBlack = RGB_BLACK;
+    u16 outside;
+    u32 remaining;
+
+    switch (gMain.state)
+    {
+    case 0:
+        // Stop overworld effects before reusing BG0 and its graphics memory.
+        SetVBlankCallback(NULL);
+        SetHBlankCallback(NULL);
+        ScanlineEffect_Stop();
+        HideBg(0); // BG0 tiles and palette space are reused by the Poketch.
+        gMain.state++;
+        break;
+    case 1:
+        CleanupOverworldWindowsAndTilemaps();
+        PlayRainStoppingSoundEffect();
+        LoadPoketchSlideGraphics();
+        LoadPalette(&sBlack, 0, sizeof(sBlack)); // The LCD windows reveal this backdrop.
+
+        // Preserve the overworld outside the Poketch, but hide its text layer.
+        outside = 0x3E;
+        if (GetGpuReg(REG_OFFSET_DISPCNT) & DISPCNT_WIN0_ON)
+            outside = GetGpuReg(REG_OFFSET_WININ) & 0x3E;
+
+        SetGpuReg(REG_OFFSET_BG0CNT,
+                  BGCNT_PRIORITY(0) | BGCNT_CHARBASE(POKETCH_SLIDE_CHAR_BASE)
+                | BGCNT_SCREENBASE(POKETCH_SLIDE_MAP_BASE) | BGCNT_16COLOR | BGCNT_TXT256x256);
+        SetGpuReg(REG_OFFSET_BG0HOFS, 0);
+        SetGpuReg(REG_OFFSET_WIN0H, WIN_RANGE(POKETCH_TRANSITION_LEFT, POKETCH_TRANSITION_RIGHT));
+        SetGpuReg(REG_OFFSET_WIN1H, WIN_RANGE(0, DISPLAY_WIDTH));
+        SetPoketchSlidePosition(DISPLAY_HEIGHT);
+        SetGpuReg(REG_OFFSET_WININ, 0x0100);  // WIN0 hides layers; WIN1 shows BG0.
+        SetGpuReg(REG_OFFSET_WINOUT, outside);
+        SetGpuReg(REG_OFFSET_DISPCNT,
+                  (GetGpuReg(REG_OFFSET_DISPCNT) & ~DISPCNT_OBJWIN_ON)
+                | DISPCNT_BG0_ON | DISPCNT_WIN0_ON | DISPCNT_WIN1_ON);
+        SetVBlankCallback(VBlankCB_PoketchSlide);
+        gMain.state++;
+        break;
+    default:
+        // Use a quadratic ease-out for the slide motion.
+        remaining = POKETCH_SLIDE_FRAMES - (gMain.state - 1);
+        SetPoketchSlidePosition(DISPLAY_HEIGHT * remaining * remaining
+                                / (POKETCH_SLIDE_FRAMES * POKETCH_SLIDE_FRAMES));
+        if (remaining == 0)
+        {
+            gMain.state = 0;
+            SetMainCallback2(CB2_InitPoketchFromSlide);
+        }
+        else
+        {
+            gMain.state++;
+        }
+        break;
+    }
 }
 
 static void CB2_InitPoketch(void)
@@ -2326,15 +2940,10 @@ static void CB2_InitPoketch(void)
     u8 taskId;
 
     ResetGraphicsState();
-    InitBackgrounds();
+    InitBackgrounds(FALSE);
 
-    sCalcSelectedButton = CALC_BTN_SEVEN;
-    sCalcPressedTimer = 0;
-    PoketchCalcReset();
-
-    LoadPalette(sPoketchBgPalette, BG_PLTT_ID(0), sizeof(sPoketchBgPalette));
-    LoadPoketchTheme();
-    DrawContent(sCurrentApp);
+    ShowBg(0);
+    StartPoketchBaseState();
 
     taskId = CreateTask(Task_Poketch, 0);
     gTasks[taskId].data[0] = REDRAW_INTERVAL_FRAMES;
@@ -2367,7 +2976,16 @@ bool32 TryOpenPoketch(void)
         return FALSE;
 
     PlaySE(SE_WIN_OPEN);
-    // Use the overworld fade helper so the current DNS tint is preserved.
+
+    // Flash caves use WIN0 for the light circle, so they keep the fade path.
+    if (GetFlashLevel() == 0)
+    {
+        gMain.state = 0;
+        SetMainCallback2(CB2_PoketchSlide);
+        return TRUE;
+    }
+
+    // Fade through the overworld helper to preserve the current DNS tint.
     FadeScreen(FADE_TO_BLACK, 0);
     CreateTask(Task_FadeOutToPoketch, 80);
     return TRUE;

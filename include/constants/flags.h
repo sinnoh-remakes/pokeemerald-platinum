@@ -1527,6 +1527,7 @@
 #define FLAG_VISITED_FLOAROMA_TOWN                  (SYSTEM_FLAGS + 0x89)
 #define FLAG_VISITED_ETERNA_CITY                    (SYSTEM_FLAGS + 0x8A)
 #define FLAG_SYS_POKETCH_GET                        (SYSTEM_FLAGS + 0x8B)
+// One unlock flag for each entry in enum PoketchApp.
 #define FLAG_POKETCH_APP_DIGITAL_WATCH              (SYSTEM_FLAGS + 0x8C)
 #define FLAG_POKETCH_APP_CALCULATOR                 (SYSTEM_FLAGS + 0x8D)
 #define FLAG_POKETCH_APP_MEMO_PAD                   (SYSTEM_FLAGS + 0x8E)
