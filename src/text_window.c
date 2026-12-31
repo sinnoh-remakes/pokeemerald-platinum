@@ -212,6 +212,17 @@ void LoadUserWindowBorderGfxOnBg(u8 bg, u16 destOffset, u8 palOffset)
 {
     LoadBgTiles(bg, sWindowFrames[gSaveBlock2Ptr->optionsWindowFrameType].tiles, 0x120, destOffset);
     LoadPalette(GetWindowFrameTilesPal(gSaveBlock2Ptr->optionsWindowFrameType)->pal, palOffset, PLTT_SIZE_4BPP);
+
+    //replace pure white inner border bg with off-white
+    {
+        u16 i;
+        offWhite = RGB(30,30,30);
+
+        for(i=0; i < 16; i++) {
+         if (gPlttBufferUnfaded[palOffset + i == RGB_WHITE]) 
+          LoadPalette(&offWhite, palOffset + i, PLTT_SIZEOF(1));
+        }
+    }
 }
 
 void LoadDexNavWindowGfx(u8 windowId, u16 destOffset, u8 palOffset)
