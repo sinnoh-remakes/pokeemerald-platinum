@@ -7,10 +7,6 @@
 #include "graphics.h"
 #include "menu.h"
 
-static EWRAM_DATA struct TilesPal sModifiedUserWindowFrame;
-static EWRAM_DATA u16 sModifiedUserWindowFramePal[16];
-
-
 static const u16 sStdTextWindow_Gfx[]  = INCGFX_U16("graphics/text_window/std.png", ".4bpp");
 
 const u8 gTextWindowFrame1_Gfx[] = INCGFX_U8("graphics/text_window/1.png", ".4bpp");
@@ -91,27 +87,13 @@ static const struct TilesPal sWindowFrames[WINDOW_FRAMES_COUNT] =
 static const u16 sTextWindowDexNavFrame[] = INCGFX_U16("graphics/text_window/dexnav_pal.pal", ".gbapal");
 static const struct TilesPal sDexNavWindowFrame = {gTextWindowFrame1_Gfx, sTextWindowDexNavFrame};
 
-
 // code
 const struct TilesPal *GetWindowFrameTilesPal(u8 id)
 {
-    u16 i;
-
     if (id >= WINDOW_FRAMES_COUNT)
-        sModifiedUserWindowFrame = sWindowFrames[0];
+        return &sWindowFrames[0];
     else
-        sModifiedUserWindowFrame = sWindowFrames[id];
-//Replaxe pure white inner border padding with an off-white colour globally across all window frames
-    for (i = 0; i < 16; i++)
-    {
-        if (sModifiedUserWindowFrame.pal[i] == 0x7FFF)
-            sModifiedUserWindowFramePal[i] = 0x7BDE; // 240, 240, 240(off-white)
-        else
-            sModifiedUserWindowFramePal[i] = sModifiedUserWindowFrame.pal[i];
-    }
-
-    sModifiedUserWindowFrame.pal = sModifiedUserWindowFramePal;
-    return &sModifiedUserWindowFrame;
+        return &sWindowFrames[id];
 }
 
 void LoadMessageBoxGfx(u8 windowId, u16 destOffset, u8 palOffset)
@@ -231,16 +213,6 @@ void LoadUserWindowBorderGfxOnBg(u8 bg, u16 destOffset, u8 palOffset)
     LoadBgTiles(bg, sWindowFrames[gSaveBlock2Ptr->optionsWindowFrameType].tiles, 0x120, destOffset);
     LoadPalette(GetWindowFrameTilesPal(gSaveBlock2Ptr->optionsWindowFrameType)->pal, palOffset, PLTT_SIZE_4BPP);
 
-    //replace pure white inner border bg with off-white
-    {
-        u16 i;
-        u16 offWhite = 0x7BDE; // RGB(30, 30, 30)
-
-        for(i=0; i < 16; i++) {
-         if (gPlttBufferUnfaded[palOffset + i] == 0x7FFF) // RGB(31, 31, 31)
-          LoadPalette(&offWhite, palOffset + i, PLTT_SIZEOF(1));
-        }
-    }
 }
 
 void LoadDexNavWindowGfx(u8 windowId, u16 destOffset, u8 palOffset)
