@@ -421,6 +421,7 @@ void InitMoveSelectionsVarsAndStrings(enum BattlerId battler);
 void MoveSelectionCreateCursorAt(u8 cursorPos, u8 arg1);
 void MoveSelectionDestroyCursorAt(u8 cursorPosition);
 bool8 PlayerPrepareMoveSelectionGraphics(enum BattlerId battler);
+bool8 PlayerMoveSelectionGraphicsDelayComplete(void);
 void PlayerFinishMoveSelectionGraphics(enum BattlerId battler);
 void PlayerBeginMoveSelectionCleanup(enum BattlerId battler);
 void PlayerHandleChooseMove(enum BattlerId battler);

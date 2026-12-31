@@ -719,8 +719,6 @@ bool8 BattleMoveSelection_Show(const enum Type types[MAX_MON_MOVES], u8 cursorPo
     sMoveSelectionBg1PriorityChanged = TRUE;
     sMoveSelectionActive = TRUE;
 
-    HideMoveSelectionFrameBehindSprites();
-
     for (i = 0; i < MOVE_SELECTION_TYPE_COUNT; i++)
     {
         if (neededTypes[i] && !LoadMoveSelectionButtonGfx(i))
@@ -825,6 +823,8 @@ bool8 BattleMoveSelection_Show(const enum Type types[MAX_MON_MOVES], u8 cursorPo
             goto fail;
     }
 
+    // Prepare the BG0 backing while the old battle viewport is still visible.
+    HideMoveSelectionFrameBehindSprites();
     BattleMoveSelection_SetVisible(FALSE);
     return TRUE;
 

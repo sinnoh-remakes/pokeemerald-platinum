@@ -364,7 +364,7 @@ static void WallyHandleChooseMove(enum BattlerId battler)
         gBattleStruct->wallyMovesState++;
         break;
     case 3:
-        if (!IsDma3ManagerBusyWithBgCopy())
+        if (PlayerMoveSelectionGraphicsDelayComplete() && !IsDma3ManagerBusyWithBgCopy())
         {
             PlayerFinishMoveSelectionGraphics(battler);
             gBattleStruct->wallyMoveFrames = 80;

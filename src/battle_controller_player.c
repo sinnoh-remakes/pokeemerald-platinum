@@ -2896,6 +2896,11 @@ static void HandleChooseActionAfterDma3(enum BattlerId battler)
         // Hide the move-menu sprites for one VBlank before their OBJ tiles
         // are released and reused by the action menu.
         BattleMoveSelection_SetVisible(FALSE);
+
+        // Restore the action-menu viewport while its backing panel is still intact.
+        gBattle_BG0_X = 0;
+        gBattle_BG0_Y = DISPLAY_HEIGHT;
+
         sBattleActionMenuReturnVBlankCounter = gMain.vblankCounter1;
         sBattleActionMenuReturnStage = 1;
         return;
@@ -2915,8 +2920,6 @@ static void HandleChooseActionAfterDma3(enum BattlerId battler)
         if (IsDma3ManagerBusyWithBgCopy())
             return;
 
-        gBattle_BG0_X = 0;
-        gBattle_BG0_Y = DISPLAY_HEIGHT;
         ShowBattleActionMenuSprites();
         ActionSelectionCreateCursorAt(gActionSelectionCursor[battler], 0);
         sBattleActionMenuReturnStage = 0;
@@ -3003,19 +3006,17 @@ static void PlayerHandleYesNoBox(enum BattlerId battler)
 
 void HandleChooseMoveAfterDma3(enum BattlerId battler)
 {
-    if (!IsDma3ManagerBusyWithBgCopy())
+    if (PlayerMoveSelectionGraphicsDelayComplete() && !IsDma3ManagerBusyWithBgCopy())
     {
+        MoveSelectionDisplayMoveType(battler);
         gBattle_BG0_X = 0;
         gBattle_BG0_Y = DISPLAY_HEIGHT * 2;
-
         BattleMoveSelection_SetVisible(TRUE);
         if (gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL)
         {
             sBattleTutorialMoveSelectionReady = TRUE;
             ShowBattleTutorialMoveSelectionHand(gMoveSelectionCursor[battler]);
         }
-
-        MoveSelectionDisplayMoveType(battler);
         gBattlerControllerFuncs[battler] = HandleInputChooseMove;
     }
 }
@@ -3144,8 +3145,12 @@ static bool8 ShowMoveSelectionGraphics(enum BattlerId battler, bool8 showImmedia
     return TRUE;
 }
 
+static u32 sMoveSelectionGraphicsLoadedVBlankCounter;
+
 bool8 PlayerPrepareMoveSelectionGraphics(enum BattlerId battler)
 {
+    bool8 ready;
+
     if (gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL)
     {
         sBattleTutorialMoveSelectionReady = FALSE;
@@ -3153,15 +3158,22 @@ bool8 PlayerPrepareMoveSelectionGraphics(enum BattlerId battler)
     }
 
     LoadTypeIcons(battler);
-    return ShowMoveSelectionGraphics(battler, FALSE);
+    ready = ShowMoveSelectionGraphics(battler, FALSE);
+    sMoveSelectionGraphicsLoadedVBlankCounter = gMain.vblankCounter1;
+    return ready;
+}
+
+bool8 PlayerMoveSelectionGraphicsDelayComplete(void)
+{
+    return (u32)(gMain.vblankCounter1 - sMoveSelectionGraphicsLoadedVBlankCounter) >= 2;
 }
 
 void PlayerFinishMoveSelectionGraphics(enum BattlerId battler)
 {
+    MoveSelectionDisplayMoveType(battler);
     gBattle_BG0_X = 0;
     gBattle_BG0_Y = DISPLAY_HEIGHT * 2;
     BattleMoveSelection_SetVisible(TRUE);
-    MoveSelectionDisplayMoveType(battler);
     if (gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL)
     {
         sBattleTutorialMoveSelectionReady = TRUE;
