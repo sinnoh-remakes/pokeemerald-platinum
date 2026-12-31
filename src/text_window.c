@@ -98,9 +98,9 @@ const struct TilesPal *GetWindowFrameTilesPal(u8 id)
     u16 i;
 
     if (id >= WINDOW_FRAMES_COUNT)
-        sModifiedUserWindowFrame = sUserWindowFrameTiles[0];
+        sModifiedUserWindowFrame = sWindowFrames[0];
     else
-        sModifiedUserWindowFrame = sUserWindowFrameTiles[id];
+        sModifiedUserWindowFrame = sWindowFrames[id];
 //Replaxe pure white inner border padding with an off-white colour globally across all window frames
     for (i = 0; i < 16; i++)
     {
