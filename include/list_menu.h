@@ -74,7 +74,7 @@ struct ListMenuTemplate
     u8 fillValue:4; // x1, x2, x4, x8 = xF
     u8 cursorShadowPal:4; // x10, x20, x40, x80 = xF0
     u8 lettersSpacing:3;
-    u8 itemVerticalPadding:3;
+    s8 itemVerticalPadding:3;
     u8 scrollMultiple:2; // x40, x80 = xC0
     u8 fontId:5; // x1, x2, x4, x8, x10 = x1F
     u8 cursorKind:2; // x20, x40

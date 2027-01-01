@@ -4,7 +4,7 @@ JubilifeCity_Mart_MapScripts::
 JubilifeCity_Mart_EventScript_Clerk::
 	lock
 	faceplayer
-	message gText_HowMayIServeYou
+	message gText_PokemartClerkGreeting
 	waitmessage
 	pokemart JubilifeCity_Mart_Pokemart_Primary
 	msgbox gText_PleaseComeAgain, MSGBOX_DEFAULT
@@ -22,7 +22,7 @@ JubilifeCity_Mart_Pokemart_Primary:
 JubilifeCity_Mart_EventScript_Clerk2::
 	lock
 	faceplayer
-	message gText_HowMayIServeYou
+	message gText_PokemartClerkGreeting
 	waitmessage
 	pokemart JubilifeCity_Mart_Pokemart_Secondary
 	msgbox gText_PleaseComeAgain, MSGBOX_DEFAULT
