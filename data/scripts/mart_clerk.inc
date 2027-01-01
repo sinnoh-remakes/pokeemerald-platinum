@@ -2,6 +2,10 @@ gText_HowMayIServeYou::
 	.string "Welcome!\p"
 	.string "How may I serve you?$"
 
+gText_PokemartClerkGreeting::
+	.string "Welcome!\n"
+	.string "What do you need?$"
+
 gText_PleaseComeAgain::
 	.string "Please come again!$"
 

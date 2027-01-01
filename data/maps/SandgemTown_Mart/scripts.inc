@@ -4,7 +4,7 @@ SandgemTown_Mart_MapScripts::
 SandgemTown_Mart_EventScript_Clerk::
 	lock
 	faceplayer
-	message gText_HowMayIServeYou
+	message gText_PokemartClerkGreeting
 	waitmessage
 	goto_if_set FLAG_ADVENTURE_STARTED, SandgemTown_Mart_ExpandedItems
 	pokemart SandgemTown_Mart_Pokemart_Basic
