@@ -1061,11 +1061,11 @@ static void BufferTextsVarsForCardPage2(void)
 
 static const u8 *getTrainerCardTextColors(void)
 {
-    if (sData-> cardType == CARD_TYPE_PT)
-    {
-        return sTrainerCardMaxTextColors;
+    if(sData->cardType == CARD_TYPE_PT && sData->trainerCard.stars == 5) {
+    return sTrainerCardMaxTextColors;
     }
-    return sTrainerCardTextColors;
+
+    return sTrainerCardTextColors;                    
 }
 
 static void PrintNameOnCardFront(void)

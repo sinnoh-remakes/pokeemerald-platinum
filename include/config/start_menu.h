@@ -12,4 +12,7 @@
 #define START_MENU_FRAME_PALETTE_TAG     0x8655
 #define START_MENU_ICON_SELECTED_OFFSET  7
 
+//Diamond/Pearl/Platinum uses dark grey text for save info regardless of gender
+#define SAVE_INFO_COLORED_GENDER_TEXT FALSE
+
 #endif // GUARD_CONFIG_START_MENU_H
