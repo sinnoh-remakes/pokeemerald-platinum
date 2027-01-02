@@ -25,6 +25,10 @@
 #include "config/general.h"
 #include "config/overworld.h"
 
+#define MAP_POPUP_TEXT_SHADOW_COLOR 15
+#define MAP_POPUP_DS_TEXT_PADDING 14
+#define MAP_POPUP_DS_TEXT_Y_OFFSET 2
+
 // enums
 enum MapPopUp_Themes
 {
@@ -88,34 +92,6 @@ static const u16 sMapPopUp_Palette_Underwater[16] = INCGFX_U16("graphics/map_pop
 // and this is then handled by subtracting KANTO_MAPSEC_COUNT here and in LoadMapNamePopUpWindowBg.
 static const u8 sMapSectionToThemeId[MAPSEC_COUNT - KANTO_MAPSEC_COUNT - 1] =
 {
-    [MAPSEC_TWINLEAF_TOWN] = MAPPOPUP_THEME_WOOD,
-    [MAPSEC_SANDGEM_TOWN] = MAPPOPUP_THEME_WOOD,
-    [MAPSEC_JUBILIFE_CITY] = MAPPOPUP_THEME_WOOD,
-    [MAPSEC_OREBURGH_CITY] = MAPPOPUP_THEME_WOOD,
-    [MAPSEC_FLOAROMA_TOWN] = MAPPOPUP_THEME_WOOD,
-    [MAPSEC_ETERNA_CITY] = MAPPOPUP_THEME_WOOD,
-    [MAPSEC_ROUTE_201] = MAPPOPUP_THEME_WOOD,
-    [MAPSEC_ROUTE_202] = MAPPOPUP_THEME_WOOD,
-    [MAPSEC_ROUTE_203] = MAPPOPUP_THEME_WOOD,
-    [MAPSEC_ROUTE_204] = MAPPOPUP_THEME_WOOD,
-    [MAPSEC_ROUTE_205_NORTH] = MAPPOPUP_THEME_WOOD,
-    [MAPSEC_ROUTE_205_SOUTH] = MAPPOPUP_THEME_WOOD,
-    [MAPSEC_ROUTE_206] = MAPPOPUP_THEME_WOOD,
-    [MAPSEC_ROUTE_207] = MAPPOPUP_THEME_WOOD,
-    [MAPSEC_ROUTE_211_WEST] = MAPPOPUP_THEME_WOOD,
-    [MAPSEC_ROUTE_219] = MAPPOPUP_THEME_WOOD,
-    [MAPSEC_OREBURGH_GATE] = MAPPOPUP_THEME_WOOD,
-    [MAPSEC_OREBURGH_MINE] = MAPPOPUP_THEME_WOOD,
-    [MAPSEC_RAVAGED_PATH] = MAPPOPUP_THEME_WOOD,
-    [MAPSEC_MT_CORONET_NORTH] = MAPPOPUP_THEME_WOOD,
-    [MAPSEC_MT_CORONET] = MAPPOPUP_THEME_WOOD,
-    [MAPSEC_MT_CORONET_SOUTH] = MAPPOPUP_THEME_WOOD,
-    [MAPSEC_LAKE_VERITY] = MAPPOPUP_THEME_WOOD,
-    [MAPSEC_LAKEFRONT_VERITY] = MAPPOPUP_THEME_WOOD,
-    [MAPSEC_VALLEY_WINDWORKS] = MAPPOPUP_THEME_WOOD,
-    [MAPSEC_FLOAROMA_MEADOW] = MAPPOPUP_THEME_WOOD,
-    [MAPSEC_ETERNA_FOREST] = MAPPOPUP_THEME_WOOD,
-    [MAPSEC_CYCLING_ROAD] = MAPPOPUP_THEME_WOOD,
     [MAPSEC_LITTLEROOT_TOWN] = MAPPOPUP_THEME_WOOD,
     [MAPSEC_OLDALE_TOWN] = MAPPOPUP_THEME_WOOD,
     [MAPSEC_DEWFORD_TOWN] = MAPPOPUP_THEME_WOOD,
@@ -237,34 +213,6 @@ static const u16 sMapPopUpTilesPalette_BW_White[] = {0};
 
 static const u8 sRegionMapSectionId_To_PopUpThemeIdMapping_BW[] =
 {
-    [MAPSEC_TWINLEAF_TOWN] = MAPPOPUP_THEME_BW_DEFAULT,
-    [MAPSEC_SANDGEM_TOWN] = MAPPOPUP_THEME_BW_DEFAULT,
-    [MAPSEC_JUBILIFE_CITY] = MAPPOPUP_THEME_BW_DEFAULT,
-    [MAPSEC_OREBURGH_CITY] = MAPPOPUP_THEME_BW_DEFAULT,
-    [MAPSEC_FLOAROMA_TOWN] = MAPPOPUP_THEME_BW_DEFAULT,
-    [MAPSEC_ETERNA_CITY] = MAPPOPUP_THEME_BW_DEFAULT,
-    [MAPSEC_ROUTE_201] = MAPPOPUP_THEME_BW_DEFAULT,
-    [MAPSEC_ROUTE_202] = MAPPOPUP_THEME_BW_DEFAULT,
-    [MAPSEC_ROUTE_203] = MAPPOPUP_THEME_BW_DEFAULT,
-    [MAPSEC_ROUTE_204] = MAPPOPUP_THEME_BW_DEFAULT,
-    [MAPSEC_ROUTE_205_NORTH] = MAPPOPUP_THEME_BW_DEFAULT,
-    [MAPSEC_ROUTE_205_SOUTH] = MAPPOPUP_THEME_BW_DEFAULT,
-    [MAPSEC_ROUTE_206] = MAPPOPUP_THEME_BW_DEFAULT,
-    [MAPSEC_ROUTE_207] = MAPPOPUP_THEME_BW_DEFAULT,
-    [MAPSEC_ROUTE_211_WEST] = MAPPOPUP_THEME_BW_DEFAULT,
-    [MAPSEC_ROUTE_219] = MAPPOPUP_THEME_BW_DEFAULT,
-    [MAPSEC_OREBURGH_GATE] = MAPPOPUP_THEME_BW_DEFAULT,
-    [MAPSEC_OREBURGH_MINE] = MAPPOPUP_THEME_BW_DEFAULT,
-    [MAPSEC_RAVAGED_PATH] = MAPPOPUP_THEME_BW_DEFAULT,
-    [MAPSEC_MT_CORONET_NORTH] = MAPPOPUP_THEME_BW_DEFAULT,
-    [MAPSEC_MT_CORONET] = MAPPOPUP_THEME_BW_DEFAULT,
-    [MAPSEC_MT_CORONET_SOUTH] = MAPPOPUP_THEME_BW_DEFAULT,
-    [MAPSEC_LAKE_VERITY] = MAPPOPUP_THEME_BW_DEFAULT,
-    [MAPSEC_LAKEFRONT_VERITY] = MAPPOPUP_THEME_BW_DEFAULT,
-    [MAPSEC_VALLEY_WINDWORKS] = MAPPOPUP_THEME_BW_DEFAULT,
-    [MAPSEC_FLOAROMA_MEADOW] = MAPPOPUP_THEME_BW_DEFAULT,
-    [MAPSEC_ETERNA_FOREST] = MAPPOPUP_THEME_BW_DEFAULT,
-    [MAPSEC_CYCLING_ROAD] = MAPPOPUP_THEME_BW_DEFAULT,
     [MAPSEC_LITTLEROOT_TOWN] = MAPPOPUP_THEME_BW_DEFAULT,
     [MAPSEC_OLDALE_TOWN] = MAPPOPUP_THEME_BW_DEFAULT,
     [MAPSEC_DEWFORD_TOWN] = MAPPOPUP_THEME_BW_DEFAULT,
@@ -369,6 +317,150 @@ static const u8 sRegionMapSectionId_To_PopUpThemeIdMapping_BW[] =
     [MAPSEC_ALTERING_CAVE - KANTO_MAPSEC_COUNT] = MAPPOPUP_THEME_BW_DEFAULT,
     [MAPSEC_NAVEL_ROCK - KANTO_MAPSEC_COUNT] = MAPPOPUP_THEME_BW_DEFAULT,
     [MAPSEC_TRAINER_HILL - KANTO_MAPSEC_COUNT] = MAPPOPUP_THEME_BW_DEFAULT,
+};
+
+enum MapPopUp_Themes_Ds
+{
+    MAPPOPUP_THEME_DEFAULT,
+    MAPPOPUP_THEME_CAVE,
+    MAPPOPUP_THEME_CITY_TOWN,
+    MAPPOPUP_THEME_FOREST,
+    MAPPOPUP_THEME_ROUTE,
+    MAPPOPUP_THEME_ROUTE_LAKE,
+    MAPPOPUP_THEME_ROUTE_MOUNTAIN,
+    MAPPOPUP_THEME_SANDY,
+    MAPPOPUP_THEME_SEA,
+    MAPPOPUP_THEME_VILLAGE_TOWN,
+    MAPPOPUP_THEME_COUNT,
+};
+
+static const u8 sRegionMapSectionId_To_PopUpThemeIdMapping_Pt[MAPSEC_COUNT] =
+{
+    [MAPSEC_TWINLEAF_TOWN] = MAPPOPUP_THEME_VILLAGE_TOWN,
+    [MAPSEC_SANDGEM_TOWN] = MAPPOPUP_THEME_VILLAGE_TOWN,
+    [MAPSEC_JUBILIFE_CITY] = MAPPOPUP_THEME_CITY_TOWN,
+    [MAPSEC_OREBURGH_CITY] = MAPPOPUP_THEME_CITY_TOWN,
+    [MAPSEC_FLOAROMA_TOWN] = MAPPOPUP_THEME_VILLAGE_TOWN,
+    [MAPSEC_ETERNA_CITY] = MAPPOPUP_THEME_CITY_TOWN,
+    [MAPSEC_ROUTE_201] = MAPPOPUP_THEME_ROUTE,
+    [MAPSEC_ROUTE_202] = MAPPOPUP_THEME_ROUTE,
+    [MAPSEC_ROUTE_203] = MAPPOPUP_THEME_ROUTE,
+    [MAPSEC_ROUTE_204] = MAPPOPUP_THEME_ROUTE,
+    [MAPSEC_ROUTE_205_NORTH] = MAPPOPUP_THEME_ROUTE,
+    [MAPSEC_ROUTE_205_SOUTH] = MAPPOPUP_THEME_ROUTE,
+    [MAPSEC_ROUTE_206] = MAPPOPUP_THEME_ROUTE_MOUNTAIN,
+    [MAPSEC_ROUTE_207] = MAPPOPUP_THEME_ROUTE_MOUNTAIN,
+    [MAPSEC_ROUTE_211_WEST] = MAPPOPUP_THEME_ROUTE_MOUNTAIN,
+    [MAPSEC_ROUTE_219] = MAPPOPUP_THEME_ROUTE,
+    [MAPSEC_CYCLING_ROAD] = MAPPOPUP_THEME_ROUTE,
+    [MAPSEC_OREBURGH_GATE] = MAPPOPUP_THEME_CAVE,
+    [MAPSEC_OREBURGH_MINE] = MAPPOPUP_THEME_CAVE,
+    [MAPSEC_RAVAGED_PATH] = MAPPOPUP_THEME_CAVE,
+    [MAPSEC_MT_CORONET_NORTH] = MAPPOPUP_THEME_CAVE,
+    [MAPSEC_MT_CORONET] = MAPPOPUP_THEME_CAVE,
+    [MAPSEC_MT_CORONET_SOUTH] = MAPPOPUP_THEME_CAVE,
+    [MAPSEC_LAKE_VERITY] = MAPPOPUP_THEME_ROUTE_LAKE,
+    [MAPSEC_LAKEFRONT_VERITY] = MAPPOPUP_THEME_ROUTE_LAKE,
+    [MAPSEC_VALLEY_WINDWORKS] = MAPPOPUP_THEME_ROUTE,
+    [MAPSEC_FLOAROMA_MEADOW] = MAPPOPUP_THEME_SANDY,
+    [MAPSEC_ETERNA_FOREST] = MAPPOPUP_THEME_FOREST,
+    [MAPSEC_HEARTHOME_CITY] = MAPPOPUP_THEME_CITY_TOWN,
+    [MAPSEC_SOLACEON_TOWN] = MAPPOPUP_THEME_VILLAGE_TOWN,
+    [MAPSEC_CELESTIC_TOWN] = MAPPOPUP_THEME_VILLAGE_TOWN,
+    [MAPSEC_VEILSTONE_CITY] = MAPPOPUP_THEME_CITY_TOWN,
+    [MAPSEC_PASTORIA_CITY] = MAPPOPUP_THEME_CITY_TOWN,
+    [MAPSEC_CANALAVE_CITY] = MAPPOPUP_THEME_CITY_TOWN,
+    [MAPSEC_SNOWPOINT_CITY] = MAPPOPUP_THEME_CITY_TOWN,
+    [MAPSEC_SUNYSHORE_CITY] = MAPPOPUP_THEME_CITY_TOWN,
+    [MAPSEC_ROUTE_205] = MAPPOPUP_THEME_ROUTE,
+    [MAPSEC_ROUTE_208] = MAPPOPUP_THEME_ROUTE,
+    [MAPSEC_ROUTE_209] = MAPPOPUP_THEME_ROUTE,
+    [MAPSEC_ROUTE_210] = MAPPOPUP_THEME_ROUTE,
+    [MAPSEC_ROUTE_211] = MAPPOPUP_THEME_ROUTE,
+    [MAPSEC_ROUTE_212] = MAPPOPUP_THEME_ROUTE,
+    [MAPSEC_ROUTE_213] = MAPPOPUP_THEME_ROUTE,
+    [MAPSEC_ROUTE_214] = MAPPOPUP_THEME_ROUTE,
+    [MAPSEC_ROUTE_215] = MAPPOPUP_THEME_ROUTE,
+    [MAPSEC_ROUTE_216] = MAPPOPUP_THEME_ROUTE,
+    [MAPSEC_ROUTE_217] = MAPPOPUP_THEME_ROUTE,
+    [MAPSEC_ROUTE_218] = MAPPOPUP_THEME_ROUTE,
+    [MAPSEC_ROUTE_220] = MAPPOPUP_THEME_SEA,
+    [MAPSEC_ROUTE_221] = MAPPOPUP_THEME_SEA,
+    [MAPSEC_ROUTE_222] = MAPPOPUP_THEME_SEA,
+    [MAPSEC_ROUTE_223] = MAPPOPUP_THEME_SEA,
+    [MAPSEC_ROUTE_224] = MAPPOPUP_THEME_SEA,
+    [MAPSEC_ROUTE_225] = MAPPOPUP_THEME_ROUTE,
+    [MAPSEC_ROUTE_226] = MAPPOPUP_THEME_ROUTE,
+    [MAPSEC_ROUTE_227] = MAPPOPUP_THEME_ROUTE,
+    [MAPSEC_ROUTE_228] = MAPPOPUP_THEME_ROUTE,
+    [MAPSEC_ROUTE_229] = MAPPOPUP_THEME_ROUTE,
+    [MAPSEC_ROUTE_230] = MAPPOPUP_THEME_ROUTE,
+    [MAPSEC_FIGHT_AREA] = MAPPOPUP_THEME_VILLAGE_TOWN,
+    [MAPSEC_SURVIVAL_AREA] = MAPPOPUP_THEME_VILLAGE_TOWN,
+    [MAPSEC_RESORT_AREA] = MAPPOPUP_THEME_VILLAGE_TOWN,
+    [MAPSEC_LAKE_VALOR] = MAPPOPUP_THEME_ROUTE_LAKE,
+    [MAPSEC_LAKE_ACUITY] = MAPPOPUP_THEME_ROUTE_LAKE,
+    [MAPSEC_FUEGO_IRONWORKS] = MAPPOPUP_THEME_DEFAULT,
+    [MAPSEC_OLD_CHATEAU] = MAPPOPUP_THEME_DEFAULT,
+    [MAPSEC_WAYWARD_CAVE] = MAPPOPUP_THEME_CAVE,
+    [MAPSEC_MT_STARK] = MAPPOPUP_THEME_CAVE,
+    [MAPSEC_IRON_ISLAND] = MAPPOPUP_THEME_CAVE,
+    [MAPSEC_VERITY_LAKEFRONT] = MAPPOPUP_THEME_ROUTE_LAKE,
+    [MAPSEC_VALOR_LAKEFRONT] = MAPPOPUP_THEME_ROUTE_LAKE,
+    [MAPSEC_ACUITY_LAKEFRONT] = MAPPOPUP_THEME_ROUTE_LAKE,
+    [MAPSEC_POKEMON_LEAGUE] = MAPPOPUP_THEME_CITY_TOWN,
+    [MAPSEC_SOLACEON_RUINS] = MAPPOPUP_THEME_CAVE,
+    [MAPSEC_GREAT_MARSH] = MAPPOPUP_THEME_FOREST,
+    [MAPSEC_TROPHY_GARDEN] = MAPPOPUP_THEME_FOREST,
+    [MAPSEC_POKEMON_MANSION] = MAPPOPUP_THEME_DEFAULT,
+    [MAPSEC_AMITY_SQUARE] = MAPPOPUP_THEME_FOREST,
+    [MAPSEC_GALACTIC_HQ] = MAPPOPUP_THEME_DEFAULT,
+    [MAPSEC_LOST_TOWER] = MAPPOPUP_THEME_CAVE,
+    [MAPSEC_SNOWPOINT_TEMPLE] = MAPPOPUP_THEME_CAVE,
+    [MAPSEC_SPEAR_PILLAR] = MAPPOPUP_THEME_DEFAULT,
+    [MAPSEC_HALL_OF_ORIGIN] = MAPPOPUP_THEME_DEFAULT,
+    [MAPSEC_SENDOFF_SPRING] = MAPPOPUP_THEME_ROUTE_LAKE,
+    [MAPSEC_TURNBACK_CAVE] = MAPPOPUP_THEME_CAVE,
+    [MAPSEC_SPRING_PATH] = MAPPOPUP_THEME_ROUTE,
+    [MAPSEC_FULLMOON_ISLAND] = MAPPOPUP_THEME_SEA,
+    [MAPSEC_NEWMOON_ISLAND] = MAPPOPUP_THEME_SEA,
+    [MAPSEC_SEABREAK_PATH] = MAPPOPUP_THEME_SEA,
+    [MAPSEC_FLOWER_PARADISE] = MAPPOPUP_THEME_FOREST,
+    [MAPSEC_MANIAC_TUNNEL] = MAPPOPUP_THEME_CAVE,
+    [MAPSEC_IRON_RUINS] = MAPPOPUP_THEME_CAVE,
+    [MAPSEC_ICEBERG_RUINS] = MAPPOPUP_THEME_CAVE,
+    [MAPSEC_ROCK_PEAK_RUINS] = MAPPOPUP_THEME_CAVE,
+    [MAPSEC_PAL_PARK] = MAPPOPUP_THEME_FOREST,
+    [MAPSEC_DISTORTION_WORLD] = MAPPOPUP_THEME_DEFAULT,
+    [MAPSEC_GLOBAL_TERMINAL] = MAPPOPUP_THEME_CITY_TOWN,
+};
+
+static const u8 sMapPopUp_DsTiles[MAPPOPUP_THEME_COUNT][MAP_POPUP_DS_WIDTH * MAP_POPUP_DS_HEIGHT / 2] =
+{
+    [MAPPOPUP_THEME_DEFAULT]        = INCGFX_U8("graphics/map_popup/ds/default.png", ".4bpp"),
+    [MAPPOPUP_THEME_CAVE]           = INCGFX_U8("graphics/map_popup/ds/cave.png", ".4bpp"),
+    [MAPPOPUP_THEME_CITY_TOWN]      = INCGFX_U8("graphics/map_popup/ds/city_town.png", ".4bpp"),
+    [MAPPOPUP_THEME_FOREST]         = INCGFX_U8("graphics/map_popup/ds/forest.png", ".4bpp"),
+    [MAPPOPUP_THEME_ROUTE]          = INCGFX_U8("graphics/map_popup/ds/route.png", ".4bpp"),
+    [MAPPOPUP_THEME_ROUTE_LAKE]     = INCGFX_U8("graphics/map_popup/ds/route_lake.png", ".4bpp"),
+    [MAPPOPUP_THEME_ROUTE_MOUNTAIN] = INCGFX_U8("graphics/map_popup/ds/route_mountain.png", ".4bpp"),
+    [MAPPOPUP_THEME_SANDY]          = INCGFX_U8("graphics/map_popup/ds/sandy.png", ".4bpp"),
+    [MAPPOPUP_THEME_SEA]            = INCGFX_U8("graphics/map_popup/ds/sea.png", ".4bpp"),
+    [MAPPOPUP_THEME_VILLAGE_TOWN]   = INCGFX_U8("graphics/map_popup/ds/village_town.png", ".4bpp"),
+};
+
+static const u16 sMapPopUp_DsPalette[MAPPOPUP_THEME_COUNT][16] =
+{
+    [MAPPOPUP_THEME_DEFAULT]        = INCGFX_U16("graphics/map_popup/ds/default.png", ".gbapal"),
+    [MAPPOPUP_THEME_CAVE]           = INCGFX_U16("graphics/map_popup/ds/cave.png", ".gbapal"),
+    [MAPPOPUP_THEME_CITY_TOWN]      = INCGFX_U16("graphics/map_popup/ds/city_town.png", ".gbapal"),
+    [MAPPOPUP_THEME_FOREST]         = INCGFX_U16("graphics/map_popup/ds/forest.png", ".gbapal"),
+    [MAPPOPUP_THEME_ROUTE]          = INCGFX_U16("graphics/map_popup/ds/route.png", ".gbapal"),
+    [MAPPOPUP_THEME_ROUTE_LAKE]     = INCGFX_U16("graphics/map_popup/ds/route_lake.png", ".gbapal"),
+    [MAPPOPUP_THEME_ROUTE_MOUNTAIN] = INCGFX_U16("graphics/map_popup/ds/route_mountain.png", ".gbapal"),
+    [MAPPOPUP_THEME_SANDY]          = INCGFX_U16("graphics/map_popup/ds/sandy.png", ".gbapal"),
+    [MAPPOPUP_THEME_SEA]            = INCGFX_U16("graphics/map_popup/ds/sea.png", ".gbapal"),
+    [MAPPOPUP_THEME_VILLAGE_TOWN]   = INCGFX_U16("graphics/map_popup/ds/village_town.png", ".gbapal"),
 };
 
 static const u8 sText_PyramidFloor1[] = _("PYRAMID FLOOR 1");
@@ -632,6 +724,32 @@ u8 *GetPopUpMapName(u8 *dest, const struct MapHeader *mapHeader)
     return dest;
 }
 
+static void PrintDsMapNamePopUpText(const u8 *mapName)
+{
+    struct TextPrinterTemplate printerTemplate = {0};
+    u8 fontId = FONT_NORMAL;
+    u8 x = MAP_POPUP_DS_TEXT_PADDING;
+    u8 y = (MAP_POPUP_DS_HEIGHT - GetFontAttribute(fontId, FONTATTR_MAX_LETTER_HEIGHT)) / 2 - MAP_POPUP_DS_TEXT_Y_OFFSET;
+
+    printerTemplate.currentChar = mapName;
+    printerTemplate.type = WINDOW_TEXT_PRINTER;
+    printerTemplate.windowId = GetMapNamePopUpWindowId();
+    printerTemplate.fontId = fontId;
+    printerTemplate.x = x;
+    printerTemplate.y = y;
+    printerTemplate.currentX = x;
+    printerTemplate.currentY = y;
+    printerTemplate.letterSpacing = GetFontAttribute(fontId, FONTATTR_LETTER_SPACING);
+    printerTemplate.lineSpacing = GetFontAttribute(fontId, FONTATTR_LINE_SPACING);
+    printerTemplate.color.background = TEXT_COLOR_TRANSPARENT;
+    printerTemplate.color.foreground = TEXT_COLOR_WHITE;
+    printerTemplate.color.shadow = MAP_POPUP_TEXT_SHADOW_COLOR;
+    printerTemplate.color.accent = TEXT_COLOR_TRANSPARENT;
+
+    AddTextPrinter(&printerTemplate, TEXT_SKIP_DRAW, NULL);
+    CopyWindowToVram(GetMapNamePopUpWindowId(), COPYWIN_FULL);
+}
+
 static void ShowMapNamePopUpWindow(void)
 {
     u8 mapDisplayHeader[MAP_POPUP_STRING_BUFFER_LENGTH];
@@ -664,7 +782,6 @@ static void ShowMapNamePopUpWindow(void)
     {
         if (OW_POPUP_BW_ALPHA_BLEND && !IsWeatherAlphaBlend())
             SetGpuRegBits(REG_OFFSET_WININ, WININ_WIN0_CLR);
-
         mapNamePopUpWindowId = AddMapNamePopUpWindow();
         secondaryPopUpWindowId = AddSecondaryPopUpWindow();
     }
@@ -687,6 +804,10 @@ static void ShowMapNamePopUpWindow(void)
         AddTextPrinterParameterized(mapNamePopUpWindowId, FONT_SHORT, mapDisplayHeader, 8, 2, TEXT_SKIP_DRAW, NULL);
         CopyWindowToVram(mapNamePopUpWindowId, COPYWIN_FULL);
         UpdateSecondaryPopUpWindow(secondaryPopUpWindowId);
+    }
+    else if (OW_POPUP_GENERATION == GEN_4)
+    {
+        PrintDsMapNamePopUpText(withoutPrefixPtr);
     }
     else
     {
@@ -744,7 +865,7 @@ static void LoadMapNamePopUpWindowBg(void)
         if (regionMapSectionId > KANTO_MAPSEC_END)
             regionMapSectionId -= KANTO_MAPSEC_COUNT;
         else
-            regionMapSectionId = 0; // Discard kanto region sections;
+            regionMapSectionId = 0; // Discard Kanto region sections.
     }
 
     if (OW_POPUP_GENERATION == GEN_5)
@@ -752,29 +873,37 @@ static void LoadMapNamePopUpWindowBg(void)
         popUpThemeId = sRegionMapSectionId_To_PopUpThemeIdMapping_BW[regionMapSectionId];
         switch (popUpThemeId)
         {
-        // add additional gen 5-style pop-up themes as cases here
+        // Add additional Gen 5-style pop-up themes as cases here.
         default: // MAPPOPUP_THEME_BW_DEFAULT
             if (OW_POPUP_BW_COLOR == OW_POPUP_BW_COLOR_WHITE)
                 LoadPalette(sMapPopUpTilesPalette_BW_White, BG_PLTT_ID(14), sizeof(sMapPopUpTilesPalette_BW_White));
             else
                 LoadPalette(sMapPopUpTilesPalette_BW_Black, BG_PLTT_ID(14), sizeof(sMapPopUpTilesPalette_BW_Black));
-
             CopyToWindowPixelBuffer(popupWindowId, sMapPopUpTilesPrimary_BW, sizeof(sMapPopUpTilesPrimary_BW), 0);
             CopyToWindowPixelBuffer(secondaryPopUpWindowId, sMapPopUpTilesSecondary_BW, sizeof(sMapPopUpTilesSecondary_BW), 0);
             break;
         }
-
         PutWindowTilemap(popupWindowId);
         PutWindowTilemap(secondaryPopUpWindowId);
+    }
+    else if (OW_POPUP_GENERATION == GEN_4)
+    {
+        u8 dsThemeId = (regionMapSectionId < ARRAY_COUNT(sRegionMapSectionId_To_PopUpThemeIdMapping_Pt))
+            ? sRegionMapSectionId_To_PopUpThemeIdMapping_Pt[regionMapSectionId]
+            : MAPPOPUP_THEME_DEFAULT;
+        LoadPalette(sMapPopUp_DsPalette[dsThemeId], BG_PLTT_ID(14), sizeof(sMapPopUp_DsPalette[0]));
+        PutWindowTilemap(popupWindowId);
+        // Clear pixels left by the previous popup.
+        FillWindowPixelBuffer(popupWindowId, 0);
+        BlitBitmapToWindow(popupWindowId, sMapPopUp_DsTiles[dsThemeId], 0, 0, MAP_POPUP_DS_WIDTH, MAP_POPUP_DS_HEIGHT);
     }
     else
     {
         popUpThemeId = sMapSectionToThemeId[regionMapSectionId];
         LoadBgTiles(GetWindowAttribute(popupWindowId, WINDOW_BG), sMapPopUp_OutlineTable[popUpThemeId], 0x400, 0x21D);
         CallWindowFunction(popupWindowId, DrawMapNamePopUpFrame);
-        PutWindowTilemap(popupWindowId);
         if (gMapHeader.weather == WEATHER_UNDERWATER_BUBBLES)
-            LoadPalette(&sMapPopUp_Palette_Underwater, BG_PLTT_ID(14), sizeof(sMapPopUp_Palette_Underwater));
+            LoadPalette(sMapPopUp_Palette_Underwater, BG_PLTT_ID(14), sizeof(sMapPopUp_Palette_Underwater));
         else
             LoadPalette(sMapPopUp_PaletteTable[popUpThemeId], BG_PLTT_ID(14), sizeof(sMapPopUp_PaletteTable[0]));
         BlitBitmapToWindow(popupWindowId, sMapPopUp_Table[popUpThemeId], 0, 0, 80, 24);
