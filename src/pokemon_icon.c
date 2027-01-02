@@ -401,6 +401,34 @@ const u16 *GetValidMonIconPalettePtr(enum Species species)
     return gMonIconPaletteTable[gSpeciesInfo[SanitizeSpeciesId(species)].iconPalIndex].data;
 }
 
+const u16 *GetMonIconPalettePtr(enum Species species, u32 personality, bool32 isEgg)
+{
+    u8 palIndex;
+
+    species = SanitizeSpeciesId(species);
+
+    if (isEgg)
+    {
+        if (gSpeciesInfo[species].eggId != EGG_ID_NONE)
+            palIndex = gEggDatas[gSpeciesInfo[species].eggId].eggIconPalIndex;
+        else
+            palIndex = gSpeciesInfo[SPECIES_EGG].iconPalIndex;
+    }
+    else
+    {
+        species = SanitizeSpeciesId(GetIconSpecies(species, personality));
+#if P_GENDER_DIFFERENCES
+        if (gSpeciesInfo[species].iconSpriteFemale != NULL
+         && IsPersonalityFemale(species, personality))
+            palIndex = gSpeciesInfo[species].iconPalIndexFemale;
+        else
+#endif
+            palIndex = gSpeciesInfo[species].iconPalIndex;
+    }
+
+    return gMonIconPaletteTable[palIndex].data;
+}
+
 u8 UpdateMonIconFrame(struct Sprite *sprite)
 {
     u8 result = 0;

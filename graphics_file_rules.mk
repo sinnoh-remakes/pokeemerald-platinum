@@ -16,6 +16,18 @@ contest_types := cool beauty cute smart tough
 
 ### Miscellaneous ###
 
+graphics/poketch/poketch_digits.4bpp: %.4bpp: %.png
+	$(GFX) $< $@ -mwidth 4 -mheight 8
+
+graphics/poketch/poketch_pedometer_font.4bpp: graphics/poketch/poketch_pedometer_font.png
+	$(GFX) $< $@ -mwidth 20 -mheight 4
+
+graphics/poketch/poketch_calculator_bg.4bpp: graphics/poketch/poketch_calculator_composite.png
+	$(GFX) $< $@ -mwidth 30 -mheight 20
+
+graphics/poketch/poketch_calc_font.4bpp: graphics/poketch/poketch_calc_font.png
+	$(GFX) $< $@ -mwidth 22 -mheight 2
+
 $(TITLESCREENGFXDIR)/pokemon_logo.gbapal: %.gbapal: %.pal
 	$(GFX) $< $@ -num_colors 224
 
@@ -132,8 +144,6 @@ $(BATTRANSGFXDIR)/frontier_square_4.4bpp: $(BATTRANSGFXDIR)/frontier_squares_bla
 $(SLOTMACHINEGFXDIR)/reel_time_gfx.4bpp: $(SLOTMACHINEGFXDIR)/reel_time_pikachu.4bpp \
                                          $(SLOTMACHINEGFXDIR)/reel_time_machine.4bpp
 	@cat $^ >$@
-
-
 
 ### Pokémon Storage System ###
 
@@ -292,8 +302,6 @@ $(WALLPAPERGFXDIR)/ludicolo/tiles.4bpp: $(WALLPAPERGFXDIR)/friends_frame2.4bpp $
 
 $(WALLPAPERGFXDIR)/whiscash/tiles.4bpp: $(WALLPAPERGFXDIR)/friends_frame2.4bpp $(WALLPAPERGFXDIR)/whiscash/bg.4bpp
 	@cat $^ >$@
-
-
 
 ### Pokenav ###
 

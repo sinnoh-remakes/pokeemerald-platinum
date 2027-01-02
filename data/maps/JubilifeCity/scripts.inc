@@ -1167,11 +1167,13 @@ JubilifeCity_EventScript_PoketchCheck3::
 	faceplayer
 	setvar VAR_JUBILIFE_CITY_STATE, 4
 	msgbox JubilifeCity_Text_Poketch_Count, MSGBOX_DEFAULT
-	giveitem ITEM_POTION
-	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_ShowBagIsFull
-	removeitem ITEM_COUPON_1
-	removeitem ITEM_COUPON_2
-	removeitem ITEM_COUPON_3
+	playfanfare MUS_DP_POKETCH
+	msgbox JubilifeCity_Text_Poketch_Receive, MSGBOX_DEFAULT
+	waitfanfare
+	call EventScript_ReceivePoketch
+  removeitem ITEM_COUPON_1
+  removeitem ITEM_COUPON_2
+  removeitem ITEM_COUPON_3
 	msgbox JubilifeCity_Text_Poketch_Leave, MSGBOX_DEFAULT
 	closemessage
 	goto_if_eq VAR_FACING, DIR_NORTH, JubilifeCity_EventScript_PoketchLeaveNorth
@@ -1869,8 +1871,11 @@ JubilifeCity_Text_Poketch_Receive:
 JubilifeCity_Text_Poketch_Leave:
 	.string "You can add apps to your Pokétch\n"
 	.string "to make it even more versatile!\p"
-	.string "Touch the Pokétch screen and find the\n"
-	.string "apps that are right for you!$"
+	.string "Press {R_BUTTON} to open your\n"
+	.string "Pokétch.\p"
+	.string "Use {L_BUTTON} and {R_BUTTON} to\n"
+	.string "cycle through apps.\p"
+	.string "Press {B_BUTTON} to exit!$"
 
 JubilifeCity_Text_TradingWithBuddy:
 	.string "I’m trading Pokémon with my buddy!$"

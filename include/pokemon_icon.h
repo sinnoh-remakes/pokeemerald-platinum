@@ -38,4 +38,6 @@ u8 GetMonIconPaletteIndexFromSpecies(enum Species species);
 void SafeFreeMonIconPalette(enum Species species);
 
 u8 CreateTaggedMonIcon(u32 tileTag, u32 paletteTag, enum Species species);
+const u16 *GetMonIconPalettePtr(enum Species species, u32 personality, bool32 isEgg);
+
 #endif // GUARD_POKEMON_ICON_H
