@@ -94,6 +94,7 @@ enum
 
 #define TAG_BATTLE_ACTION_BUTTONS      0xD791
 #define TAG_BATTLE_ACTION_CURSOR       0xD792
+#define TAG_BATTLE_TUTORIAL_SELECTION_HAND 0xD793
 
 enum
 {
@@ -147,5 +148,10 @@ void TryAddPokeballIconToHealthbox(u8 healthboxSpriteId, bool8 noStatus);
 void UpdateNickInHealthbox(u8 healthboxSpriteId, struct Pokemon *mon);
 void CreateItemPopUp(enum BattlerId battlerId);
 void FreeAbilityPopUpGfx(void);
+
+bool8 BattleMoveSelection_Show(const enum Type types[MAX_MON_MOVES], u8 cursorPosition);
+bool32 BattleMoveSelection_SetCursor(u8 cursorPosition);
+void BattleMoveSelection_SetVisible(bool8 visible);
+void BattleMoveSelection_Hide(void);
 
 #endif // GUARD_BATTLE_INTERFACE_H

@@ -1,4 +1,7 @@
 #include "global.h"
+#include "malloc.h"
+#include "gpu_regs.h"
+#include "graphics.h"
 #include "battle.h"
 #include "battle_anim.h"
 #include "battle_arena.h"
@@ -27,11 +30,13 @@
 #include "random.h"
 #include "recorded_battle.h"
 #include "reshow_battle_screen.h"
+#include "starter_choose.h"
 #include "sound.h"
 #include "string_util.h"
 #include "task.h"
 #include "test_runner.h"
 #include "text.h"
+#include "trig.h"
 #include "trainer.h"
 #include "util.h"
 #include "window.h"
@@ -82,7 +87,11 @@ static void PlayerBufferRunCommand(enum BattlerId battler);
 static void MoveSelectionDisplayPPNumber(enum BattlerId battler);
 static void MoveSelectionDisplayPPString(enum BattlerId battler);
 static void MoveSelectionDisplayMoveType(enum BattlerId battler);
+static void DrawMoveSelectionTypeIcon(enum Type type);
+static void HideMoveSelectionCategoryIcon(void);
+static void ShowMoveSelectionCategoryIcon(enum DamageCategory category);
 static void MoveSelectionDisplayMoveNames(enum BattlerId battler);
+static bool8 ShowMoveSelectionGraphics(enum BattlerId battler, bool8 showImmediately);
 static void TryMoveSelectionDisplayMoveDescription(enum BattlerId battler);
 static void MoveSelectionDisplayMoveDescription(enum BattlerId battler);
 static void WaitForMonSelection(enum BattlerId battler);
@@ -95,6 +104,16 @@ static void Task_UpdateLvlInHealthbox(u8);
 static void PrintLinkStandbyMsg(void);
 static void HideBattleActionMenuSprites(void);
 static bool8 IsPlatinumActionMenuEnabled(void);
+static void SpriteCB_BattleTutorialSelectionHand(struct Sprite *sprite);
+static void HideBattleTutorialSelectionHand(void);
+static void DestroyBattleTutorialSelectionHand(void);
+static void SetBattleTutorialSelectionHandPosition(s16 x, s16 y);
+static void ShowBattleTutorialActionSelectionHand(u8 cursorPosition);
+static void ShowBattleTutorialMoveSelectionHand(u8 cursorPosition);
+
+static bool8 sBattleTutorialMoveSelectionReady;
+
+
 
 static void ReloadMoveNames(enum BattlerId battler);
 static u32 CheckTypeEffectiveness(enum BattlerId battlerAtk, enum BattlerId battlerDef);
@@ -424,6 +443,43 @@ static void HandleInputChooseAction(enum BattlerId battler)
     }
 }
 
+static void ClearMoveSelectionWindows(void)
+{
+    static const u8 sMoveSelectionWindowIds[] =
+    {
+        B_WIN_MOVE_NAME_1,
+        B_WIN_MOVE_NAME_2,
+        B_WIN_MOVE_NAME_3,
+        B_WIN_MOVE_NAME_4,
+        B_WIN_PP,
+        B_WIN_PP_REMAINING,
+        B_WIN_MOVE_TYPE,
+        B_WIN_SWITCH_PROMPT,
+    };
+    u32 i;
+    u32 windowId;
+
+    // Clear the move names, PP display, move type, and switch prompt.
+    for (i = 0; i < ARRAY_COUNT(sMoveSelectionWindowIds); i++)
+    {
+        windowId = sMoveSelectionWindowIds[i];
+        FillWindowPixelBuffer(windowId, PIXEL_FILL(0));
+        ClearWindowTilemap(windowId);
+        CopyWindowToVram(windowId, COPYWIN_GFX);
+    }
+
+    // Remove the optional move-description frame too.
+    if (B_SHOW_MOVE_DESCRIPTION)
+    {
+        FillWindowPixelBuffer(B_WIN_MOVE_DESCRIPTION, PIXEL_FILL(0));
+        ClearStdWindowAndFrame(B_WIN_MOVE_DESCRIPTION, FALSE);
+        CopyWindowToVram(B_WIN_MOVE_DESCRIPTION, COPYWIN_GFX);
+    }
+
+    // Queue the cleaned BG0 tilemap.
+    CopyBgTilemapBufferToVram(0);
+}
+
 void HandleInputChooseTarget(enum BattlerId battler)
 {
     enum BattlerId i;
@@ -459,9 +515,8 @@ void HandleInputChooseTarget(enum BattlerId battler)
             BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_EXEC_SCRIPT, gMoveSelectionCursor[battler] | (gMultiUsePlayerCursor << 8));
         EndBounceEffect(gMultiUsePlayerCursor, BOUNCE_HEALTHBOX);
         TryHideLastUsedBall();
-        HideGimmickTriggerSprite();
         HideBattleActionMenuSprites();
-        BtlController_Complete(battler);
+        PlayerBeginMoveSelectionCleanup(battler);
     }
     else if (JOY_NEW(B_BUTTON) || gPlayerDpadHoldFrames > 59)
     {
@@ -474,6 +529,7 @@ void HandleInputChooseTarget(enum BattlerId battler)
             gBattleStruct->zmove.viewing = TRUE;
             ReloadMoveNames(battler);
         }
+        ShowMoveSelectionGraphics(battler, TRUE);
         TryToAddMoveInfoWindow();
         DoBounceEffect(battler, BOUNCE_HEALTHBOX, 7, 1);
         DoBounceEffect(battler, BOUNCE_MON, 7, 1);
@@ -617,14 +673,14 @@ void HandleInputShowEntireFieldTargets(enum BattlerId battler)
             BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_EXEC_SCRIPT, gMoveSelectionCursor[battler] | RET_GIMMICK | (gMultiUsePlayerCursor << 8));
         else
             BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_EXEC_SCRIPT, gMoveSelectionCursor[battler] | (gMultiUsePlayerCursor << 8));
-        HideGimmickTriggerSprite();
-        BtlController_Complete(battler);
+        PlayerBeginMoveSelectionCleanup(battler);
     }
     else if (JOY_NEW(B_BUTTON) || gPlayerDpadHoldFrames > 59)
     {
         PlaySE(SE_SELECT);
         HideAllTargets();
         gBattlerControllerFuncs[battler] = HandleInputChooseMove;
+        ShowMoveSelectionGraphics(battler, TRUE);
         DoBounceEffect(battler, BOUNCE_HEALTHBOX, 7, 1);
         DoBounceEffect(battler, BOUNCE_MON, 7, 1);
     }
@@ -645,15 +701,15 @@ void HandleInputShowTargets(enum BattlerId battler)
             BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_EXEC_SCRIPT, gMoveSelectionCursor[battler] | RET_GIMMICK | (gMultiUsePlayerCursor << 8));
         else
             BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_EXEC_SCRIPT, gMoveSelectionCursor[battler] | (gMultiUsePlayerCursor << 8));
-        HideGimmickTriggerSprite();
         TryHideLastUsedBall();
-        BtlController_Complete(battler);
+        PlayerBeginMoveSelectionCleanup(battler);
     }
     else if (JOY_NEW(B_BUTTON) || gPlayerDpadHoldFrames > 59)
     {
         PlaySE(SE_SELECT);
         HideAllTargets();
         gBattlerControllerFuncs[battler] = HandleInputChooseMove;
+        ShowMoveSelectionGraphics(battler, TRUE);
         DoBounceEffect(battler, BOUNCE_HEALTHBOX, 7, 1);
         DoBounceEffect(battler, BOUNCE_MON, 7, 1);
     }
@@ -689,6 +745,71 @@ static bool32 CanSelectBattler(enum MoveTarget target)
     return FALSE;
 }
 
+static u32 sMoveSelectionConfirmVBlankCounter;
+static u8 sMoveSelectionConfirmCleanupStage;
+
+static void HandleDelayedMoveSelectionCleanup(enum BattlerId battler)
+{
+    switch (sMoveSelectionConfirmCleanupStage)
+    {
+    case 0:
+        // Wait for outstanding BG transfers before hiding the move menu.
+        if (IsDma3ManagerBusyWithBgCopy())
+            return;
+
+        HideMoveSelectionCategoryIcon();
+        HideGimmickTriggerSprite();
+        TryToHideMoveInfoWindow();
+
+        // Hide the move-menu sprites without changing the BG0 tilemap.
+        BattleMoveSelection_SetVisible(FALSE);
+        ClearMoveSelectionWindows();
+
+        // Switch to the battle message viewport immediately. Transparent
+        // BG0 tiles in the move-menu area must not remain on screen.
+        BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_MSG);
+        gBattle_BG0_X = 0;
+        gBattle_BG0_Y = 0;
+
+        sMoveSelectionConfirmVBlankCounter = gMain.vblankCounter1;
+        sMoveSelectionConfirmCleanupStage = 1;
+        return;
+
+    case 1:
+        // Do not release OBJ tiles until VBlank has uploaded hidden OAM.
+        if ((u32)(gMain.vblankCounter1 - sMoveSelectionConfirmVBlankCounter) < 1)
+            return;
+        if (IsDma3ManagerBusyWithBgCopy())
+            return;
+
+        BattleMoveSelection_Hide();
+
+        // Wait for OAM to stop referencing the released move-menu tiles
+        // before allowing the battle engine to allocate new sprite graphics.
+        sMoveSelectionConfirmVBlankCounter = gMain.vblankCounter1;
+        sMoveSelectionConfirmCleanupStage = 2;
+        return;
+
+    default:
+        if ((u32)(gMain.vblankCounter1 - sMoveSelectionConfirmVBlankCounter) < 1)
+            return;
+        if (IsDma3ManagerBusyWithBgCopy())
+            return;
+
+        sMoveSelectionConfirmCleanupStage = 0;
+        BtlController_Complete(battler);
+        return;
+    }
+}
+
+void PlayerBeginMoveSelectionCleanup(enum BattlerId battler)
+{
+    sBattleTutorialMoveSelectionReady = FALSE;
+    HideBattleTutorialSelectionHand();
+    sMoveSelectionConfirmCleanupStage = 0;
+    gBattlerControllerFuncs[battler] = HandleDelayedMoveSelectionCleanup;
+}
+
 void HandleInputChooseMove(enum BattlerId battler)
 {
     u32 canSelectTarget = 0;
@@ -701,7 +822,6 @@ void HandleInputChooseMove(enum BattlerId battler)
 
     if (JOY_NEW(A_BUTTON) && !gBattleStruct->descriptionSubmenu)
     {
-        TryToHideMoveInfoWindow();
         PlaySE(SE_SELECT);
 
         enum MoveTarget moveTarget = GetBattlerMoveSelectionTargetType(battler, moveInfo->moves[gMoveSelectionCursor[battler]]);
@@ -768,11 +888,11 @@ void HandleInputChooseMove(enum BattlerId battler)
                 BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_EXEC_SCRIPT, gMoveSelectionCursor[battler] | RET_GIMMICK | (gMultiUsePlayerCursor << 8));
             else
                 BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_EXEC_SCRIPT, gMoveSelectionCursor[battler] | (gMultiUsePlayerCursor << 8));
-            HideGimmickTriggerSprite();
             TryHideLastUsedBall();
-            BtlController_Complete(battler);
+            PlayerBeginMoveSelectionCleanup(battler);
             break;
         case 1:
+            TryToHideMoveInfoWindow();
             gBattlerControllerFuncs[battler] = HandleInputChooseTarget;
 
             if (moveTarget == TARGET_USER || moveTarget == TARGET_USER_OR_ALLY)
@@ -787,9 +907,11 @@ void HandleInputChooseMove(enum BattlerId battler)
             gSprites[gBattlerSpriteIds[gMultiUsePlayerCursor]].callback = SpriteCB_ShowAsMoveTarget;
             break;
         case 2:
+            TryToHideMoveInfoWindow();
             gBattlerControllerFuncs[battler] = HandleInputShowTargets;
             break;
         case 3: // Entire field
+            TryToHideMoveInfoWindow();
             gBattlerControllerFuncs[battler] = HandleInputShowEntireFieldTargets;
             break;
         }
@@ -806,9 +928,7 @@ void HandleInputChooseMove(enum BattlerId battler)
         else
         {
             BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_EXEC_SCRIPT, 0xFFFF);
-            HideGimmickTriggerSprite();
             BtlController_Complete(battler);
-            TryToHideMoveInfoWindow();
         }
     }
     else if (JOY_NEW(DPAD_LEFT) && !gBattleStruct->zmove.viewing)
@@ -1676,6 +1796,13 @@ static void MoveSelectionDisplayMoveNames(enum BattlerId battler)
 
     for (i = 0; i < MAX_MON_MOVES; i++)
     {
+        if (moveInfo->moves[i] == MOVE_NONE)
+        {
+            FillWindowPixelBuffer(i + B_WIN_MOVE_NAME_1, PIXEL_FILL(0));
+            CopyWindowToVram(i + B_WIN_MOVE_NAME_1, COPYWIN_FULL);
+            continue;
+        }
+
         MoveSelectionDestroyCursorAt(i);
         if (IsGimmickSelected(battler, GIMMICK_DYNAMAX) || GetActiveGimmick(battler) == GIMMICK_DYNAMAX)
             StringCopy(gDisplayedStringBattle, GetMoveName(GetMaxMove(battler, moveInfo->moves[i])));
@@ -1683,8 +1810,7 @@ static void MoveSelectionDisplayMoveNames(enum BattlerId battler)
             StringCopy(gDisplayedStringBattle, GetMoveName(moveInfo->moves[i]));
         // Prints on windows B_WIN_MOVE_NAME_1, B_WIN_MOVE_NAME_2, B_WIN_MOVE_NAME_3, B_WIN_MOVE_NAME_4
         BattlePutTextOnWindow(gDisplayedStringBattle, i + B_WIN_MOVE_NAME_1);
-        if (moveInfo->moves[i] != MOVE_NONE)
-            gNumberOfMovesToChoose++;
+        gNumberOfMovesToChoose++;
     }
 }
 
@@ -1711,15 +1837,129 @@ static void MoveSelectionDisplayPPNumber(enum BattlerId battler)
     BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_PP_REMAINING);
 }
 
+
+static u8 sMoveSelectionCategoryIconSpriteId;
+static bool8 sMoveSelectionCategoryIconSpriteIdInitialized;
+
+static void DrawMoveSelectionTypeIcon(enum Type type)
+{
+    u8 icon[0x100];
+    u16 palette[16];
+    u8 *gfx;
+    u32 gfxSize;
+    u32 used = 0;
+    u32 i;
+    u8 backgroundIndex;
+    u32 windowWidth = WindowWidthPx(B_WIN_MOVE_TYPE);
+
+    if (type >= NUMBER_OF_MON_TYPES
+     || gTypesInfo[type].palette < 13
+     || gTypesInfo[type].palette > 15
+     || windowWidth < 32)
+        goto clearWindow;
+
+    gfxSize = GetDecompressedDataSize(gMoveTypes_Gfx);
+    if (gfxSize < ((u32)type + 1) * sizeof(icon))
+        goto clearWindow;
+
+    gfx = Alloc(gfxSize);
+    if (gfx == NULL)
+        goto clearWindow;
+
+    DecompressDataWithHeaderWram(gMoveTypes_Gfx, gfx);
+    memcpy(icon, gfx + type * sizeof(icon), sizeof(icon));
+    Free(gfx);
+
+    // Find an unused palette index for the icon's transparent pixels.
+    for (i = 0; i < sizeof(icon); i++)
+        used |= (1u << (icon[i] & 0xF)) | (1u << (icon[i] >> 4));
+
+    for (backgroundIndex = 1; backgroundIndex < 16; backgroundIndex++)
+    {
+        if (!(used & (1u << backgroundIndex)))
+            break;
+    }
+
+    if (backgroundIndex == 16)
+        goto clearWindow;
+
+    for (i = 0; i < sizeof(icon); i++)
+    {
+        if (!(icon[i] & 0x0F))
+            icon[i] |= backgroundIndex;
+        if (!(icon[i] & 0xF0))
+            icon[i] |= backgroundIndex << 4;
+    }
+
+    memcpy(palette, &gMoveTypes_Pal[(gTypesInfo[type].palette - 13) * 16], sizeof(palette));
+    palette[backgroundIndex] = RGB_WHITE;
+    LoadPalette(palette, BG_PLTT_ID(10), PLTT_SIZE_4BPP);
+
+    FillWindowPixelBuffer(B_WIN_MOVE_TYPE, PIXEL_FILL(backgroundIndex));
+    BlitBitmapToWindow(B_WIN_MOVE_TYPE, icon, windowWidth - 32, 0, 32, 16);
+    PutWindowTilemap(B_WIN_MOVE_TYPE);
+    CopyWindowToVram(B_WIN_MOVE_TYPE, COPYWIN_FULL);
+    return;
+
+clearWindow:
+    gPlttBufferUnfaded[BG_PLTT_ID(10) + 14] = RGB_WHITE;
+    gPlttBufferFaded[BG_PLTT_ID(10) + 14] = RGB_WHITE;
+    FillWindowPixelBuffer(B_WIN_MOVE_TYPE, PIXEL_FILL(14));
+    PutWindowTilemap(B_WIN_MOVE_TYPE);
+    CopyWindowToVram(B_WIN_MOVE_TYPE, COPYWIN_FULL);
+}
+
+static void HideMoveSelectionCategoryIcon(void)
+{
+    if (!sMoveSelectionCategoryIconSpriteIdInitialized)
+    {
+        sMoveSelectionCategoryIconSpriteId = MAX_SPRITES;
+        sMoveSelectionCategoryIconSpriteIdInitialized = TRUE;
+    }
+
+    if (sMoveSelectionCategoryIconSpriteId < MAX_SPRITES
+     && gSprites[sMoveSelectionCategoryIconSpriteId].inUse)
+        DestroySprite(&gSprites[sMoveSelectionCategoryIconSpriteId]);
+
+    sMoveSelectionCategoryIconSpriteId = MAX_SPRITES;
+
+    FillWindowPixelBuffer(B_WIN_MOVE_TYPE, PIXEL_FILL(0));
+    ClearWindowTilemap(B_WIN_MOVE_TYPE);
+    CopyWindowToVram(B_WIN_MOVE_TYPE, COPYWIN_GFX);
+}
+
+static void ShowMoveSelectionCategoryIcon(enum DamageCategory category)
+{
+    if (!sMoveSelectionCategoryIconSpriteIdInitialized)
+    {
+        sMoveSelectionCategoryIconSpriteId = MAX_SPRITES;
+        sMoveSelectionCategoryIconSpriteIdInitialized = TRUE;
+    }
+
+    if (sMoveSelectionCategoryIconSpriteId >= MAX_SPRITES
+     || !gSprites[sMoveSelectionCategoryIconSpriteId].inUse)
+    {
+        sMoveSelectionCategoryIconSpriteId =
+            CreateSprite(&gSpriteTemplate_CategoryIcons, 176, 144, 1);
+
+        if (sMoveSelectionCategoryIconSpriteId == MAX_SPRITES)
+            return;
+    }
+
+    gSprites[sMoveSelectionCategoryIconSpriteId].x = 176;
+    gSprites[sMoveSelectionCategoryIconSpriteId].y = 144;
+    gSprites[sMoveSelectionCategoryIconSpriteId].invisible = FALSE;
+    StartSpriteAnim(&gSprites[sMoveSelectionCategoryIconSpriteId], category);
+}
+
 static void MoveSelectionDisplayMoveType(enum BattlerId battler)
 {
-    u8 *txtPtr, *end;
-    enum Species speciesId = gBattleMons[battler].species;
     struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
-    txtPtr = StringCopy(gDisplayedStringBattle, gText_MoveInterfaceType);
+    enum Species speciesId = gBattleMons[battler].species;
     enum Move move = moveInfo->moves[gMoveSelectionCursor[battler]];
     enum Type type = GetMoveType(move);
     enum BattleMoveEffects effect = GetMoveEffect(move);
+    enum DamageCategory category = GetBattleMoveCategory(move);
 
     if (effect == EFFECT_TERA_BLAST)
     {
@@ -1744,15 +1984,14 @@ static void MoveSelectionDisplayMoveType(enum BattlerId battler)
         || (IsGimmickSelected(battler, GIMMICK_TERA) && speciesId == SPECIES_TERAPAGOS_TERASTAL))
             type = TYPE_STELLAR;
     }
-    else if (P_SHOW_DYNAMIC_TYPES) // Non-vanilla changes to battle UI showing dynamic types
+    else if (P_SHOW_DYNAMIC_TYPES)
     {
         struct Pokemon *mon = GetBattlerMon(battler);
         type = CheckDynamicMoveType(mon, move, battler, MON_IN_BATTLE);
     }
-    end = StringCopy(txtPtr, gTypesInfo[type].name);
 
-    PrependFontIdToFit(txtPtr, end, FONT_NORMAL, WindowWidthPx(B_WIN_MOVE_TYPE) - 25);
-    BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_MOVE_TYPE);
+    ShowMoveSelectionCategoryIcon(category);
+    DrawMoveSelectionTypeIcon(type);
 }
 
 static void TryMoveSelectionDisplayMoveDescription(enum BattlerId battler)
@@ -1761,7 +2000,10 @@ static void TryMoveSelectionDisplayMoveDescription(enum BattlerId battler)
         return;
 
     if (gBattleStruct->descriptionSubmenu)
+    {
+        HideMoveSelectionCategoryIcon();
         MoveSelectionDisplayMoveDescription(battler);
+    }
 }
 
 static void MoveSelectionDisplayMoveDescription(enum BattlerId battler)
@@ -1810,9 +2052,19 @@ static void MoveSelectionDisplayMoveDescription(enum BattlerId battler)
     BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_MOVE_DESCRIPTION);
 
     if (gCategoryIconSpriteId == 0xFF)
+    {
         gCategoryIconSpriteId = CreateSprite(&gSpriteTemplate_CategoryIcons, 38, 64, 1);
+        if (gCategoryIconSpriteId == MAX_SPRITES)
+            gCategoryIconSpriteId = 0xFF;
+    }
 
-    StartSpriteAnim(&gSprites[gCategoryIconSpriteId], cat);
+    if (gCategoryIconSpriteId != 0xFF)
+    {
+        gSprites[gCategoryIconSpriteId].x = 38;
+        gSprites[gCategoryIconSpriteId].y = 64;
+        gSprites[gCategoryIconSpriteId].invisible = FALSE;
+        StartSpriteAnim(&gSprites[gCategoryIconSpriteId], cat);
+    }
 
     CopyWindowToVram(B_WIN_MOVE_DESCRIPTION, COPYWIN_FULL);
 }
@@ -1820,6 +2072,23 @@ static void MoveSelectionDisplayMoveDescription(enum BattlerId battler)
 void MoveSelectionCreateCursorAt(u8 cursorPosition, u8 baseTileNum)
 {
     u16 src[2];
+
+    if (gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL)
+    {
+        if (sBattleTutorialMoveSelectionReady)
+            ShowBattleTutorialMoveSelectionHand(cursorPosition);
+        return;
+    }
+
+    // Platinum uses the custom move-selection cursor sprites.
+    // Never write the legacy cursor tiles into BG0, even before
+    // the custom sprites have finished loading.
+    if (IsPlatinumActionMenuEnabled())
+    {
+        BattleMoveSelection_SetCursor(cursorPosition);
+        return;
+    }
+
     src[0] = baseTileNum + 1;
     src[1] = baseTileNum + 2;
 
@@ -1830,10 +2099,21 @@ void MoveSelectionCreateCursorAt(u8 cursorPosition, u8 baseTileNum)
 void MoveSelectionDestroyCursorAt(u8 cursorPosition)
 {
     u16 src[2];
-    src[0] = 0x1016;
-    src[1] = 0x1016;
 
-    CopyToBgTilemapBufferRect_ChangePalette(0, src, 9 * (cursorPosition & 1) + 1, 55 + (cursorPosition & 2), 1, 2, 0x11);
+    if (gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL)
+        return;
+
+    // The Platinum menu has no legacy BG cursor to erase.
+    if (IsPlatinumActionMenuEnabled())
+        return;
+
+    if (BattleMoveSelection_SetCursor(cursorPosition))
+        return;
+
+    src[0] = 0x1000;
+    src[1] = 0x1000;
+
+    CopyToBgTilemapBufferRect_ChangePalette(0, src, 10 * (cursorPosition & 1), 55 + (cursorPosition & 2), 1, 2, 0x11);
     CopyBgTilemapBufferToVram(0);
 }
 
@@ -1915,11 +2195,151 @@ static const struct SpriteTemplate sBattleActionCursorSpriteTemplate = {
     .callback = SpriteCallbackDummy,
 };
 
+static const struct CompressedSpriteSheet sBattleTutorialSelectionHandSpriteSheet = {
+    .data = gPokeballSelection_Gfx,
+    .size = 0x0800,
+    .tag = TAG_BATTLE_TUTORIAL_SELECTION_HAND,
+};
+
+static const struct SpritePalette sBattleTutorialSelectionHandSpritePalette = {
+    .data = gPokeballSelection_Pal,
+    .tag = TAG_BATTLE_TUTORIAL_SELECTION_HAND,
+};
+
+static const struct OamData sOam_BattleTutorialSelectionHand = {
+    .y = DISPLAY_HEIGHT,
+    .affineMode = ST_OAM_AFFINE_OFF,
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .mosaic = FALSE,
+    .bpp = ST_OAM_4BPP,
+    .shape = SPRITE_SHAPE(32x32),
+    .x = 0,
+    .matrixNum = 0,
+    .size = SPRITE_SIZE(32x32),
+    .tileNum = 0,
+    .priority = 0,
+    .paletteNum = 0,
+    .affineParam = 0,
+};
+
+static const union AnimCmd sAnim_BattleTutorialSelectionHand[] = {
+    ANIMCMD_FRAME(48, 30),
+    ANIMCMD_END,
+};
+
+static const union AnimCmd *const sAnims_BattleTutorialSelectionHand[] = {
+    sAnim_BattleTutorialSelectionHand,
+};
+
+static const struct SpriteTemplate sBattleTutorialSelectionHandSpriteTemplate = {
+    .tileTag = TAG_BATTLE_TUTORIAL_SELECTION_HAND,
+    .paletteTag = TAG_BATTLE_TUTORIAL_SELECTION_HAND,
+    .oam = &sOam_BattleTutorialSelectionHand,
+    .anims = sAnims_BattleTutorialSelectionHand,
+    .callback = SpriteCB_BattleTutorialSelectionHand,
+};
+
 static u8 sBattleActionButtonSpriteIds[4];
 static u8 sBattleActionCursorSpriteId;
 static bool8 sBattleActionMenuSpriteIdsInitialized;
+
+static u8 sBattleTutorialSelectionHandSpriteId;
+
 static bool8 sBattleActionMenuIsVisible;
 static bool8 sBattleActionMenuSpritesActive;
+
+static void SpriteCB_BattleTutorialSelectionHand(struct Sprite *sprite)
+{
+    sprite->y2 = Sin(sprite->data[0], 8);
+    sprite->data[0] = (sprite->data[0] + 7) & 0xFF;
+}
+
+static bool8 CreateBattleTutorialSelectionHand(void)
+{
+    u32 spriteId;
+
+    if (sBattleTutorialSelectionHandSpriteId < MAX_SPRITES
+     && gSprites[sBattleTutorialSelectionHandSpriteId].inUse
+     && gSprites[sBattleTutorialSelectionHandSpriteId].template == &sBattleTutorialSelectionHandSpriteTemplate)
+        return TRUE;
+
+    sBattleTutorialSelectionHandSpriteId = SPRITE_NONE;
+    FreeSpriteTilesByTag(TAG_BATTLE_TUTORIAL_SELECTION_HAND);
+    FreeSpritePaletteByTag(TAG_BATTLE_TUTORIAL_SELECTION_HAND);
+
+    if (!CanAllocSpriteTiles(sBattleTutorialSelectionHandSpriteSheet.size / 32))
+        return FALSE;
+
+    LoadCompressedSpriteSheet(&sBattleTutorialSelectionHandSpriteSheet);
+    if (GetSpriteTileStartByTag(TAG_BATTLE_TUTORIAL_SELECTION_HAND) == 0xFFFF)
+        goto fail;
+
+    if (LoadSpritePalette(&sBattleTutorialSelectionHandSpritePalette) == 0xFF)
+        goto fail;
+
+    spriteId = CreateSprite(&sBattleTutorialSelectionHandSpriteTemplate, 0, 0, 0);
+    if (spriteId == MAX_SPRITES)
+        goto fail;
+
+    sBattleTutorialSelectionHandSpriteId = spriteId;
+    gSprites[spriteId].oam.priority = 0;
+    StartSpriteAnim(&gSprites[spriteId], 0);
+    gSprites[spriteId].invisible = TRUE;
+    return TRUE;
+
+fail:
+    FreeSpriteTilesByTag(TAG_BATTLE_TUTORIAL_SELECTION_HAND);
+    FreeSpritePaletteByTag(TAG_BATTLE_TUTORIAL_SELECTION_HAND);
+    sBattleTutorialSelectionHandSpriteId = SPRITE_NONE;
+    return FALSE;
+}
+
+static void SetBattleTutorialSelectionHandPosition(s16 x, s16 y)
+{
+    if (!(gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL)
+     || !CreateBattleTutorialSelectionHand())
+        return;
+
+    gSprites[sBattleTutorialSelectionHandSpriteId].x = x;
+    gSprites[sBattleTutorialSelectionHandSpriteId].y = y;
+    gSprites[sBattleTutorialSelectionHandSpriteId].invisible = FALSE;
+}
+
+static void HideBattleTutorialSelectionHand(void)
+{
+    if (sBattleTutorialSelectionHandSpriteId < MAX_SPRITES
+     && gSprites[sBattleTutorialSelectionHandSpriteId].inUse
+     && gSprites[sBattleTutorialSelectionHandSpriteId].template == &sBattleTutorialSelectionHandSpriteTemplate)
+        gSprites[sBattleTutorialSelectionHandSpriteId].invisible = TRUE;
+}
+
+static void DestroyBattleTutorialSelectionHand(void)
+{
+    if (sBattleTutorialSelectionHandSpriteId < MAX_SPRITES
+     && gSprites[sBattleTutorialSelectionHandSpriteId].inUse
+     && gSprites[sBattleTutorialSelectionHandSpriteId].template == &sBattleTutorialSelectionHandSpriteTemplate)
+        DestroySprite(&gSprites[sBattleTutorialSelectionHandSpriteId]);
+
+    sBattleTutorialSelectionHandSpriteId = SPRITE_NONE;
+    FreeSpriteTilesByTag(TAG_BATTLE_TUTORIAL_SELECTION_HAND);
+    FreeSpritePaletteByTag(TAG_BATTLE_TUTORIAL_SELECTION_HAND);
+}
+
+static void ShowBattleTutorialActionSelectionHand(u8 cursorPosition)
+{
+    s16 x = (cursorPosition & 1) ? 210 : 150;
+    s16 y = (cursorPosition & 2) ? 149 : 125;
+
+    SetBattleTutorialSelectionHandPosition(x, y - 27);
+}
+
+static void ShowBattleTutorialMoveSelectionHand(u8 cursorPosition)
+{
+    s16 x = (cursorPosition & 1) ? 122 : 40;
+    s16 y = (cursorPosition & 2) ? 153 : 128;
+
+    SetBattleTutorialSelectionHandPosition(x, y - 27);
+}
 
 static bool8 IsPlatinumActionMenuEnabled(void)
 {
@@ -2037,7 +2457,15 @@ static bool8 CreateBattleActionMenuSprites(void)
 
     // The animated cursor is optional. If its graphics do not fit,
     // keep the action buttons and use the original tilemap cursor instead.
-    if (!IsBattleActionMenuSpriteActive(sBattleActionCursorSpriteId, &sBattleActionCursorSpriteTemplate))
+    if (gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL)
+    {
+        if (IsBattleActionMenuSpriteActive(sBattleActionCursorSpriteId, &sBattleActionCursorSpriteTemplate))
+            DestroySprite(&gSprites[sBattleActionCursorSpriteId]);
+        sBattleActionCursorSpriteId = SPRITE_NONE;
+        FreeSpriteTilesByTag(TAG_BATTLE_ACTION_CURSOR);
+        FreeSpritePaletteByTag(TAG_BATTLE_ACTION_CURSOR);
+    }
+    else if (!IsBattleActionMenuSpriteActive(sBattleActionCursorSpriteId, &sBattleActionCursorSpriteTemplate))
     {
         FreeSpriteTilesByTag(TAG_BATTLE_ACTION_CURSOR);
         FreeSpritePaletteByTag(TAG_BATTLE_ACTION_CURSOR);
@@ -2110,7 +2538,7 @@ static void ShowBattleActionMenuSprites(void)
     if (IsBattleActionMenuSpriteActive(sBattleActionCursorSpriteId, &sBattleActionCursorSpriteTemplate))
         gSprites[sBattleActionCursorSpriteId].invisible = FALSE;
 
-    FillWindowPixelBuffer(B_WIN_ACTION_MENU, PIXEL_FILL(1));
+    FillWindowPixelBuffer(B_WIN_ACTION_MENU, PIXEL_FILL(0xE));
     PutWindowTilemap(B_WIN_ACTION_MENU);
     CopyWindowToVram(B_WIN_ACTION_MENU, COPYWIN_FULL);
 }
@@ -2127,6 +2555,9 @@ static void HideBattleActionMenuSprites(void)
 
     if (!IsPlatinumActionMenuEnabled())
         return;
+
+    if (gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL)
+        HideBattleTutorialSelectionHand();
 
     sBattleActionMenuIsVisible = FALSE;
 
@@ -2151,6 +2582,42 @@ static void HideBattleActionMenuSprites(void)
     CopyBgTilemapBufferToVram(0);
 }
 
+void PlayerHideBattleActionMenuSpritesForMoveSelection(void)
+{
+    s32 i;
+
+    if (!IsPlatinumActionMenuEnabled())
+        return;
+
+    if (gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL)
+        HideBattleTutorialSelectionHand();
+
+    // Prepare a white backing panel before hiding the action sprites.
+    FillWindowPixelBuffer(B_WIN_ACTION_MENU, PIXEL_FILL(0xE));
+    PutWindowTilemap(B_WIN_ACTION_MENU);
+    CopyWindowToVram(B_WIN_ACTION_MENU, COPYWIN_FULL);
+
+    sBattleActionMenuIsVisible = FALSE;
+
+    // Retire the action sprites, but retain B_WIN_ACTION_MENU and its
+    // tilemap. BattleMoveSelection_Show saves this BG0 state for restoration.
+    for (i = 0; i < ARRAY_COUNT(sBattleActionButtonSpriteIds); i++)
+    {
+        if (IsBattleActionButtonSpriteActive(sBattleActionButtonSpriteIds[i], i))
+            gSprites[sBattleActionButtonSpriteIds[i]].invisible = TRUE;
+    }
+
+    if (IsBattleActionMenuSpriteActive(sBattleActionCursorSpriteId, &sBattleActionCursorSpriteTemplate))
+    {
+        gSprites[sBattleActionCursorSpriteId].invisible = TRUE;
+    }
+    else
+    {
+        for (i = 0; i < 4; i++)
+            ActionSelectionDestroyCursorAt(i);
+    }
+}
+
 void PlayerHideBattleActionMenuSprites(void)
 {
     HideBattleActionMenuSprites();
@@ -2158,15 +2625,29 @@ void PlayerHideBattleActionMenuSprites(void)
 
 void PlayerFreeBattleActionMenuSprites(void)
 {
+    if (gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL)
+    {
+        sBattleTutorialMoveSelectionReady = FALSE;
+        DestroyBattleTutorialSelectionHand();
+    }
+
     if (!IsPlatinumActionMenuEnabled() || !sBattleActionMenuSpriteIdsInitialized)
         return;
 
-    HideBattleActionMenuSprites();
+    if (sBattleActionMenuIsVisible)
+        HideBattleActionMenuSprites();
+
     DestroyBattleActionMenuSprites();
 }
 
 void ActionSelectionCreateCursorAt(u8 cursorPosition, u8 baseTileNum)
 {
+    if (gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL)
+    {
+        ShowBattleTutorialActionSelectionHand(cursorPosition);
+        return;
+    }
+
     if (IsPlatinumActionMenuEnabled() && sBattleActionMenuSpritesActive)
     {
         if (!sBattleActionMenuIsVisible)
@@ -2197,6 +2678,9 @@ void ActionSelectionCreateCursorAt(u8 cursorPosition, u8 baseTileNum)
 
 void ActionSelectionDestroyCursorAt(u8 cursorPosition)
 {
+    if (gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL)
+        return;
+
     if (IsPlatinumActionMenuEnabled() && sBattleActionMenuSpritesActive
         && IsBattleActionMenuSpriteActive(sBattleActionCursorSpriteId, &sBattleActionCursorSpriteTemplate))
     {
@@ -2351,32 +2835,81 @@ static void PlayerHandlePause(enum BattlerId battler)
     BtlController_Complete(battler);
 }
 
+
+
+
+
+static void FinishBattleActionMenuInput(enum BattlerId battler)
+{
+    if (gBattleStruct->aiDelayTimer != 0)
+    {
+        if (DEBUG_AI_DELAY_TIMER)
+        {
+            static const u8 sFramesText[] = _(" frames thinking\n");
+            static const u8 sCyclesText[] = _(" cycles");
+
+            ConvertIntToDecimalStringN(gDisplayedStringBattle, gBattleStruct->aiDelayFrames, STR_CONV_MODE_RIGHT_ALIGN, 3);
+            u8 *end = StringAppend(gDisplayedStringBattle, sFramesText);
+            ConvertIntToDecimalStringN(end, gBattleStruct->aiDelayCycles, STR_CONV_MODE_RIGHT_ALIGN, 8);
+            gBattleStruct->aiDelayCycles = 0;
+            StringAppend(gDisplayedStringBattle, sCyclesText);
+            BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_ACTION_PROMPT);
+        }
+
+        gBattleStruct->aiDelayTimer = 0;
+        gBattleStruct->aiDelayFrames = 0;
+    }
+
+    gBattlerControllerFuncs[battler] = HandleInputChooseAction;
+}
+
+static u32 sBattleActionMenuReturnVBlankCounter;
+static u8 sBattleActionMenuReturnStage;
+
 static void HandleChooseActionAfterDma3(enum BattlerId battler)
 {
-    if (!IsDma3ManagerBusyWithBgCopy() && !gPaletteFade.active)
+    if (gPaletteFade.active || IsDma3ManagerBusyWithBgCopy())
+        return;
+
+    switch (sBattleActionMenuReturnStage)
     {
+    case 0:
+        HideMoveSelectionCategoryIcon();
+        HideGimmickTriggerSprite();
+        TryToHideMoveInfoWindow();
+
+        // Hide the move-menu sprites for one VBlank before their OBJ tiles
+        // are released and reused by the action menu.
+        BattleMoveSelection_SetVisible(FALSE);
+
+        // Restore the action-menu viewport while its backing panel is still intact.
         gBattle_BG0_X = 0;
         gBattle_BG0_Y = DISPLAY_HEIGHT;
+
+        sBattleActionMenuReturnVBlankCounter = gMain.vblankCounter1;
+        sBattleActionMenuReturnStage = 1;
+        return;
+
+    case 1:
+        if ((u32)(gMain.vblankCounter1 - sBattleActionMenuReturnVBlankCounter) < 1)
+            return;
+
+        BattleMoveSelection_Hide();
+        ClearMoveSelectionWindows();
+        sBattleActionMenuReturnStage = 2;
+        return;
+
+    default:
+        // Wait for the restored BG0 tilemap and cleared move windows before
+        // recreating the action-menu graphics.
+        if (IsDma3ManagerBusyWithBgCopy())
+            return;
+
         ShowBattleActionMenuSprites();
         ActionSelectionCreateCursorAt(gActionSelectionCursor[battler], 0);
-        if (gBattleStruct->aiDelayTimer != 0)
-        {
-            if (DEBUG_AI_DELAY_TIMER)
-            {
-                static const u8 sFramesText[] = _(" frames thinking\n");
-                static const u8 sCyclesText[] = _(" cycles");
-                ConvertIntToDecimalStringN(gDisplayedStringBattle, gBattleStruct->aiDelayFrames, STR_CONV_MODE_RIGHT_ALIGN, 3);
-                u8* end = StringAppend(gDisplayedStringBattle, sFramesText);
-                ConvertIntToDecimalStringN(end, gBattleStruct->aiDelayCycles, STR_CONV_MODE_RIGHT_ALIGN, 8);
-                // Clear old result once read out
-                gBattleStruct->aiDelayCycles = 0;
-                StringAppend(gDisplayedStringBattle, sCyclesText);
-                BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_ACTION_PROMPT);
-            }
-            gBattleStruct->aiDelayTimer = 0;
-            gBattleStruct->aiDelayFrames = 0;
-        }
-        gBattlerControllerFuncs[battler] = HandleInputChooseAction;
+        sBattleActionMenuReturnStage = 0;
+        FinishBattleActionMenuInput(battler);
+        return;
     }
 }
 
@@ -2384,6 +2917,7 @@ static void PlayerHandleChooseAction(enum BattlerId battler)
 {
     s32 i;
 
+    sBattleActionMenuReturnStage = 0;
     gBattlerControllerFuncs[battler] = HandleChooseActionAfterDma3;
     BattleTv_ClearExplosionFaintCause();
     if (!IsPlatinumActionMenuEnabled())
@@ -2436,6 +2970,7 @@ static void PlayerHandleChooseAction(enum BattlerId battler)
     {
         BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_ACTION_PROMPT);
     }
+
 }
 
 static void PlayerHandleYesNoBox(enum BattlerId battler)
@@ -2456,11 +2991,17 @@ static void PlayerHandleYesNoBox(enum BattlerId battler)
 
 void HandleChooseMoveAfterDma3(enum BattlerId battler)
 {
-    if (!IsDma3ManagerBusyWithBgCopy())
+    if (PlayerMoveSelectionGraphicsDelayComplete() && !IsDma3ManagerBusyWithBgCopy())
     {
+        MoveSelectionDisplayMoveType(battler);
         gBattle_BG0_X = 0;
         gBattle_BG0_Y = DISPLAY_HEIGHT * 2;
-        HideBattleActionMenuSprites();
+        BattleMoveSelection_SetVisible(TRUE);
+        if (gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL)
+        {
+            sBattleTutorialMoveSelectionReady = TRUE;
+            ShowBattleTutorialMoveSelectionHand(gMoveSelectionCursor[battler]);
+        }
         gBattlerControllerFuncs[battler] = HandleInputChooseMove;
     }
 }
@@ -2477,6 +3018,48 @@ static void PlayerChooseMoveInBattlePalace(enum BattlerId battler)
     }
 }
 
+
+static u32 sBattleActionMenuHiddenVBlankCounter;
+
+static void HandleChooseMoveAfterActionMenuHidden(enum BattlerId battler)
+{
+    struct ChooseMoveStruct *moveInfo;
+
+    // The hidden action sprites must first be absent from a hardware OAM
+    // upload before their OBJ tile memory can be reused.
+    if ((u32)(gMain.vblankCounter1 - sBattleActionMenuHiddenVBlankCounter) < 1)
+        return;
+
+    if (IsDma3ManagerBusyWithBgCopy())
+        return;
+
+    if (IsPlatinumActionMenuEnabled() && sBattleActionMenuSpriteIdsInitialized)
+        DestroyBattleActionMenuSprites();
+
+    PlayerPrepareMoveSelectionGraphics(battler);
+    TryToAddMoveInfoWindow();
+
+    moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
+    AssignUsableZMoves(battler, moveInfo->moves);
+    gBattleStruct->zmove.viable =
+        (gBattleStruct->zmove.possibleZMoves[battler]
+         & (1u << gMoveSelectionCursor[battler])) != 0;
+
+    if (!IsGimmickTriggerSpriteActive())
+        gBattleStruct->gimmick.triggerSpriteId = 0xFF;
+    else if (!IsGimmickTriggerSpriteMatchingBattler(battler))
+        DestroyGimmickTriggerSprite();
+
+    if (!(gBattleStruct->gimmick.usableGimmick[battler] == GIMMICK_Z_MOVE
+       && !gBattleStruct->zmove.viable))
+        CreateGimmickTriggerSprite(battler);
+
+    // Keep the action-menu scroll position until the BG transfers are done.
+    gBattlerControllerFuncs[battler] = HandleChooseMoveAfterDma3;
+}
+
+
+
 void PlayerHandleChooseMove(enum BattlerId battler)
 {
     if (gBattleTypeFlags & BATTLE_TYPE_PALACE)
@@ -2486,29 +3069,16 @@ void PlayerHandleChooseMove(enum BattlerId battler)
     }
     else
     {
-        struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
-
         InitMoveSelectionsVarsAndStrings(battler);
         gBattleStruct->gimmick.playerSelect = FALSE;
-        TryToAddMoveInfoWindow();
 
-        AssignUsableZMoves(battler, moveInfo->moves);
-        gBattleStruct->zmove.viable = (gBattleStruct->zmove.possibleZMoves[battler] & (1u << gMoveSelectionCursor[battler])) != 0;
-
-        if (!IsGimmickTriggerSpriteActive())
-            gBattleStruct->gimmick.triggerSpriteId = 0xFF;
-        else if (!IsGimmickTriggerSpriteMatchingBattler(battler))
-            DestroyGimmickTriggerSprite();
-        if (!(gBattleStruct->gimmick.usableGimmick[battler] == GIMMICK_Z_MOVE && !gBattleStruct->zmove.viable))
-            CreateGimmickTriggerSprite(battler);
-
-        gBattlerControllerFuncs[battler] = HandleChooseMoveAfterDma3;
+        PlayerHideBattleActionMenuSpritesForMoveSelection();
+        sBattleActionMenuHiddenVBlankCounter = gMain.vblankCounter1;
+        gBattlerControllerFuncs[battler] = HandleChooseMoveAfterActionMenuHidden;
     }
 }
-
 void InitMoveSelectionsVarsAndStrings(enum BattlerId battler)
 {
-    LoadTypeIcons(battler);
     MoveSelectionDisplayMoveNames(battler);
     gMultiUsePlayerCursor = 0xFF;
     MoveSelectionCreateCursorAt(gMoveSelectionCursor[battler], 0);
@@ -2517,7 +3087,86 @@ void InitMoveSelectionsVarsAndStrings(enum BattlerId battler)
     else
         MoveSelectionDisplayPPString(battler);
     MoveSelectionDisplayPPNumber(battler);
+}
+
+static bool8 ShowMoveSelectionGraphics(enum BattlerId battler, bool8 showImmediately)
+{
+    u32 i;
+    enum Type types[MAX_MON_MOVES];
+    struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
+
+    for (i = 0; i < MAX_MON_MOVES; i++)
+    {
+        if (moveInfo->moves[i] == MOVE_NONE)
+            types[i] = TYPE_NONE;
+        else
+            types[i] = GetMoveType(moveInfo->moves[i]);
+    }
+
+    if (!BattleMoveSelection_Show(types, gMoveSelectionCursor[battler]))
+        return FALSE;
+
+    if (gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL)
+    {
+        sBattleTutorialMoveSelectionReady = showImmediately;
+        if (showImmediately)
+            ShowBattleTutorialMoveSelectionHand(gMoveSelectionCursor[battler]);
+        else
+            HideBattleTutorialSelectionHand();
+    }
+    else if (!BattleMoveSelection_SetCursor(gMoveSelectionCursor[battler]))
+    {
+        BattleMoveSelection_Hide();
+        return FALSE;
+    }
+
+    if (!(gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL))
+        MoveSelectionDestroyCursorAt(gMoveSelectionCursor[battler]);
+
+    if (showImmediately)
+        MoveSelectionDisplayMoveType(battler);
+
+    BattleMoveSelection_SetVisible(showImmediately);
+    return TRUE;
+}
+
+// Keep the move-selection sprites hidden until their graphics and palette transfers have passed through VBlank processing.
+#define MOVE_SELECTION_GRAPHICS_VBLANK_DELAY 2
+
+static u32 sMoveSelectionGraphicsLoadedVBlankCounter;
+
+bool8 PlayerPrepareMoveSelectionGraphics(enum BattlerId battler)
+{
+    bool8 ready;
+
+    if (gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL)
+    {
+        sBattleTutorialMoveSelectionReady = FALSE;
+        HideBattleTutorialSelectionHand();
+    }
+
+    LoadTypeIcons(battler);
+    ready = ShowMoveSelectionGraphics(battler, FALSE);
+    sMoveSelectionGraphicsLoadedVBlankCounter = gMain.vblankCounter1;
+    return ready;
+}
+
+bool8 PlayerMoveSelectionGraphicsDelayComplete(void)
+{
+    return (u32)(gMain.vblankCounter1 - sMoveSelectionGraphicsLoadedVBlankCounter) >= MOVE_SELECTION_GRAPHICS_VBLANK_DELAY;
+}
+
+void PlayerFinishMoveSelectionGraphics(enum BattlerId battler)
+{
     MoveSelectionDisplayMoveType(battler);
+    gBattle_BG0_X = 0;
+    gBattle_BG0_Y = DISPLAY_HEIGHT * 2;
+    BattleMoveSelection_SetVisible(TRUE);
+    if (gBattleTypeFlags & BATTLE_TYPE_CATCH_TUTORIAL)
+    {
+        sBattleTutorialMoveSelectionReady = TRUE;
+        ShowBattleTutorialMoveSelectionHand(gMoveSelectionCursor[battler]);
+    }
 }
 
 static void PlayerHandleChooseItem(enum BattlerId battler)

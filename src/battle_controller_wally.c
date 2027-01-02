@@ -46,6 +46,8 @@ static void WallyBufferRunCommand(enum BattlerId battler);
 static void CompleteOnChosenItem(enum BattlerId battler);
 static void Intro_WaitForShinyAnimAndHealthbox(enum BattlerId battler);
 
+static u32 sWallyActionMenuHiddenVBlankCounter;
+
 static void (*const sWallyBufferCommands[CONTROLLER_CMDS_COUNT])(enum BattlerId battler) =
 {
     [CONTROLLER_GETMONDATA]               = BtlController_HandleGetMonData,
@@ -144,15 +146,8 @@ static void WallyHandleActions(enum BattlerId battler)
         }
         break;
     case 2:
-        if (--gBattleStruct->wallyWaitFrames == 0)
-        {
-            PlaySE(SE_SELECT);
-            BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_USE_MOVE, 0);
-            BtlController_Complete(battler);
-            gBattleStruct->wallyBattleState++;
-            gBattleStruct->wallyMovesState = 0;
-            gBattleStruct->wallyWaitFrames = B_WAIT_TIME_LONG;
-        }
+        // Skip the second attack; case 3 retains the wait before the throw.
+        gBattleStruct->wallyBattleState++;
         break;
     case 3:
         if (--gBattleStruct->wallyWaitFrames == 0)
@@ -348,23 +343,40 @@ static void WallyHandleChooseMove(enum BattlerId battler)
     case 0:
         InitMoveSelectionsVarsAndStrings(battler);
         gBattleStruct->wallyMovesState++;
-        gBattleStruct->wallyMoveFrames = 80;
         break;
     case 1:
         if (!IsDma3ManagerBusyWithBgCopy())
         {
             gBattle_BG0_X = 0;
-            gBattle_BG0_Y = DISPLAY_HEIGHT * 2;
-            PlayerHideBattleActionMenuSprites();
+            PlayerHideBattleActionMenuSpritesForMoveSelection();
+            sWallyActionMenuHiddenVBlankCounter = gMain.vblankCounter1;
             gBattleStruct->wallyMovesState++;
         }
         break;
     case 2:
+        if ((u32)(gMain.vblankCounter1 - sWallyActionMenuHiddenVBlankCounter) < 1)
+            return;
+        if (IsDma3ManagerBusyWithBgCopy())
+            return;
+
+        PlayerFreeBattleActionMenuSprites();
+        PlayerPrepareMoveSelectionGraphics(battler);
+        gBattleStruct->wallyMovesState++;
+        break;
+    case 3:
+        if (PlayerMoveSelectionGraphicsDelayComplete() && !IsDma3ManagerBusyWithBgCopy())
+        {
+            PlayerFinishMoveSelectionGraphics(battler);
+            gBattleStruct->wallyMoveFrames = 80;
+            gBattleStruct->wallyMovesState++;
+        }
+        break;
+    case 4:
         if (--gBattleStruct->wallyMoveFrames == 0)
         {
             PlaySE(SE_SELECT);
             BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_EXEC_SCRIPT, 0x100);
-            BtlController_Complete(battler);
+            PlayerBeginMoveSelectionCleanup(battler);
         }
         break;
     }
