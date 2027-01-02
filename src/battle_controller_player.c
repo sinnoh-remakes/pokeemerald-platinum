@@ -30,6 +30,7 @@
 #include "random.h"
 #include "recorded_battle.h"
 #include "reshow_battle_screen.h"
+#include "starter_choose.h"
 #include "sound.h"
 #include "string_util.h"
 #include "task.h"
@@ -55,9 +56,6 @@
 #include "type_icons.h"
 #include "pokedex.h"
 #include "test/battle.h"
-
-extern const u32 gPokeballSelection_Gfx[];
-extern const u16 gPokeballSelection_Pal[];
 
 static void PlayerHandleLoadMonSprite(enum BattlerId battler);
 static void PlayerHandleDrawTrainerPic(enum BattlerId battler);
@@ -91,7 +89,6 @@ static void MoveSelectionDisplayPPString(enum BattlerId battler);
 static void MoveSelectionDisplayMoveType(enum BattlerId battler);
 static void DrawMoveSelectionTypeIcon(enum Type type);
 static void HideMoveSelectionCategoryIcon(void);
-static void BeginMoveSelectionCleanup(enum BattlerId battler);
 static void ShowMoveSelectionCategoryIcon(enum DamageCategory category);
 static void MoveSelectionDisplayMoveNames(enum BattlerId battler);
 static bool8 ShowMoveSelectionGraphics(enum BattlerId battler, bool8 showImmediately);
@@ -519,7 +516,7 @@ void HandleInputChooseTarget(enum BattlerId battler)
         EndBounceEffect(gMultiUsePlayerCursor, BOUNCE_HEALTHBOX);
         TryHideLastUsedBall();
         HideBattleActionMenuSprites();
-        BeginMoveSelectionCleanup(battler);
+        PlayerBeginMoveSelectionCleanup(battler);
     }
     else if (JOY_NEW(B_BUTTON) || gPlayerDpadHoldFrames > 59)
     {
@@ -676,7 +673,7 @@ void HandleInputShowEntireFieldTargets(enum BattlerId battler)
             BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_EXEC_SCRIPT, gMoveSelectionCursor[battler] | RET_GIMMICK | (gMultiUsePlayerCursor << 8));
         else
             BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_EXEC_SCRIPT, gMoveSelectionCursor[battler] | (gMultiUsePlayerCursor << 8));
-        BeginMoveSelectionCleanup(battler);
+        PlayerBeginMoveSelectionCleanup(battler);
     }
     else if (JOY_NEW(B_BUTTON) || gPlayerDpadHoldFrames > 59)
     {
@@ -705,7 +702,7 @@ void HandleInputShowTargets(enum BattlerId battler)
         else
             BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_EXEC_SCRIPT, gMoveSelectionCursor[battler] | (gMultiUsePlayerCursor << 8));
         TryHideLastUsedBall();
-        BeginMoveSelectionCleanup(battler);
+        PlayerBeginMoveSelectionCleanup(battler);
     }
     else if (JOY_NEW(B_BUTTON) || gPlayerDpadHoldFrames > 59)
     {
@@ -805,17 +802,12 @@ static void HandleDelayedMoveSelectionCleanup(enum BattlerId battler)
     }
 }
 
-static void BeginMoveSelectionCleanup(enum BattlerId battler)
+void PlayerBeginMoveSelectionCleanup(enum BattlerId battler)
 {
     sBattleTutorialMoveSelectionReady = FALSE;
     HideBattleTutorialSelectionHand();
     sMoveSelectionConfirmCleanupStage = 0;
     gBattlerControllerFuncs[battler] = HandleDelayedMoveSelectionCleanup;
-}
-
-void PlayerBeginMoveSelectionCleanup(enum BattlerId battler)
-{
-    BeginMoveSelectionCleanup(battler);
 }
 
 void HandleInputChooseMove(enum BattlerId battler)
@@ -897,7 +889,7 @@ void HandleInputChooseMove(enum BattlerId battler)
             else
                 BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_EXEC_SCRIPT, gMoveSelectionCursor[battler] | (gMultiUsePlayerCursor << 8));
             TryHideLastUsedBall();
-            BeginMoveSelectionCleanup(battler);
+            PlayerBeginMoveSelectionCleanup(battler);
             break;
         case 1:
             TryToHideMoveInfoWindow();
@@ -2203,8 +2195,6 @@ static const struct SpriteTemplate sBattleActionCursorSpriteTemplate = {
     .callback = SpriteCallbackDummy,
 };
 
-#define TAG_BATTLE_TUTORIAL_SELECTION_HAND 0xD793
-
 static const struct CompressedSpriteSheet sBattleTutorialSelectionHandSpriteSheet = {
     .data = gPokeballSelection_Gfx,
     .size = 0x0800,
@@ -2592,7 +2582,7 @@ static void HideBattleActionMenuSprites(void)
     CopyBgTilemapBufferToVram(0);
 }
 
-static void HideBattleActionMenuSpritesForMoveSelection(void)
+void PlayerHideBattleActionMenuSpritesForMoveSelection(void)
 {
     s32 i;
 
@@ -2626,11 +2616,6 @@ static void HideBattleActionMenuSpritesForMoveSelection(void)
         for (i = 0; i < 4; i++)
             ActionSelectionDestroyCursorAt(i);
     }
-}
-
-void PlayerHideBattleActionMenuSpritesForMoveSelection(void)
-{
-    HideBattleActionMenuSpritesForMoveSelection();
 }
 
 void PlayerHideBattleActionMenuSprites(void)
@@ -3087,7 +3072,7 @@ void PlayerHandleChooseMove(enum BattlerId battler)
         InitMoveSelectionsVarsAndStrings(battler);
         gBattleStruct->gimmick.playerSelect = FALSE;
 
-        HideBattleActionMenuSpritesForMoveSelection();
+        PlayerHideBattleActionMenuSpritesForMoveSelection();
         sBattleActionMenuHiddenVBlankCounter = gMain.vblankCounter1;
         gBattlerControllerFuncs[battler] = HandleChooseMoveAfterActionMenuHidden;
     }
@@ -3145,6 +3130,9 @@ static bool8 ShowMoveSelectionGraphics(enum BattlerId battler, bool8 showImmedia
     return TRUE;
 }
 
+// Keep the move-selection sprites hidden until their graphics and palette transfers have passed through VBlank processing.
+#define MOVE_SELECTION_GRAPHICS_VBLANK_DELAY 2
+
 static u32 sMoveSelectionGraphicsLoadedVBlankCounter;
 
 bool8 PlayerPrepareMoveSelectionGraphics(enum BattlerId battler)
@@ -3165,7 +3153,7 @@ bool8 PlayerPrepareMoveSelectionGraphics(enum BattlerId battler)
 
 bool8 PlayerMoveSelectionGraphicsDelayComplete(void)
 {
-    return (u32)(gMain.vblankCounter1 - sMoveSelectionGraphicsLoadedVBlankCounter) >= 2;
+    return (u32)(gMain.vblankCounter1 - sMoveSelectionGraphicsLoadedVBlankCounter) >= MOVE_SELECTION_GRAPHICS_VBLANK_DELAY;
 }
 
 void PlayerFinishMoveSelectionGraphics(enum BattlerId battler)
